@@ -24,6 +24,11 @@ export default async function LessonContent({
 }) {
   const session = await getServerSession(authOptions);
   const studentId = Number(session?.user?.student?.id) || null;
+  // Staff (no student record) preview the default lessons; a student must
+  // always resolve to their own.
+  if (session?.user?.role === "STUDENT" && !studentId) {
+    return <NotFound />;
+  }
   let studentLesson = params.id;
   const lessonOrder = Number(params.id ?? 1);
 

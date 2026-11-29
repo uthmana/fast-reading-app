@@ -56,9 +56,10 @@ export default function LessonList({
             <ul className="space-y-[2px]">
               {currentLesson?.LessonExercise?.map(
                 (lesson: any, idx: number) => {
-                  const isDone = lesson?.isDone;
-                  const linkPath = `/ogrenci${lesson.pathName}?q=${lesson.id}`;
                   const isStudent = session?.user?.role === "STUDENT";
+                  // Staff preview default lessons: always open, never "done".
+                  const isDone = isStudent && lesson?.isDone;
+                  const linkPath = `/ogrenci${lesson.pathName}?q=${lesson.id}`;
                   const unlocked = isStudent ? !currentLesson.isLocked : true;
                   const linkAllowed = unlocked && !isDone;
 

@@ -65,10 +65,11 @@ export default function LessonTestClient({
     fullPath?.includes("/metin-egzersizleri") ||
     fullPath?.includes("/okuma-anlama-testleri");
 
-  const isLesson =
-    lessonConfigData.id &&
-    lessonConfigData.lessonId &&
-    session?.user?.student?.id;
+  // Lesson flow (timers, lesson finish) applies to staff previews too; only
+  // students record attempts and lesson progress.
+  const isLesson = !!(lessonConfigData?.id && lessonConfigData?.lessonId);
+  const canRecord =
+    session?.user?.role === "STUDENT" && !!session?.user?.student?.id;
 
   const testVariant = {
     "hizli-okuma-testi": "FASTREADING",
@@ -111,9 +112,15 @@ export default function LessonTestClient({
   ) => {
     setStopPlaying(false);
     setIsReadingTestPause(false);
-    if (!val || !session?.user?.student?.id) {
+    if (!val) {
       //setPause(true);
       setStopPlaying(true);
+      return;
+    }
+
+    // Staff preview: same finish as a student, nothing recorded.
+    if (!canRecord) {
+      setPause(true);
       return;
     }
 
@@ -198,7 +205,7 @@ export default function LessonTestClient({
   };
 
   const saveProgress = async () => {
-    if (isLesson) {
+    if (isLesson && canRecord) {
       try {
         await fetchData({
           apiPath: "/api/lessonExercises",
