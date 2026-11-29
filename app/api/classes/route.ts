@@ -8,6 +8,8 @@ import {
   isOwned,
   requireAuth,
   scopeWhere,
+  sessionTeacherId,
+  teacherOwnsClass,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
@@ -35,8 +37,13 @@ export async function GET(req: NextRequest) {
     // filters the classes themselves.
     const classWhere = where && subscriberParam ? where : subscriberOptions;
 
+    const scoped = scopeWhere(user, classWhere);
+    const myTeacherId = await sessionTeacherId(user);
     const classes = await prisma.class.findMany({
-      where: scopeWhere(user, classWhere),
+      where:
+        myTeacherId !== undefined
+          ? { AND: [scoped ?? {}, { teacherId: myTeacherId }] }
+          : scoped,
       orderBy: { createdAt: "desc" },
       include: { students: true },
     });
@@ -67,13 +74,17 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  const parsedTeacherId = teacherId ? parseInt(teacherId) : teacherId;
+  // A teacher always creates/edits classes assigned to themselves.
+  const myTeacherId = await sessionTeacherId(auth.user);
+  const parsedTeacherId =
+    myTeacherId ?? (teacherId ? parseInt(teacherId) : teacherId);
   const parsedsubscriberId = tenantSubscriberId(auth.user, subscriberId);
 
   if (!(await isOwned(auth.user, "teacher", parsedTeacherId))) {
     return forbidden();
   }
   if (id && !(await isOwned(auth.user, "class", id))) return forbidden();
+  if (id && !(await teacherOwnsClass(auth.user, id))) return forbidden();
 
   try {
     if (id) {
@@ -129,6 +140,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
   if (!(await isOwned(auth.user, "class", id))) return forbidden();
+  if (!(await teacherOwnsClass(auth.user, id))) return forbidden();
   try {
     if (id) {
       const exitClass = await prisma.class.delete({

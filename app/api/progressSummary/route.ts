@@ -8,6 +8,7 @@ import {
   isStudent,
   requireAuth,
   sessionStudentId,
+  teacherOwnsStudent,
 } from "@/app/(auth)/api/auth/apiAuth";
 
 export async function GET(req: NextRequest) {
@@ -24,7 +25,11 @@ export async function GET(req: NextRequest) {
     } else {
       studentId = parseInt(new URL(req.url).searchParams.get("studentId") ?? "");
       if (!Number.isInteger(studentId)) studentId = null;
-      if (studentId && !(await isOwned(user, "student", studentId))) {
+      if (
+        studentId &&
+        (!(await isOwned(user, "student", studentId)) ||
+          !(await teacherOwnsStudent(user, studentId)))
+      ) {
         return forbidden();
       }
     }

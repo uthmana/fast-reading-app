@@ -7,6 +7,8 @@ import {
   isOwned,
   requireAuth,
   scopeContentWhere,
+  scopeWhere,
+  isStudent,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
@@ -119,8 +121,10 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Management list: staff only see their own kurum's articles (ADMIN sees
+    // all); students also get global ones.
     const articles = await prisma.article.findMany({
-      where: scoped(),
+      where: isStudent(user) ? scoped() : scopeWhere(user, undefined),
       orderBy: { createdAt: "desc" },
       include: {
         studyGroups: true,

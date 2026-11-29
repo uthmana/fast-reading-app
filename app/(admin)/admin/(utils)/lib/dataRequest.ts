@@ -1,4 +1,5 @@
 import prisma from "@/prisma/prisma";
+import { Prisma } from "@prisma/client";
 import {
   BillingTypes,
   CategoryTypes,
@@ -12,13 +13,53 @@ type Props = {
   subscriberId?: number | undefined | unknown;
 };
 
+// Category/Article have no Subscriber relation: attach the kurum name
+// ("Genel" for global rows) with one extra query.
+const withSubscriberNames = async <T extends { subscriberId: number | null }>(
+  rows: T[],
+): Promise<(T & { subscriberName: string })[]> => {
+  const ids = Array.from(
+    new Set(
+      rows.map((r) => r.subscriberId).filter((id): id is number => id != null),
+    ),
+  );
+  const subscribers = ids.length
+    ? await prisma.subscriber.findMany({
+        where: { id: { in: ids } },
+        select: {
+          id: true,
+          users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
+        },
+      })
+    : [];
+  const names = new Map(
+    subscribers.map((s) => [s.id, s.users?.[0]?.name ?? "-"]),
+  );
+  return rows.map((row) => ({
+    ...row,
+    subscriberName:
+      row.subscriberId == null ? "Genel" : (names.get(row.subscriberId) ?? "-"),
+  }));
+};
+
+// ADMIN: all articles (every kurum + global). SUBSCRIBER/TEACHER: only
+// their kurum's articles (global ones are hidden here, not editable).
 export const getArticles = async ({ role, subscriberId }: Props) => {
   try {
-    const where: any = {
-      subscriberId,
-    };
+    let where: Prisma.ArticleWhereInput;
+    if (role === "ADMIN") {
+      where = {};
+    } else if (
+      (role === "SUBSCRIBER" || role === "TEACHER") &&
+      typeof subscriberId === "number"
+    ) {
+      where = { subscriberId };
+    } else {
+      return [];
+    }
+
     const articles = await prisma.article.findMany({
-      ...(role !== "ADMIN" ? where : {}),
+      where,
       orderBy: { updatedAt: "desc" },
       include: {
         studyGroups: true,
@@ -27,9 +68,9 @@ export const getArticles = async ({ role, subscriberId }: Props) => {
         },
       },
     });
-    return articles;
+    return await withSubscriberNames(articles);
   } catch (error) {
-    console.error("Error fetching test articles:", error);
+    console.error("Error fetching articles:", error);
     return [];
   }
 };
@@ -101,45 +142,75 @@ export const getBillings = async ({
     return [];
   }
 };
+// ADMIN: all categories (every kurum + global). SUBSCRIBER/TEACHER: only
+// their kurum's categories (global ones are hidden here, not editable).
 export const getCategories = async ({
   role,
   subscriberId,
 }: Props): Promise<CategoryTypes[]> => {
   try {
-    const where: any = {
-      subscriberId,
-    };
+    let where: Prisma.CategoryWhereInput;
+    if (role === "ADMIN") {
+      where = {};
+    } else if (
+      (role === "SUBSCRIBER" || role === "TEACHER") &&
+      typeof subscriberId === "number"
+    ) {
+      where = { subscriberId };
+    } else {
+      return [];
+    }
 
     const categories = await prisma.category.findMany({
-      ...(role !== "ADMIN" ? where : {}),
+      where,
       orderBy: { updatedAt: "desc" },
       include: {
         studyGroups: true,
       },
     });
 
-    return categories;
+    return await withSubscriberNames(categories);
   } catch (error) {
-    console.error("Error fetching billings:", error);
+    console.error("Error fetching categories:", error);
     return [];
   }
 };
+// ADMIN: all classes. SUBSCRIBER: classes of their kurum.
+// TEACHER: classes assigned to them.
 export const getClasses = async ({
   role,
   subscriberId,
-}: Props): Promise<ClassesTypes[]> => {
+  userId,
+}: Props & { userId?: number }): Promise<ClassesTypes[]> => {
   try {
-    const where: any = {
-      subscriberId,
-    };
+    let where: Prisma.ClassWhereInput;
+    if (role === "ADMIN") {
+      where = {};
+    } else if (role === "SUBSCRIBER" && typeof subscriberId === "number") {
+      where = { subscriberId };
+    } else if (role === "TEACHER" && userId) {
+      where = { teacher: { userId } };
+    } else {
+      return [];
+    }
 
     const classes = await prisma.class.findMany({
-      ...(role !== "ADMIN" ? where : {}),
+      where,
       orderBy: { createdAt: "desc" },
-      include: { students: true, subscriber: true },
+      include: {
+        students: true,
+        subscriber: {
+          include: {
+            users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
+          },
+        },
+      },
     });
 
-    return classes;
+    return classes.map((item) => ({
+      ...item,
+      subscriberName: item.subscriber?.users?.[0]?.name ?? "-",
+    }));
   } catch (error) {
     console.error("Error fetching classes:", error);
     return [];
@@ -156,12 +227,27 @@ export const getRegistrations = async () => {
     return [];
   }
 };
-export const getStudents = async ({ role, subscriberId }: Props) => {
+// ADMIN: all students. SUBSCRIBER: students of their kurum.
+// TEACHER: students in classes assigned to them.
+export const getStudents = async ({
+  role,
+  subscriberId,
+  userId,
+}: Props & { userId?: number }) => {
   try {
-    const where: any = subscriberId ? { subscriberId } : undefined;
+    let where: Prisma.StudentWhereInput;
+    if (role === "ADMIN") {
+      where = {};
+    } else if (role === "SUBSCRIBER" && typeof subscriberId === "number") {
+      where = { subscriberId };
+    } else if (role === "TEACHER" && userId) {
+      where = { class: { teacher: { userId } } };
+    } else {
+      return [];
+    }
 
     let students = await prisma.student.findMany({
-      ...(role !== "ADMIN" && where ? { where } : {}),
+      where,
       include: {
         user: true,
         class: true,
@@ -169,7 +255,11 @@ export const getStudents = async ({ role, subscriberId }: Props) => {
         lessons: {
           include: { LessonExercise: true },
         },
-        Subscriber: true,
+        Subscriber: {
+          include: {
+            users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
+          },
+        },
       },
       orderBy: {
         user: {
@@ -205,77 +295,107 @@ export const getStudents = async ({ role, subscriberId }: Props) => {
     return [];
   }
 };
+// ADMIN: all teachers. SUBSCRIBER: teachers of their kurum.
+// TEACHER: only their own teacher row.
 export const getTeachers = async ({
   role,
   subscriberId,
-}: Props): Promise<TeacherTypes[]> => {
+  userId,
+}: Props & { userId?: number }): Promise<TeacherTypes[]> => {
   try {
-    const where: any = {
-      subscriberId,
-    };
+    let where: Prisma.TeacherWhereInput;
+    if (role === "ADMIN") {
+      where = {};
+    } else if (role === "SUBSCRIBER" && typeof subscriberId === "number") {
+      where = { subscriberId };
+    } else if (role === "TEACHER" && userId) {
+      where = { userId };
+    } else {
+      return [];
+    }
 
     const teachers = await prisma.teacher.findMany({
-      ...(role !== "ADMIN" ? where : {}),
+      where,
       orderBy: { updatedAt: "desc" },
-      include: { user: true, subscriber: true },
+      include: {
+        user: true,
+        subscriber: {
+          include: {
+            users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
+          },
+        },
+      },
     });
 
     return teachers;
   } catch (error) {
-    console.error("Error fetching billings:", error);
+    console.error("Error fetching teachers:", error);
     return [];
   }
 };
-export const getUsers = async ({ role, subscriberId }: Props) => {
+// ADMIN: all admins, subscribers and teachers.
+// SUBSCRIBER: their own account plus their teachers.
+// TEACHER: only their own account.
+export const getUsers = async ({
+  role,
+  subscriberId,
+  userId,
+}: Props & { userId?: number }) => {
   try {
-    if (role === "TEACHER" || role === "SUBSCRIBER") {
-      const where: any = {
-        subscriberId,
+    let where: Prisma.UserWhereInput;
+    if (role === "ADMIN") {
+      where = { role: { in: ["ADMIN", "SUBSCRIBER", "TEACHER"] } };
+    } else if (role === "SUBSCRIBER" && userId) {
+      where = {
+        OR: [
+          { id: userId },
+          ...(typeof subscriberId === "number"
+            ? [{ role: "TEACHER" as const, Teacher: { subscriberId } }]
+            : []),
+        ],
       };
-
-      const user = await prisma.user.findFirst({
-        where,
-        include: {
-          Subscriber: true,
-        },
-      });
-      return user ? [user] : [];
+    } else if (role === "TEACHER" && userId) {
+      where = { id: userId, role: "TEACHER" };
     } else {
-      const users = await prisma.user.findMany({
-        where: {
-          role: {
-            in: ["ADMIN", "SUBSCRIBER"],
-          },
-        },
-        orderBy: { createdAt: "desc" },
-        include: {
-          Subscriber: true,
-        },
-      });
-      return users.filter(
-        (val: any) => val.role === "ADMIN" || val.role === "SUBSCRIBER",
-      );
+      return [];
     }
+
+    return await prisma.user.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      include: { Subscriber: true },
+    });
   } catch (error) {
     console.error("Error fetching users:", error);
     return [];
   }
 };
+// ADMIN: all words (every kurum + global). SUBSCRIBER/TEACHER: only
+// their kurum's words (global ones are hidden here, not editable).
 export const getWords = async ({ role, subscriberId }: Props) => {
   try {
-    const where: any = {
-      subscriberId,
-    };
+    let where: Prisma.WordsWhereInput;
+    if (role === "ADMIN") {
+      where = {};
+    } else if (
+      (role === "SUBSCRIBER" || role === "TEACHER") &&
+      typeof subscriberId === "number"
+    ) {
+      where = { subscriberId };
+    } else {
+      return [];
+    }
+
     const words = await prisma.words.findMany({
-      ...(role !== "ADMIN" ? where : {}),
+      where,
       orderBy: { updatedAt: "desc" },
       include: {
         studyGroups: true,
       },
     });
-    return words;
+    return await withSubscriberNames(words);
   } catch (error) {
-    console.error("Error fetching test words:", error);
+    console.error("Error fetching words:", error);
     return [];
   }
 };
@@ -484,6 +604,24 @@ export const getDashboardStats = async (): Promise<DashboardStats | null> => {
     };
   } catch (error) {
     console.error("Error fetching dashboard stats:", error);
+    return null;
+  }
+};
+
+// Navbar credit badge: the caller's subscriber credit; null for ADMIN.
+export const getSubscriberCredit = async ({
+  role,
+  subscriberId,
+}: Props): Promise<number | null> => {
+  if (role === "ADMIN" || typeof subscriberId !== "number") return null;
+  try {
+    const subscriber = await prisma.subscriber.findUnique({
+      where: { id: subscriberId },
+      select: { credit: true },
+    });
+    return subscriber?.credit ?? null;
+  } catch (error) {
+    console.error("Error fetching subscriber credit:", error);
     return null;
   }
 };

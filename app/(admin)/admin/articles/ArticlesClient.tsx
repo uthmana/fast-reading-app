@@ -199,7 +199,11 @@ export default function ArticlesClient({
         <TableBuilder
           key={isLoading || isQuizSubmitting}
           tableData={articles}
-          columnKey="articlesColumn"
+          columnKey={
+            userData?.role === "ADMIN"
+              ? "adminArticlesColumn"
+              : "articlesColumn"
+          }
           onAction={handleAction}
           onAdd={handleAction}
           isLoading={isLoading}

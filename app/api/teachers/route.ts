@@ -33,8 +33,13 @@ export async function GET(req: NextRequest) {
         ? { subscriberId: user.subscriberId }
         : undefined;
 
+    // Teachers only ever see themselves (teachers table, class form dropdown).
+    const scoped = scopeWhere(user, where ?? subscriberOptions);
     const teachers = await prisma.teacher.findMany({
-      where: scopeWhere(user, where ?? subscriberOptions),
+      where:
+        user.role === "TEACHER"
+          ? { AND: [scoped ?? {}, { userId: Number(user.id) || -1 }] }
+          : scoped,
       orderBy: { createdAt: "desc" },
       include: { user: { omit: OMIT_PASSWORD }, subscriber: true },
     });

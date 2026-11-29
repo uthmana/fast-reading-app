@@ -13,6 +13,9 @@ import {
   requireAuth,
   scopeWhere,
   sessionStudentId,
+  sessionTeacherId,
+  teacherOwnsClass,
+  teacherOwnsStudent,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
@@ -30,8 +33,14 @@ export async function GET(req: NextRequest) {
     const parsed = parseFilter(searchParams.get("where"), {});
     if (parsed.error) return parsed.error;
 
+    // Teachers only see students in classes assigned to them.
+    const scoped = scopeWhere(user, undefined);
+    const myTeacherId = await sessionTeacherId(user);
     const students: any[] = await prisma.student.findMany({
-      where: scopeWhere(user, undefined),
+      where:
+        myTeacherId !== undefined
+          ? { AND: [scoped ?? {}, { class: { teacherId: myTeacherId } }] }
+          : scoped,
       include: {
         user: { omit: OMIT_PASSWORD },
         class: true,
@@ -123,6 +132,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
     if (!(await isOwned(user, "student", id))) return forbidden();
+    if (!(await teacherOwnsStudent(user, id))) return forbidden();
     data = {
       startDate,
       endDate,
@@ -181,6 +191,8 @@ export async function POST(req: Request) {
   const regno = isAdmin(me) ? body.regno : undefined;
 
   if (!(await isOwned(me, "class", parseInt(classId)))) return forbidden();
+  // Teachers may only place students in their own classes.
+  if (!(await teacherOwnsClass(me, parseInt(classId)))) return forbidden();
 
   if (
     !username ||
@@ -199,6 +211,7 @@ export async function POST(req: Request) {
   try {
     if (id) {
       if (!(await isOwned(me, "student", id))) return forbidden();
+      if (!(await teacherOwnsStudent(me, id))) return forbidden();
       const userExit = await prisma.student.findUnique({
         where: { id },
         include: {
@@ -365,6 +378,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
   if (!(await isOwned(auth.user, "student", id))) return forbidden();
+  if (!(await teacherOwnsStudent(auth.user, id))) return forbidden();
 
   try {
     await prisma.student.delete({

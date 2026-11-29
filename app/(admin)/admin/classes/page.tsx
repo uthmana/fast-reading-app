@@ -7,10 +7,11 @@ export const metadata = {
 };
 
 export default async function page() {
-  const authData = await getAuthHandlerServer("category");
+  const authData = await getAuthHandlerServer("classes");
   const classes = await getClasses({
     role: authData.userData?.role ?? "",
     subscriberId: authData.userData?.subscriberId,
+    userId: Number(authData.userData?.id) || undefined,
   });
 
   return <ClassesClient classes={classes} authData={authData} />;

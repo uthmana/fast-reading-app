@@ -8,6 +8,8 @@ import {
   isOwned,
   requireAuth,
   scopeContentWhere,
+  scopeWhere,
+  isStudent,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
@@ -72,8 +74,12 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Management list: staff only see their own kurum's words (ADMIN sees
+    // all); students also get global ones.
+    const listScope = (w: Record<string, any>) =>
+      isStudent(user) ? scoped(w) : scopeWhere(user, w);
     const words = await prisma.words.findMany({
-      where: scoped({
+      where: listScope({
         ...(studyGroup && {
           studyGroups: {
             some: {

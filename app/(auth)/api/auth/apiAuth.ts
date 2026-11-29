@@ -39,6 +39,58 @@ export const sessionStudentId = (user: AuthUser): number | null => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
+export const isTeacher = (user: AuthUser) => user.role === "TEACHER";
+
+/**
+ * The logged-in teacher's Teacher.id (undefined for other roles). A TEACHER
+ * without a Teacher row gets -1 so filters on it match nothing.
+ */
+export const sessionTeacherId = async (
+  user: AuthUser,
+): Promise<number | undefined> => {
+  if (!isTeacher(user)) return undefined;
+  const userId = Number(user.id);
+  if (!Number.isInteger(userId)) return -1;
+  const teacher = await prisma.teacher.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  return teacher?.id ?? -1;
+};
+
+/**
+ * Teacher-level ownership on top of the subscriber check (`isOwned`):
+ * a TEACHER only owns classes assigned to them and students in those
+ * classes. Always true for other roles.
+ */
+export async function teacherOwnsClass(
+  user: AuthUser,
+  classId: number,
+): Promise<boolean> {
+  const myTeacherId = await sessionTeacherId(user);
+  if (myTeacherId === undefined) return true;
+  if (!Number.isInteger(classId)) return false;
+  const row = await prisma.class.findUnique({
+    where: { id: classId },
+    select: { teacherId: true },
+  });
+  return !!row && row.teacherId === myTeacherId;
+}
+
+export async function teacherOwnsStudent(
+  user: AuthUser,
+  studentId: number,
+): Promise<boolean> {
+  const myTeacherId = await sessionTeacherId(user);
+  if (myTeacherId === undefined) return true;
+  if (!Number.isInteger(studentId)) return false;
+  const row = await prisma.student.findUnique({
+    where: { id: studentId },
+    select: { class: { select: { teacherId: true } } },
+  });
+  return !!row && row.class?.teacherId === myTeacherId;
+}
+
 /** Never send password hashes/plaintext back to the browser. */
 export const OMIT_PASSWORD = { password: true } as const;
 

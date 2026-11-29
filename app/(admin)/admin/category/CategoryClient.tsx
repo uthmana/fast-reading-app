@@ -107,7 +107,11 @@ export default function page({ categories: categoryData, authData }: Props) {
         <TableBuilder
           key={isLoading}
           tableData={categories}
-          columnKey="categoryColumn"
+          columnKey={
+            userData?.role === "ADMIN"
+              ? "adminCategoryColumn"
+              : "categoryColumn"
+          }
           onAction={handleAction}
           onAdd={handleAction}
           isLoading={isLoading}

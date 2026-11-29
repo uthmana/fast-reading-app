@@ -19,6 +19,7 @@ const formartTeacherData = (allTeachers: TeacherTypes[]) => {
     return {
       ...rest,
       name: user.name,
+      subscriberName: item.subscriber?.users?.[0]?.name ?? "-",
     };
   });
 };
@@ -36,14 +37,7 @@ export default function page({ teachers: allTeachers, authData }: Props) {
 
   useEffect(() => {
     setTeachersRaw(allTeachers);
-    const formattedData = allTeachers?.map((item: any) => {
-      const { user, ...rest } = item;
-      return {
-        ...rest,
-        name: user.name,
-      };
-    });
-    setTeachers(formattedData);
+    setTeachers(formartTeacherData(allTeachers) ?? []);
   }, [allTeachers]);
 
   const handleAction = async (actionType: string, info: any) => {
@@ -114,7 +108,9 @@ export default function page({ teachers: allTeachers, authData }: Props) {
         <TableBuilder
           key={isLoading}
           tableData={teachers}
-          columnKey="teacherColumn"
+          columnKey={
+            userData?.role === "ADMIN" ? "adminTeacherColumn" : "teacherColumn"
+          }
           onAction={handleAction}
           onAdd={handleAction}
           isLoading={isLoading}

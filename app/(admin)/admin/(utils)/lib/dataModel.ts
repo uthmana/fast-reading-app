@@ -53,6 +53,7 @@ export type ArticleTypes = {
   hasQuestion: boolean;
   tests: JsonValue;
   categoryId: number;
+  subscriberName?: string;
 } | null;
 
 export type BillingTypes = {
@@ -71,6 +72,7 @@ export type CategoryTypes = {
   subscriberId: number | null;
   title: string;
   description: string | null;
+  subscriberName?: string;
 };
 
 export type ClassesTypes = {
@@ -93,6 +95,7 @@ export type WordsTypes = {
   similarWord: string | null;
   wpc: number;
   lpw: number;
+  subscriberName?: string;
 };
 
 export type RegistrationTypes = {

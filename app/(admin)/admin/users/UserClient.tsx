@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
@@ -15,6 +15,7 @@ type Props = {
 };
 
 export default function UserClient({ authData, users: initialUsers }: Props) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const regno = searchParams.get("regno");
   const [isLoading, setIsloading] = useState(false);
@@ -52,6 +53,12 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
       setIsShowPopUp(true);
     }
     if (actionType === "edit") {
+      // The user form only handles ADMIN/SUBSCRIBER; teachers are edited on
+      // their own page so their role and subscriber aren't overwritten.
+      if (currentUser?.role === "TEACHER") {
+        router.push("/admin/teachers");
+        return;
+      }
       setData({
         ...currentUser,
         ...(currentUser?.subscriberId

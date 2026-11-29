@@ -86,6 +86,7 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
             active: userRest.active,
             progress: `% ${rest.progressPercent}`,
             subscriberId: rest.subscriberId,
+            subscriberName: rest.Subscriber?.users?.[0]?.name ?? "-",
           };
         });
 
@@ -228,7 +229,9 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
           isLoading={isLoading}
           key={isLoading || students}
           tableData={students}
-          columnKey="studentColumn"
+          columnKey={
+            userData?.role === "ADMIN" ? "adminStudentColumn" : "studentColumn"
+          }
           onAction={handleAction}
           onAdd={handleAction}
           additionalActions={[

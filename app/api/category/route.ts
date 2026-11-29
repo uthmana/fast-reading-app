@@ -8,6 +8,8 @@ import {
   isOwned,
   requireAuth,
   scopeContentWhere,
+  scopeWhere,
+  isStudent,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
@@ -73,8 +75,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(categories, { status: 200 });
     }
 
+    // Management list: staff only see their own kurum's categories (ADMIN
+    // sees all). Option lists (`?studygroup=true` from the article form, which
+    // lands here for staff) and students also get global ones.
+    const optionList = isByStudygroup === "true" || isStudent(user);
     const categories = await prisma.category.findMany({
-      where: scoped(),
+      where: optionList ? scoped() : scopeWhere(user, undefined),
       orderBy: { updatedAt: "desc" },
       include: {
         studyGroups: true,

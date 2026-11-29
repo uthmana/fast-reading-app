@@ -96,7 +96,9 @@ export default function WordsClient({ words: allWords, authData }: Props) {
         <TableBuilder
           key={isLoading}
           tableData={words}
-          columnKey="allWordsColumn"
+          columnKey={
+            userData?.role === "ADMIN" ? "adminWordsColumn" : "allWordsColumn"
+          }
           onAction={handleAction}
           onAdd={handleAction}
           isLoading={isLoading}

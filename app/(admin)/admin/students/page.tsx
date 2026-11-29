@@ -14,6 +14,7 @@ export default async function Page() {
   const students = await getStudents({
     role: authData.userData?.role ?? "",
     subscriberId: authData.userData?.subscriberId,
+    userId: Number(authData.userData?.id) || undefined,
   });
 
   return (

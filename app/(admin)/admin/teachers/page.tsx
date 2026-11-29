@@ -11,6 +11,7 @@ export default async function page() {
   const teachers = await getTeachers({
     role: authData.userData?.role ?? "",
     subscriberId: authData.userData?.subscriberId,
+    userId: Number(authData.userData?.id) || undefined,
   });
 
   return <TeacherClient teachers={teachers} authData={authData} />;

@@ -97,7 +97,9 @@ export default function classesClient({
         <TableBuilder
           key={isLoading}
           tableData={classes}
-          columnKey="classColumn"
+          columnKey={
+            userData?.role === "ADMIN" ? "adminClassColumn" : "classColumn"
+          }
           onAction={handleAction}
           onAdd={handleAction}
           additionalActions={[

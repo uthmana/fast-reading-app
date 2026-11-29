@@ -14,3 +14,9 @@ export const studyGroupOptions = [
   { value: "TYT_AYT_HAZIRLIK", name: "TYT-AYT Hazırlık" },
   { value: "DEMO", name: "Demo" },
 ];
+
+export const roleMapped: Record<string, string> = {
+  ADMIN: "Yönetici",
+  SUBSCRIBER: "Kurum",
+  TEACHER: "Öğretmen",
+};
