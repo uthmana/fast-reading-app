@@ -1,4 +1,5 @@
 "use client";
+import { bulkDelete } from "../(utils)/lib/fetchData/fetchData";
 
 import React, { useState } from "react";
 import { AuthDataTypes, CategoryTypes } from "../(utils)/lib/dataModel";
@@ -45,6 +46,19 @@ export default function page({ categories: categoryData, authData }: Props) {
         studyGroups,
       });
       setIsShowPopUp(true);
+    }
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/category", ids);
+      setCategories((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
     }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
@@ -93,12 +107,17 @@ export default function page({ categories: categoryData, authData }: Props) {
         <TableBuilder
           key={isLoading}
           tableData={categories}
-          columnKey="categoryColumn"
+          columnKey={
+            userData?.role === "ADMIN"
+              ? "adminCategoryColumn"
+              : "categoryColumn"
+          }
           onAction={handleAction}
           onAdd={handleAction}
           isLoading={isLoading}
           showAddButton={canCreate}
           showEditRow={canEdit}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}

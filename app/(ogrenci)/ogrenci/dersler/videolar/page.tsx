@@ -1,3 +1,4 @@
+import { getProgressSummary } from "@/app/(ogrenci)/ogrenci/(utils)/api/getProgressSummary";
 import { authOptions } from "@/app/(auth)/api/auth/authOptions";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -20,17 +21,9 @@ export const metadata = {
 export default async function page() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) redirect("/ogrenci-giris");
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_PATH;
-  if (!baseUrl) {
-    throw new Error("NEXT_PUBLIC_BASE_PATH is not defined");
-  }
-
-  const progressSummary = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_PATH}/api/progressSummary?studentId=${session?.user?.student?.id}`,
-    {
-      cache: "no-store",
-    },
-  ).then((r) => r.json());
+  const progressSummary = JSON.parse(
+    JSON.stringify(await getProgressSummary(Number(session.user.student?.id) || null)),
+  );
 
   return <VideoLessonClient progressSummary={progressSummary} />;
 }

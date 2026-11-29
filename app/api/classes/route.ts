@@ -2,61 +2,48 @@ import { NextRequest, NextResponse } from "next/server";
 import { Class } from "@prisma/client";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import {
+  STAFF,
+  forbidden,
+  isOwned,
+  requireAuth,
+  scopeWhere,
+  sessionTeacherId,
+  teacherOwnsClass,
+  tenantSubscriberId,
+} from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
   try {
-    const session = await getServerSession(authOptions as any);
-    let subscriberId = (session as any)?.user.subscriberId ?? null;
-
     const { searchParams } = new URL(req.url);
-    const whereParam = searchParams.get("where");
     const subscriberParam = searchParams.get("subscriber");
-    const subscriberOptionsParam = searchParams.get("subscriber-options");
+    const parsed = parseFilter(searchParams.get("where"), {
+      subscriberId: "int",
+    });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
 
-    let where: any | undefined;
+    const subscriberOptions =
+      searchParams.get("subscriber-options") && user.subscriberId
+        ? { subscriberId: user.subscriberId }
+        : undefined;
 
-    if (whereParam) {
-      try {
-        where = JSON.parse(whereParam);
-      } catch (err) {
-        return NextResponse.json(
-          { error: "Invalid 'where' parameter" },
-          { status: 400 },
-        );
-      }
-      if (subscriberParam) {
-        const classes = await prisma.class.findMany({
-          where,
-          orderBy: { createdAt: "desc" },
-          include: {
-            students: true,
-          },
-        });
-        return NextResponse.json(classes, { status: 200 });
-      }
-      const classes = await prisma.class.findMany({
-        orderBy: { createdAt: "desc" },
-        include: {
-          students: {
-            where,
-          },
-        },
-      });
-      return NextResponse.json(classes, { status: 200 });
-    }
+    // `?where` (with `?subscriber=true`, as getClassOptionsById sends it)
+    // filters the classes themselves.
+    const classWhere = where && subscriberParam ? where : subscriberOptions;
 
-    if (subscriberOptionsParam && subscriberId) {
-      const classes = await prisma.class.findMany({
-        where: { subscriberId: subscriberId },
-        orderBy: { createdAt: "desc" },
-        include: { students: true },
-      });
-      return NextResponse.json(classes, { status: 200 });
-    }
-
+    const scoped = scopeWhere(user, classWhere);
+    const myTeacherId = await sessionTeacherId(user);
     const classes = await prisma.class.findMany({
+      where:
+        myTeacherId !== undefined
+          ? { AND: [scoped ?? {}, { teacherId: myTeacherId }] }
+          : scoped,
       orderBy: { createdAt: "desc" },
       include: { students: true },
     });
@@ -76,6 +63,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
   const { id, name, studyGroup, teacherId, subscriberId, active }: Class | any =
     await req.json();
   if (!name || !studyGroup || !teacherId) {
@@ -84,10 +74,17 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  const parsedTeacherId = teacherId ? parseInt(teacherId) : teacherId;
-  const parsedsubscriberId = subscriberId
-    ? parseInt(subscriberId)
-    : subscriberId;
+  // A teacher always creates/edits classes assigned to themselves.
+  const myTeacherId = await sessionTeacherId(auth.user);
+  const parsedTeacherId =
+    myTeacherId ?? (teacherId ? parseInt(teacherId) : teacherId);
+  const parsedsubscriberId = tenantSubscriberId(auth.user, subscriberId);
+
+  if (!(await isOwned(auth.user, "teacher", parsedTeacherId))) {
+    return forbidden();
+  }
+  if (id && !(await isOwned(auth.user, "class", id))) return forbidden();
+  if (id && !(await teacherOwnsClass(auth.user, id))) return forbidden();
 
   try {
     if (id) {
@@ -135,10 +132,15 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
   const { id }: Class = await req.json();
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (!(await isOwned(auth.user, "class", id))) return forbidden();
+  if (!(await teacherOwnsClass(auth.user, id))) return forbidden();
   try {
     if (id) {
       const exitClass = await prisma.class.delete({

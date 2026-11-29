@@ -29,9 +29,10 @@ export const getLessonExerciseData = async ({
       const { config, ...rest } = lessonData as any;
 
       if (config) {
-        const currentControl = config.find(
-          (item: { group: string }) => item.group === studyGroup,
-        );
+        // Staff have no study group: preview with the first config entry.
+        const currentControl = studyGroup
+          ? config.find((item: { group: string }) => item.group === studyGroup)
+          : config[0];
         const speedKey = Object.keys(speedMap).find(
           (key) => speedMap[Number(key)] === currentControl?.level,
         );

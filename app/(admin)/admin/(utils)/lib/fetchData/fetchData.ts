@@ -34,3 +34,28 @@ export const fetchData = async ({
     return null;
   }
 };
+
+// Deletes rows one by one through the resource's single-id DELETE route,
+// so each route keeps its own ownership checks and cleanup logic.
+export const bulkDelete = async (
+  apiPath: string,
+  ids: number[],
+  concurrency = 5,
+): Promise<{ deleted: number[]; failed: number[] }> => {
+  const deleted: number[] = [];
+  const failed: number[] = [];
+
+  for (let i = 0; i < ids.length; i += concurrency) {
+    const chunk = ids.slice(i, i + concurrency);
+    const results = await Promise.allSettled(
+      chunk.map((id) =>
+        fetchData({ apiPath, method: "DELETE", payload: { id } }),
+      ),
+    );
+    results.forEach((result, idx) =>
+      (result.status === "fulfilled" ? deleted : failed).push(chunk[idx]),
+    );
+  }
+
+  return { deleted, failed };
+};

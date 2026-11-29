@@ -1,13 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Article } from "@prisma/client";
 import prisma from "@/prisma/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import {
+  STAFF,
+  forbidden,
+  isOwned,
+  requireAuth,
+  scopeContentWhere,
+  scopeWhere,
+  isStudent,
+  tenantSubscriberId,
+} from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { user } = auth;
+  // Global articles (subscriberId null) plus the caller's subscriber's own.
+  const scoped = (w?: Record<string, any>) => scopeContentWhere(user, w);
+
   try {
-    const session: any = await getServerSession(authOptions as any);
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     const categoryId = searchParams.get("categoryId");
@@ -16,12 +30,11 @@ export async function GET(req: NextRequest) {
     const randomParam = searchParams.get("random");
     let where: any | undefined;
 
-    const studyGroup = session?.user?.student?.studyGroup;
+    const studyGroup = user?.student?.studyGroup;
 
     if (id) {
-      // Fetch a single user by name
-      const article = await prisma.article.findUnique({
-        where: { id: parseInt(id) },
+      const article = await prisma.article.findFirst({
+        where: scoped({ id: parseInt(id) }),
       });
 
       if (!article) {
@@ -36,7 +49,7 @@ export async function GET(req: NextRequest) {
 
     if (categoryId) {
       const article = await prisma.article.findMany({
-        where: {
+        where: scoped({
           categoryId: parseInt(categoryId),
           ...(hasQuestion === "true" ? { hasQuestion: true } : {}),
           ...(studyGroup && {
@@ -46,7 +59,7 @@ export async function GET(req: NextRequest) {
               },
             },
           }),
-        },
+        }),
         orderBy: { subscriberId: "desc" },
       });
 
@@ -61,8 +74,13 @@ export async function GET(req: NextRequest) {
     }
 
     if (whereParam) {
+      const parsed = parseFilter(whereParam, {
+        hasQuestion: "boolean",
+        categoryId: "int",
+      });
+      if (parsed.error) return parsed.error;
       try {
-        where = JSON.parse(whereParam);
+        where = scoped(parsed.filter);
 
         if (randomParam === "true") {
           const total = await prisma.article.count({ where });
@@ -103,7 +121,10 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Management list: staff only see their own kurum's articles (ADMIN sees
+    // all); students also get global ones.
     const articles = await prisma.article.findMany({
+      where: isStudent(user) ? scoped() : scopeWhere(user, undefined),
       orderBy: { createdAt: "desc" },
       include: {
         studyGroups: true,
@@ -127,6 +148,11 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
+  const body: Article | any = await req.json();
   const {
     id,
     title,
@@ -136,12 +162,19 @@ export async function POST(req: Request) {
     hasQuestion,
     active,
     tests,
-    subscriberId,
-  }: Article | any = await req.json();
+  } = body;
+  // Non-admins always own what they create; they cannot edit global content.
+  const subscriberId = tenantSubscriberId(user, body.subscriberId);
 
   if (!title || !description || !categoryId) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  const category = await prisma.category.findFirst({
+    where: scopeContentWhere(user, { id: parseInt(categoryId) }),
+    select: { id: true },
+  });
+  if (!category) return forbidden();
+  if (id && !(await isOwned(user, "article", id))) return forbidden();
 
   try {
     if (id) {
@@ -202,10 +235,14 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
   const { id }: Article = await req.json();
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (!(await isOwned(auth.user, "article", id))) return forbidden();
 
   try {
     if (id) {

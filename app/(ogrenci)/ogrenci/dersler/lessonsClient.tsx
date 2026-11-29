@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/app/(auth)/api/auth/authOptions";
 import NotFound from "../not-found";
 import Lesson from "@/app/(ogrenci)/ogrenci/(utils)/components/lessons/lesson/lessonList";
+import { getStudentLesson } from "@/app/(ogrenci)/ogrenci/(utils)/api/getStudentLesson";
+import { getProgressSummary } from "@/app/(ogrenci)/ogrenci/(utils)/api/getProgressSummary";
 
 const MAXIMUM_LESSON_COUNT = 40;
 
@@ -21,7 +23,12 @@ export default async function LessonContent({
   params: { id: string };
 }) {
   const session = await getServerSession(authOptions);
-  const studentId = session?.user?.student?.id;
+  const studentId = Number(session?.user?.student?.id) || null;
+  // Staff (no student record) preview the default lessons; a student must
+  // always resolve to their own.
+  if (session?.user?.role === "STUDENT" && !studentId) {
+    return <NotFound />;
+  }
   let studentLesson = params.id;
   const lessonOrder = Number(params.id ?? 1);
 
@@ -39,17 +46,9 @@ export default async function LessonContent({
     studentLesson = lessonOrder?.toString();
   }
 
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH;
-
   const [currentLesson, progressSummary] = await Promise.all([
-    fetch(
-      `${basePath}/api/lessons?order=${studentLesson}&studentId=${studentId}`,
-      { cache: "no-store" },
-    ).then((res) => res.json()),
-
-    fetch(`${basePath}/api/progressSummary?studentId=${studentId}`, {
-      cache: "no-store",
-    }).then((res) => res.json()),
+    getStudentLesson(studentId, studentLesson),
+    getProgressSummary(studentId).then((p) => JSON.parse(JSON.stringify(p))),
   ]);
 
   if (!currentLesson?.lesson) {

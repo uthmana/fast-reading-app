@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { Registration } from "@prisma/client";
 import prisma from "@/prisma/prisma";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { requireAuth } from "@/app/(auth)/api/auth/apiAuth";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
+
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
@@ -57,6 +61,10 @@ export async function POST(req: Request) {
 
   try {
     if (id) {
+      // Updating an existing registration is admin-only; creating is public.
+      const auth = await requireAuth(["ADMIN"]);
+      if (auth.error) return auth.error;
+
       const registerExist = await prisma.registration.findUnique({
         where: { id },
       });
@@ -103,6 +111,9 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
+
   const { id }: Registration = await req.json();
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });

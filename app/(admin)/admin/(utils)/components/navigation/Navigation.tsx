@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { Session } from "next-auth";
 import { AdminRouteTypes } from "../../lib/dataModel";
 import SideBar from "../sideBar/sideBar";
 import NavBar from "../navBar/navBar";
@@ -10,9 +11,13 @@ import Breadcrumb from "../breadcrumb/breadcrumb";
 export default function Navigation({
   children,
   routes,
+  userData,
+  credit,
 }: {
   children: React.ReactNode;
   routes: AdminRouteTypes;
+  userData?: Session["user"];
+  credit?: number | null;
 }) {
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -60,7 +65,11 @@ export default function Navigation({
             isLargeScreen && isSidebarOpen ? `${sidebarWidth}px` : "0px",
         }}
       >
-        <NavBar toggleSidebar={() => setIsSidebarOpen((prev) => !prev)} />
+        <NavBar
+          toggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+          userData={userData}
+          credit={credit}
+        />
         <main className="flex-1 p-5 overflow-y-auto">
           <div>
             <Breadcrumb pathname={pathname} />
