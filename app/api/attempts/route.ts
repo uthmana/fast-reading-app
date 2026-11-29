@@ -2,16 +2,37 @@ import prisma from "@/prisma/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { Attempt } from "@prisma/client";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import {
+  STAFF,
+  forbidden,
+  isAdmin,
+  isStudent,
+  requireAuth,
+  sessionStudentId,
+} from "@/app/(auth)/api/auth/apiAuth";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth([...STAFF, "STUDENT"]);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
+  // Students only see their own attempts; staff only their subscriber's.
+  let scope: Record<string, any> = {};
+  if (isStudent(user)) {
+    const studentId = sessionStudentId(user);
+    if (!studentId) return forbidden();
+    scope = { studentId };
+  } else if (!isAdmin(user)) {
+    scope = { student: { subscriberId: user.subscriberId ?? -1 } };
+  }
+
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
 
     if (id) {
-      // Fetch a single user by name
-      const attempt = await prisma.attempt.findUnique({
-        where: { id: parseInt(id) },
+      const attempt = await prisma.attempt.findFirst({
+        where: { id: parseInt(id), ...scope },
       });
 
       if (!attempt) {
@@ -24,7 +45,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(attempt, { status: 200 });
     }
 
-    const attempts = await prisma.attempt.findMany();
+    const attempts = await prisma.attempt.findMany({ where: scope });
     return NextResponse.json(attempts, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
@@ -40,15 +61,13 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
-  const {
-    wpm,
-    correct,
-    wpf,
-    durationSec,
-    studentId,
-    variant,
-    totalQuiz,
-  }: Attempt = await req.json();
+  // Attempts are recorded by the logged-in student for themselves only.
+  const auth = await requireAuth(["STUDENT"]);
+  if (auth.error) return auth.error;
+  const studentId = sessionStudentId(auth.user);
+
+  const { wpm, correct, wpf, durationSec, variant, totalQuiz }: Attempt =
+    await req.json();
   if (!studentId) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }

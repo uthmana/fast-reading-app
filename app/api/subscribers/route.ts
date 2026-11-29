@@ -1,41 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
+import {
+  OMIT_PASSWORD,
+  STAFF,
+  requireAuth,
+  scopeWhere,
+} from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
   try {
     const { searchParams } = new URL(req.url);
-    const whereParam = searchParams.get("where");
-    let where: any | undefined;
+    const parsed = parseFilter(searchParams.get("where"), { id: "int" });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
 
-    if (whereParam) {
-      try {
-        where = JSON.parse(whereParam);
-      } catch (err) {
-        return NextResponse.json(
-          { error: "Invalid 'where' parameter" },
-          { status: 400 },
-        );
-      }
+    // Non-admins can only see their own subscriber record.
+    const scopedWhere = scopeWhere(user, where, "id");
+    const query = {
+      where: scopedWhere,
+      orderBy: { createdAt: "desc" as const },
+      include: { users: { omit: OMIT_PASSWORD } },
+    };
 
-      const subscribers = await prisma.subscriber.findFirst({
-        where,
-        orderBy: { createdAt: "desc" },
-        include: {
-          users: true,
-        },
-      });
-
-      return NextResponse.json(subscribers, { status: 200 });
+    if (where) {
+      const subscriber = await prisma.subscriber.findFirst(query);
+      return NextResponse.json(subscriber, { status: 200 });
     }
 
-    const subscribers = await prisma.subscriber.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        users: true,
-      },
-    });
+    const subscribers = await prisma.subscriber.findMany(query);
 
     return NextResponse.json(subscribers, { status: 200 });
   } catch (e) {

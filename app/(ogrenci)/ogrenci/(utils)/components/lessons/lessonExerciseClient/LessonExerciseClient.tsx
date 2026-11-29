@@ -67,10 +67,11 @@ export default function LessonExerciseClient({
   const isLeveUp = pathname === "seviye-yukselt";
   const isTextReading = pathname?.includes("-okuma");
 
-  const isLesson =
-    lessonConfigData.id &&
-    lessonConfigData.lessonId &&
-    session?.user?.student?.id;
+  // Lesson flow (timers, lesson finish) applies to staff previews too; only
+  // students record attempts and lesson progress.
+  const isLesson = !!(lessonConfigData?.id && lessonConfigData?.lessonId);
+  const canRecord =
+    session?.user?.role === "STUDENT" && !!session?.user?.student?.id;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -101,6 +102,10 @@ export default function LessonExerciseClient({
 
     //For Kelime Exercise Seviye Yükselt
     if (isLeveUp) {
+      if (!canRecord) {
+        setPause(true);
+        return;
+      }
       const { wpm, wpf, correct, durationSec, variant } = val;
       try {
         await fetchData({
@@ -141,7 +146,7 @@ export default function LessonExerciseClient({
   };
 
   const saveProgress = async () => {
-    if (isLesson) {
+    if (isLesson && canRecord) {
       try {
         await fetchData({
           apiPath: "/api/lessonExercises",

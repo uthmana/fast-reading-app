@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
-import { fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
 import Popup from "../(utils)/components/popup/popup";
 import { AuthDataTypes } from "../(utils)/lib/dataModel";
@@ -15,6 +15,7 @@ type Props = {
 };
 
 export default function UserClient({ authData, users: initialUsers }: Props) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const regno = searchParams.get("regno");
   const [isLoading, setIsloading] = useState(false);
@@ -52,6 +53,12 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
       setIsShowPopUp(true);
     }
     if (actionType === "edit") {
+      // The user form only handles ADMIN/SUBSCRIBER; teachers are edited on
+      // their own page so their role and subscriber aren't overwritten.
+      if (currentUser?.role === "TEACHER") {
+        router.push("/admin/teachers");
+        return;
+      }
       setData({
         ...currentUser,
         ...(currentUser?.subscriberId
@@ -63,6 +70,19 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
         createdAt: new Date(currentUser.createdAt).toISOString().split("T")[0],
       });
       setIsShowPopUp(true);
+    }
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/users", ids);
+      setUsers((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
     }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
@@ -109,6 +129,7 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
           isLoading={isLoading}
           showAddButton={canCreate}
           showEditRow={canEdit}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}

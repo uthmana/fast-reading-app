@@ -2,99 +2,92 @@ import { NextRequest, NextResponse } from "next/server";
 import { User } from "@prisma/client";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
+import {
+  OMIT_PASSWORD,
+  STAFF,
+  isAdmin,
+  isStudent,
+  requireAuth,
+} from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
+
+const userInclude = {
+  Student: { include: { attempts: true } },
+  Subscriber: true,
+} as const;
+
+const notFound = () =>
+  NextResponse.json({ error: "Kullanıcı bulunamadı" }, { status: 404 });
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth([...STAFF, "STUDENT"]);
+  if (auth.error) return auth.error;
+  const { user: me } = auth;
+  const myId = Number(me.id);
+
   try {
-    const { searchParams } = new URL(req.url);
-    const whereParam = searchParams.get("where");
-    const username = searchParams.get("username");
-    const findMany = searchParams.get("many");
-
-    let where: any | undefined;
-
-    if (username) {
+    // Students can only ever read their own user record (used by the login
+    // check and the student pages), regardless of the query params.
+    if (isStudent(me)) {
       const user = await prisma.user.findUnique({
-        where: { username },
-        include: {
-          Student: {
-            include: {
-              attempts: true,
-            },
-          },
-          Subscriber: true,
-        },
+        where: { id: myId },
+        omit: OMIT_PASSWORD,
+        include: userInclude,
       });
-
-      if (!user) {
-        return NextResponse.json(
-          { error: "Kullanıcı bulunamadı" },
-          { status: 404 },
-        );
-      }
-
-      return NextResponse.json(user, { status: 200 });
+      return user ? NextResponse.json(user, { status: 200 }) : notFound();
     }
 
-    if (whereParam) {
-      try {
-        where = JSON.parse(whereParam);
-      } catch (err) {
-        return NextResponse.json(
-          { error: "Invalid 'where' parameter" },
-          { status: 400 },
-        );
-      }
+    const { searchParams } = new URL(req.url);
+    const username = searchParams.get("username");
+    // Only single-identifier lookups (the post-login check in LoginClient).
+    const parsed = parseFilter(searchParams.get("where"), {
+      username: "string",
+      email: "string",
+      tcId: "string",
+    });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
+    if (where && Object.keys(where).length !== 1) {
+      return NextResponse.json(
+        { error: "Invalid 'where' parameter" },
+        { status: 400 },
+      );
     }
 
-    if (where) {
-      if (findMany) {
-        const user = await prisma.user.findMany({
-          where,
-          include: {
-            Student: {
-              include: {
-                attempts: true,
-              },
-            },
-            Subscriber: true,
-          },
-        });
-        if (!user) {
-          return NextResponse.json(
-            { error: "Kullanıcı bulunamadı" },
-            { status: 404 },
-          );
-        }
-        return NextResponse.json(user, { status: 200 });
-      }
+    // Non-admin staff: themselves plus users belonging to their subscriber
+    // (directly, as a student, or as a teacher).
+    const scope = isAdmin(me)
+      ? undefined
+      : {
+          OR: [
+            { id: myId },
+            ...(me.subscriberId
+              ? [
+                  { subscriberId: me.subscriberId },
+                  { Student: { subscriberId: me.subscriberId } },
+                  { Teacher: { subscriberId: me.subscriberId } },
+                ]
+              : []),
+          ],
+        };
+    const scoped = (w?: Record<string, any>) =>
+      w && scope ? { AND: [w, scope] } : (w ?? scope);
 
+    if (username || where) {
+      const filter = scoped(username ? { username } : where);
       const user = await prisma.user.findFirst({
-        where,
-        include: {
-          Student: {
-            include: {
-              attempts: true,
-            },
-          },
-          Subscriber: true,
-        },
+        where: filter,
+        omit: OMIT_PASSWORD,
+        include: userInclude,
       });
-
-      if (!user) {
-        return NextResponse.json(
-          { error: "Kullanıcı bulunamadı" },
-          { status: 404 },
-        );
-      }
-
-      return NextResponse.json(user, { status: 200 });
+      return user ? NextResponse.json(user, { status: 200 }) : notFound();
     }
 
     const users = await prisma.user.findMany({
+      where: scoped(),
       orderBy: { createdAt: "desc" },
-      include: {
-        Subscriber: true,
-      },
+      omit: OMIT_PASSWORD,
+      include: { Subscriber: true },
     });
 
     return NextResponse.json(users, { status: 200 });
@@ -112,6 +105,11 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
+  // Creating/editing users (incl. ADMIN/SUBSCRIBER accounts) is admin-only;
+  // see authPermissions.users.
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
+
   const {
     id,
     regno,
@@ -146,6 +144,7 @@ export async function POST(req: Request) {
 
         const user = await prisma.user.update({
           where: { id },
+          omit: OMIT_PASSWORD,
           data: {
             name,
             username,
@@ -184,6 +183,7 @@ export async function POST(req: Request) {
     }
 
     const user = await prisma.user.create({
+      omit: OMIT_PASSWORD,
       data: {
         name,
         username,
@@ -234,6 +234,9 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
+
   const { id }: User = await req.json();
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });

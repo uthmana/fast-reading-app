@@ -2,42 +2,41 @@ import { NextRequest, NextResponse } from "next/server";
 import { Category, StudyGroup } from "@prisma/client";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import {
+  STAFF,
+  forbidden,
+  isOwned,
+  requireAuth,
+  scopeContentWhere,
+  scopeWhere,
+  isStudent,
+  tenantSubscriberId,
+} from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 
 export async function GET(req: NextRequest) {
-  try {
-    const session: any = await getServerSession(authOptions as any);
-    let subscriberId = (session as any)?.user.subscriberId ?? null;
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { user } = auth;
+  const subscriberId = user.subscriberId ?? null;
+  // Global categories (subscriberId null) plus the caller's subscriber's own.
+  const scoped = (w?: Record<string, any>) => scopeContentWhere(user, w);
 
+  try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
-    const whereParam = searchParams.get("where");
     const subscriberOptionsParam = searchParams.get("subscriber-options");
     const isByStudygroup = searchParams.get("studygroup");
-    const studyGroup = session?.user?.student?.studyGroup;
+    const studyGroup = user?.student?.studyGroup;
 
-    let where: any | undefined;
-
-    if (whereParam) {
-      try {
-        where = JSON.parse(whereParam);
-      } catch (err) {
-        return NextResponse.json(
-          { error: "Invalid 'where' parameter" },
-          { status: 400 },
-        );
-      }
-      const categories = await prisma.category.findMany({
-        where,
-        orderBy: { subscriberId: "desc" },
-      });
-      return NextResponse.json(categories, { status: 200 });
-    }
+    // No client filters these by `where`; reject it rather than build raw
+    // Prisma filters from the URL.
+    const parsed = parseFilter(searchParams.get("where"), {});
+    if (parsed.error) return parsed.error;
 
     if (isByStudygroup === "true" && studyGroup) {
       const categories = await prisma.category.findMany({
-        where: {
+        where: scoped({
           studyGroups: {
             some: {
               studyGroup: {
@@ -45,7 +44,7 @@ export async function GET(req: NextRequest) {
               },
             },
           },
-        },
+        }),
         include: {
           studyGroups: true,
         },
@@ -54,9 +53,8 @@ export async function GET(req: NextRequest) {
     }
 
     if (id) {
-      // Fetch a single user by name
-      const category = await prisma.category.findUnique({
-        where: { id: parseInt(id) },
+      const category = await prisma.category.findFirst({
+        where: scoped({ id: parseInt(id) }),
       });
 
       if (!category) {
@@ -77,7 +75,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(categories, { status: 200 });
     }
 
+    // Management list: staff only see their own kurum's categories (ADMIN
+    // sees all). Option lists (`?studygroup=true` from the article form, which
+    // lands here for staff) and students also get global ones.
+    const optionList = isByStudygroup === "true" || isStudent(user);
     const categories = await prisma.category.findMany({
+      where: optionList ? scoped() : scopeWhere(user, undefined),
       orderBy: { updatedAt: "desc" },
       include: {
         studyGroups: true,
@@ -98,12 +101,18 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
-  const { id, title, description, studyGroups, subscriberId } =
-    await req.json();
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
+  const body = await req.json();
+  const { id, title, description, studyGroups } = body;
+  // Non-admins always own what they create; they cannot edit global content.
+  const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
 
   if (!title) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (id && !(await isOwned(auth.user, "category", id))) return forbidden();
 
   try {
     if (id) {
@@ -162,10 +171,14 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
   const { id }: Category = await req.json();
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (!(await isOwned(auth.user, "category", id))) return forbidden();
 
   try {
     if (id) {

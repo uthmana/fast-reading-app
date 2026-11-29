@@ -1,28 +1,50 @@
 import prisma from "@/prisma/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { Words } from "@prisma/client";
-import { getServerSession } from "next-auth";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import {
+  STAFF,
+  forbidden,
+  isOwned,
+  requireAuth,
+  scopeContentWhere,
+  scopeWhere,
+  isStudent,
+  tenantSubscriberId,
+} from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 import { shuffleArray } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
 
+const MAX_LIMIT = 100;
+
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { user } = auth;
+  // Global words (subscriberId null) plus the caller's subscriber's own.
+  const scoped = (w?: Record<string, any>) => scopeContentWhere(user, w);
+
   try {
     const { searchParams } = new URL(req.url);
     const whereParam = searchParams.get("where");
     const onlywordsParam = searchParams.get("onlywords");
-    const limitParam = searchParams.get("limit");
+    const limitParam = parseInt(searchParams.get("limit") ?? "", 10);
+    // Cap result size; the exercises ask for at most 20.
+    const take = Number.isInteger(limitParam)
+      ? Math.min(Math.max(limitParam, 1), MAX_LIMIT)
+      : undefined;
 
-    const session: any = await getServerSession(authOptions as any);
-    const studyGroup = session?.user?.student?.studyGroup;
+    const studyGroup = user?.student?.studyGroup;
 
-    let where: any | undefined;
+    // Exercise word lists filter by letter count / words per chunk only.
+    const parsed = parseFilter(whereParam, { lpw: "int", wpc: "int" });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
 
-    if (whereParam) {
+    if (where) {
       try {
-        where = JSON.parse(whereParam);
         const words = await prisma.words.findMany({
-          where: {
+          where: scoped({
             ...where,
             ...(studyGroup && {
               studyGroups: {
@@ -31,11 +53,11 @@ export async function GET(req: NextRequest) {
                 },
               },
             }),
-          },
+          }),
           include: {
             studyGroups: true,
           },
-          take: limitParam ? parseInt(limitParam, 10) : undefined,
+          take,
           orderBy: { updatedAt: "desc" },
         });
 
@@ -52,8 +74,12 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Management list: staff only see their own kurum's words (ADMIN sees
+    // all); students also get global ones.
+    const listScope = (w: Record<string, any>) =>
+      isStudent(user) ? scoped(w) : scopeWhere(user, w);
     const words = await prisma.words.findMany({
-      where: {
+      where: listScope({
         ...(studyGroup && {
           studyGroups: {
             some: {
@@ -61,11 +87,11 @@ export async function GET(req: NextRequest) {
             },
           },
         }),
-      },
+      }),
       include: {
         studyGroups: true,
       },
-      take: limitParam ? parseInt(limitParam, 10) : undefined,
+      take,
       orderBy: { updatedAt: "desc" },
     });
 
@@ -89,11 +115,17 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
-  const { id, word, similarWord, studyGroups, subscriberId }: Words | any =
-    await req.json();
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
+  const body: Words | any = await req.json();
+  const { id, word, similarWord, studyGroups } = body;
+  // Non-admins always own what they create; they cannot edit global content.
+  const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
   if (!word || !studyGroups) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (id && !(await isOwned(auth.user, "words", id))) return forbidden();
 
   try {
     if (id) {
@@ -143,11 +175,15 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
   const { id }: { id: number } = await req.json();
 
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (!(await isOwned(auth.user, "words", id))) return forbidden();
 
   try {
     await prisma.wordsStudyGroup.deleteMany({

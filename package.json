@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "npx prisma generate && next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:api": "node scripts/api-security-test.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -2,19 +2,40 @@ import { NextRequest, NextResponse } from "next/server";
 import { Lesson } from "@prisma/client";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import {
+  STAFF,
+  forbidden,
+  isAdmin,
+  isOwned,
+  isStudent,
+  requireAuth,
+  sessionStudentId,
+} from "@/app/(auth)/api/auth/apiAuth";
 
 export async function GET(req: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions as any);
-    let studentId = (session as any)?.user?.student?.id ?? null;
+  const auth = await requireAuth([...STAFF, "STUDENT"]);
+  if (auth.error) return auth.error;
+  const { user } = auth;
 
+  try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     const order = searchParams.get("order");
-    const studentIdParam: string | null = searchParams.get("studentId");
-    if (!studentId && studentIdParam) studentId = parseInt(studentIdParam);
+
+    // Students always get their own lessons. Staff may pass ?studentId for a
+    // student of their subscriber; without it they get the template lessons
+    // (studentId null).
+    let studentId: number | null;
+    if (isStudent(user)) {
+      studentId = sessionStudentId(user);
+      if (!studentId) return forbidden();
+    } else {
+      const param = parseInt(searchParams.get("studentId") ?? "");
+      studentId = Number.isInteger(param) ? param : null;
+      if (studentId && !(await isOwned(user, "student", studentId))) {
+        return forbidden();
+      }
+    }
 
     if (id) {
       const lesson = await prisma.lesson.findUnique({
@@ -161,6 +182,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
   const { id, title, order, Exercise }: Lesson | any = await req.json();
 
   if (!title || !Exercise) {
@@ -187,9 +211,26 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
   const { id }: Lesson = await req.json();
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  }
+
+  // Template lessons (no student) are global: admin only. Student lessons:
+  // only staff of that student's subscriber.
+  const target = await prisma.lesson.findUnique({
+    where: { id },
+    select: { studentId: true },
+  });
+  if (target) {
+    const allowed = target.studentId
+      ? await isOwned(user, "student", target.studentId)
+      : isAdmin(user);
+    if (!allowed) return forbidden();
   }
 
   try {

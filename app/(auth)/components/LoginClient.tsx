@@ -76,6 +76,8 @@ export default function LoginClient({ isAdmin = false }: Props) {
         if (typeof window !== "undefined") {
           if (resData.role === "STUDENT") {
             window.location.replace("/ogrenci");
+          } else if (resData.role === "ADMIN") {
+            window.location.replace("/admin");
           } else {
             window.location.replace("/admin/classes");
           }

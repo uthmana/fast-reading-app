@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import { requireAuth } from "@/app/(auth)/api/auth/apiAuth";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import {
   DATA_TYPES,
@@ -14,18 +13,12 @@ import { HANDLERS } from "@/app/(admin)/admin/(utils)/lib/datatransfers/entities
 
 const MAX_IMPORT_ROWS = 5000;
 
-const isAdmin = async () => {
-  const session: any = await getServerSession(authOptions as any);
-  return session?.user?.role === "ADMIN";
-};
-
-const forbidden = () =>
-  NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
 
 // GET /api/datatransfers?type=categories      -> flat rows for one type
 // GET /api/datatransfers?type=all             -> { categories: rows, ... } for every type
 export async function GET(req: NextRequest) {
-  if (!(await isAdmin())) return forbidden();
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
 
   const type = new URL(req.url).searchParams.get("type");
   const isAll = type === "all";
@@ -110,7 +103,8 @@ async function importSheet(
 //   { sheets: { [type]: rows[] } } -> import many types in dependency order
 // Response: { results: { [type]: { created, updated, errors } } }
 export async function POST(req: NextRequest) {
-  if (!(await isAdmin())) return forbidden();
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
 
   const body = await req.json().catch(() => null);
 

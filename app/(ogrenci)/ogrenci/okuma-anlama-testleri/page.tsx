@@ -1,3 +1,4 @@
+import { getStudentUser } from "@/app/(ogrenci)/ogrenci/(utils)/api/getStudentUser";
 import ReadingScoreClient from "@/app/(ogrenci)/ogrenci/(utils)/components/readingScoreClient/readingScoreClient";
 import { authOptions } from "@/app/(auth)/api/auth/authOptions";
 import { formatDateTime } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
@@ -21,19 +22,7 @@ export const metadata = {
 export default async function page() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) redirect("/ogrenci-giris");
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_PATH;
-  if (!baseUrl) {
-    throw new Error("NEXT_PUBLIC_BASE_PATH is not defined");
-  }
-
-  const resData = await fetch(
-    `${baseUrl}/api/users?username=${encodeURIComponent(
-      session.user.username,
-    )}`,
-    {
-      cache: "no-store",
-    },
-  ).then((r) => r.json());
+  const resData = await getStudentUser(session.user.id);
 
   const attempts = resData?.Student?.attempts || [];
 

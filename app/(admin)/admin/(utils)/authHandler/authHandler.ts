@@ -21,7 +21,7 @@ export const useAuthHandler = () => {
     }
 
     const role = session?.user?.role || "";
-    const pageName = pathname?.split("/")?.[2];
+    const pageName = pathname?.split("/")?.[2] || "dashboard";
     const permissions = authPermissions[role]?.[pageName] || [];
 
     return {
@@ -34,7 +34,7 @@ export const useAuthHandler = () => {
 
       canViewMenu: (page: string) => {
         if (!page) return false;
-        const pName = page.split("/")?.[2];
+        const pName = page.split("/")?.[2] || "dashboard";
         const pPerms = authPermissions[role]?.[pName];
         return pPerms?.includes("view") ?? false;
       },

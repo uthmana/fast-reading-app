@@ -12,6 +12,7 @@ export default async function Page() {
   const users = await getUsers({
     role: authData.userData?.role ?? "",
     subscriberId: authData.userData?.subscriberId,
+    userId: Number(authData.userData?.id) || undefined,
   });
 
   return <UserClient users={users} authData={authData} />;

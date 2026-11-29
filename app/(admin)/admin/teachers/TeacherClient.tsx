@@ -6,7 +6,7 @@ import { AuthDataTypes, TeacherTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import Popup from "../(utils)/components/popup/popup";
-import { fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 
 type Props = {
   teachers: TeacherTypes[];
@@ -19,6 +19,7 @@ const formartTeacherData = (allTeachers: TeacherTypes[]) => {
     return {
       ...rest,
       name: user.name,
+      subscriberName: item.subscriber?.users?.[0]?.name ?? "-",
     };
   });
 };
@@ -36,14 +37,7 @@ export default function page({ teachers: allTeachers, authData }: Props) {
 
   useEffect(() => {
     setTeachersRaw(allTeachers);
-    const formattedData = allTeachers?.map((item: any) => {
-      const { user, ...rest } = item;
-      return {
-        ...rest,
-        name: user.name,
-      };
-    });
-    setTeachers(formattedData);
+    setTeachers(formartTeacherData(allTeachers) ?? []);
   }, [allTeachers]);
 
   const handleAction = async (actionType: string, info: any) => {
@@ -63,6 +57,19 @@ export default function page({ teachers: allTeachers, authData }: Props) {
         ...currentUser,
       });
       setIsShowPopUp(true);
+    }
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/teachers", ids);
+      setTeachers((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
     }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
@@ -101,12 +108,15 @@ export default function page({ teachers: allTeachers, authData }: Props) {
         <TableBuilder
           key={isLoading}
           tableData={teachers}
-          columnKey="teacherColumn"
+          columnKey={
+            userData?.role === "ADMIN" ? "adminTeacherColumn" : "teacherColumn"
+          }
           onAction={handleAction}
           onAdd={handleAction}
           isLoading={isLoading}
           showAddButton={canCreate}
           showEditRow={canEdit}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}
