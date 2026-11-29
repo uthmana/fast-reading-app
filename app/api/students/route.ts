@@ -3,61 +3,53 @@ import { Student, User } from "@prisma/client";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
 import { lessonData } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import {
+  OMIT_PASSWORD,
+  STAFF,
+  forbidden,
+  isAdmin,
+  isOwned,
+  isStudent,
+  parseWhere,
+  requireAuth,
+  scopeWhere,
+  sessionStudentId,
+  tenantSubscriberId,
+} from "@/app/(auth)/api/auth/apiAuth";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
   try {
     const { searchParams } = new URL(req.url);
     const progressParam = searchParams.get("progresspercent");
-    const whereParam = searchParams.get("where");
-    let where: any | undefined;
-    let students: any | undefined;
+    const where = parseWhere(searchParams.get("where"));
+    if (where === null) {
+      return NextResponse.json(
+        { error: "Invalid 'where' parameter" },
+        { status: 400 },
+      );
+    }
 
-    if (whereParam) {
-      try {
-        where = JSON.parse(whereParam);
-      } catch (err) {
-        return NextResponse.json(
-          { error: "Invalid 'where' parameter" },
-          { status: 400 },
-        );
-      }
-    }
-    if (where) {
-      students = await prisma.student.findMany({
-        where,
-        include: {
-          user: true,
-          class: true,
-          attempts: true,
-          Subscriber: true,
-          lessons: {
-            include: { LessonExercise: true },
-          },
+    const students: any[] = await prisma.student.findMany({
+      where: scopeWhere(user, where),
+      include: {
+        user: { omit: OMIT_PASSWORD },
+        class: true,
+        attempts: true,
+        Subscriber: true,
+        lessons: {
+          include: { LessonExercise: true },
         },
-        orderBy: {
-          user: {
-            createdAt: "desc",
-          },
+      },
+      orderBy: {
+        user: {
+          createdAt: "desc",
         },
-      });
-    } else {
-      students = await prisma.student.findMany({
-        include: {
-          user: true,
-          class: true,
-          attempts: true,
-          lessons: {
-            include: { LessonExercise: true },
-          },
-          Subscriber: true,
-        },
-        orderBy: {
-          user: {
-            createdAt: "desc",
-          },
-        },
-      });
-    }
+      },
+    });
 
     if (!students.length) {
       return NextResponse.json([], { status: 200 });
@@ -99,44 +91,56 @@ export async function GET(req: NextRequest) {
   }
 }
 
+const parseIntroTest = (v: unknown) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= 3 ? n : undefined;
+};
+
 export async function PUT(req: Request) {
-  const {
-    id,
-    startDate,
-    endDate,
-    studyGroup,
-    termsAgreed,
-    introTestTaken,
-  }: Student = await req.json();
-  if (!id || !startDate || !endDate || !studyGroup) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  const auth = await requireAuth([...STAFF, "STUDENT"]);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
+  const body: Student | any = await req.json();
+  const termsAgreed =
+    typeof body.termsAgreed === "boolean" ? body.termsAgreed : undefined;
+  const introTestTaken = parseIntroTest(body.introTestTaken);
+
+  let id: number;
+  let data: Record<string, any>;
+
+  if (isStudent(user)) {
+    // Students may only update their own onboarding flags; dates and study
+    // group in the body are ignored.
+    const ownId = sessionStudentId(user);
+    if (!ownId) return forbidden();
+    id = ownId;
+    data = {
+      ...(termsAgreed !== undefined ? { termsAgreed } : {}),
+      ...(introTestTaken !== undefined ? { introTestTaken } : {}),
+    };
+  } else {
+    const { startDate, endDate, studyGroup } = body;
+    id = body.id;
+    if (!id || !startDate || !endDate || !studyGroup) {
+      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    }
+    if (!(await isOwned(user, "student", id))) return forbidden();
+    data = {
+      startDate,
+      endDate,
+      studyGroup,
+      ...(termsAgreed !== undefined ? { termsAgreed } : {}),
+      ...(introTestTaken !== undefined ? { introTestTaken } : {}),
+    };
   }
 
   try {
-    const studentExit = await prisma.student.findUnique({
-      where: { id },
-    });
-
-    if (!studentExit) {
-      return NextResponse.json(
-        { error: "Student does not exist" },
-        { status: 400 },
-      );
-    }
-
     const student = await prisma.student.update({
       where: { id },
-      data: {
-        startDate,
-        endDate,
-        studyGroup,
-        ...(termsAgreed !== undefined ? { termsAgreed } : {}),
-        ...(introTestTaken !== undefined || introTestTaken <= 3
-          ? { introTestTaken }
-          : {}),
-      },
+      data,
       include: {
-        user: true,
+        user: { omit: OMIT_PASSWORD },
       },
     });
 
@@ -144,13 +148,18 @@ export async function PUT(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Student already exists" },
+      { error: "Student does not exist" },
       { status: 400 },
     );
   }
 }
 
 export async function POST(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+  const { user: me } = auth;
+
+  const body: User | any = await req.json();
   const {
     id,
     name,
@@ -158,7 +167,6 @@ export async function POST(req: Request) {
     tcId,
     email,
     password,
-    role,
     active,
     startDate,
     endDate,
@@ -166,16 +174,21 @@ export async function POST(req: Request) {
     classId,
     gender,
     fee,
-    subscriberId,
-    regno,
     introTestTaken,
-  }: User | any = await req.json();
+  } = body;
+  // This endpoint only ever creates/edits students.
+  const role = "STUDENT";
+  // Non-admins always act on their own subscriber (and its credit).
+  const subscriberId = tenantSubscriberId(me, body.subscriberId);
+  // Registrations are admin-only (see /api/registration).
+  const regno = isAdmin(me) ? body.regno : undefined;
+
+  if (!(await isOwned(me, "class", parseInt(classId)))) return forbidden();
 
   if (
     !username ||
     !tcId ||
     !password ||
-    !role ||
     !startDate ||
     !endDate ||
     !studyGroup ||
@@ -188,6 +201,7 @@ export async function POST(req: Request) {
 
   try {
     if (id) {
+      if (!(await isOwned(me, "student", id))) return forbidden();
       const userExit = await prisma.student.findUnique({
         where: { id },
         include: {
@@ -202,6 +216,7 @@ export async function POST(req: Request) {
 
         const user = await prisma.user.update({
           where: { id: userExit.user.id },
+          omit: OMIT_PASSWORD,
           data: {
             name,
             email,
@@ -237,7 +252,7 @@ export async function POST(req: Request) {
     let exitSub = null;
     if (subscriberId) {
       exitSub = await prisma.subscriber.findUnique({
-        where: { id: parseInt(subscriberId) },
+        where: { id: subscriberId },
       });
       if (!exitSub?.credit || exitSub?.credit <= 0) {
         return NextResponse.json(
@@ -248,6 +263,7 @@ export async function POST(req: Request) {
     }
 
     const user = await prisma.user.create({
+      omit: OMIT_PASSWORD,
       data: {
         name,
         username,
@@ -269,7 +285,7 @@ export async function POST(req: Request) {
                     connect: { id: parseInt(classId) },
                   },
                   Subscriber: {
-                    connect: { id: parseInt(subscriberId) },
+                    connect: { id: subscriberId },
                   },
                 },
               },
@@ -283,7 +299,7 @@ export async function POST(req: Request) {
 
     // Deduct credit from subscriber if subscriberId is provided
     await prisma.subscriber.update({
-      where: { id: parseInt(subscriberId) },
+      where: { id: subscriberId },
       data: {
         ...(exitSub && exitSub.credit > 0
           ? { credit: exitSub.credit - 1 }
@@ -343,11 +359,15 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
   const { id }: User = await req.json();
 
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (!(await isOwned(auth.user, "student", id))) return forbidden();
 
   try {
     await prisma.student.delete({

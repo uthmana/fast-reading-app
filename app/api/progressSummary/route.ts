@@ -1,87 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
-import prisma from "@/prisma/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import { getProgressSummary } from "@/app/(ogrenci)/ogrenci/(utils)/api/getProgressSummary";
+import {
+  STAFF,
+  forbidden,
+  isOwned,
+  isStudent,
+  requireAuth,
+  sessionStudentId,
+} from "@/app/(auth)/api/auth/apiAuth";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth([...STAFF, "STUDENT"]);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
   try {
-    // Try to infer the current student from the server session. If no
-    // authenticated student is available, return empty/default summary.
-    const { searchParams } = new URL(req.url);
-    let studentId: string | null = searchParams.get("studentId");
-    if (!studentId) {
-      try {
-        const session = await getServerSession(authOptions as any);
-        studentId = (session as any)?.user?.student?.id ?? null;
-        if (!studentId) {
-          // return defaults so the client can safely render
-          return NextResponse.json(
-            {
-              lessons: { correct: 0 },
-              levelUp: null,
-              fastReadingProgress: null,
-              fastUnderstandingProgress: null,
-            },
-            { status: 200 },
-          );
-        }
-      } catch (e) {
-        // ignore - session may not be available
+    let studentId: number | null;
+
+    if (isStudent(user)) {
+      // Students always get their own summary, whatever ?studentId says.
+      studentId = sessionStudentId(user);
+    } else {
+      studentId = parseInt(new URL(req.url).searchParams.get("studentId") ?? "");
+      if (!Number.isInteger(studentId)) studentId = null;
+      if (studentId && !(await isOwned(user, "student", studentId))) {
+        return forbidden();
       }
     }
 
-    // Compute overall lesson completion percentage (student-specific)
-    const id = parseInt(studentId || "0");
-    const [
-      studentLessons,
-      levelUp,
-      fastReadingProgress,
-      fastUnderstandingProgress,
-    ] = await Promise.all([
-      prisma.lesson.findMany({
-        where: { studentId: id },
-        include: { LessonExercise: true },
-      }),
-      prisma.attempt.findFirst({
-        where: { variant: "FASTVISION", studentId: id },
-        orderBy: { createdAt: "desc" },
-        select: { wpf: true, durationSec: true, createdAt: true },
-      }),
-      prisma.attempt.findFirst({
-        where: { variant: "FASTREADING", studentId: id },
-        orderBy: { createdAt: "desc" },
-        select: { wpm: true, createdAt: true },
-      }),
-      prisma.attempt.findFirst({
-        where: { variant: "UNDERSTANDING", studentId: id },
-        orderBy: { createdAt: "desc" },
-        select: { correct: true, createdAt: true },
-      }),
-    ]);
-
-    const totalLessonExercises = studentLessons.flatMap(
-      (lesson: any) => lesson.LessonExercise,
-    );
-
-    const completedCount = totalLessonExercises.filter(
-      (exercise: any) => exercise.isDone,
-    ).length;
-
-    const lessonsPercent =
-      totalLessonExercises.length > 0
-        ? Math.round((completedCount / totalLessonExercises.length) * 100)
-        : 0;
-
-    return NextResponse.json(
-      {
-        lessons: { correct: lessonsPercent },
-        levelUp,
-        fastReadingProgress,
-        fastUnderstandingProgress,
-      },
-      { status: 200 },
-    );
+    return NextResponse.json(await getProgressSummary(studentId), {
+      status: 200,
+    });
   } catch (e) {
     const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
     return NextResponse.json(

@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
+import { forbidden, requireAuth, sessionStudentId } from "@/app/(auth)/api/auth/apiAuth";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+
   const { searchParams } = new URL(req.url);
   const idsParam = searchParams.get("ids");
   let ids: string[] = [];
@@ -42,6 +46,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: Request) {
+  // Only the student who owns the lesson can mark its exercises done.
+  const auth = await requireAuth(["STUDENT"]);
+  if (auth.error) return auth.error;
+  const studentId = sessionStudentId(auth.user);
+  if (!studentId) return forbidden();
+
   try {
     const body = await req.json();
     const { id, lessonId } = body;
@@ -52,6 +62,12 @@ export async function PUT(req: Request) {
         { status: 400 },
       );
     }
+
+    const owned = await prisma.lessonExercise.findFirst({
+      where: { id, lessonId, lesson: { studentId } },
+      select: { id: true },
+    });
+    if (!owned) return forbidden();
 
     // Mark exercise as done
     const updatedExercise = await prisma.lessonExercise.update({
@@ -79,7 +95,7 @@ export async function PUT(req: Request) {
         const nextOrder = currentLesson.order + 1;
 
         await prisma.lesson.updateMany({
-          where: { order: nextOrder },
+          where: { studentId, order: nextOrder },
           data: { isLocked: false },
         });
       }

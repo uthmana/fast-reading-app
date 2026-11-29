@@ -1,49 +1,44 @@
 import prisma from "@/prisma/prisma";
 import { Teacher } from "@prisma/client";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import {
+  OMIT_PASSWORD,
+  STAFF,
+  forbidden,
+  isOwned,
+  parseWhere,
+  requireAuth,
+  scopeWhere,
+  tenantSubscriberId,
+} from "@/app/(auth)/api/auth/apiAuth";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+  const { user } = auth;
+
   try {
-    const session = await getServerSession(authOptions as any);
-    let subscriberId = (session as any)?.user.subscriberId ?? null;
-
     const { searchParams } = new URL(req.url);
-    const whereParam = searchParams.get("where");
-    const subscriberOptionsParam = searchParams.get("subscriber-options");
-    let where: any | undefined;
-
-    if (whereParam) {
-      try {
-        where = JSON.parse(whereParam);
-      } catch (err) {
-        return NextResponse.json(
-          { error: "Invalid 'where' parameter" },
-          { status: 400 },
-        );
-      }
-
-      const teachers = await prisma.teacher.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        include: { user: true, subscriber: true },
-      });
-      return NextResponse.json(teachers, { status: 200 });
+    const where = parseWhere(searchParams.get("where"));
+    if (where === null) {
+      return NextResponse.json(
+        { error: "Invalid 'where' parameter" },
+        { status: 400 },
+      );
     }
-    if (subscriberOptionsParam && subscriberId) {
-      const teachers = await prisma.teacher.findMany({
-        where: { subscriberId: subscriberId },
-        orderBy: { createdAt: "desc" },
-        include: { user: true, subscriber: true },
-      });
-      return NextResponse.json(teachers, { status: 200 });
-    }
+
+    // `?subscriber-options` used to mean "only my subscriber's teachers"; every
+    // non-admin request is now scoped that way, so it only matters for ADMIN.
+    const subscriberOptions =
+      searchParams.get("subscriber-options") && user.subscriberId
+        ? { subscriberId: user.subscriberId }
+        : undefined;
 
     const teachers = await prisma.teacher.findMany({
+      where: scopeWhere(user, where ?? subscriberOptions),
       orderBy: { createdAt: "desc" },
-      include: { user: true, subscriber: true },
+      include: { user: { omit: OMIT_PASSWORD }, subscriber: true },
     });
     return NextResponse.json(teachers, { status: 200 });
   } catch (e) {
@@ -60,23 +55,22 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
-  const {
-    id,
-    name,
-    username,
-    email,
-    password,
-    role,
-    active,
-    address,
-    subscriberId,
-  }: Teacher | any = await req.json();
-  if (!name || !username || !password || !role) {
+  // TEACHER role may only view teachers (authPermissions.teachers).
+  const auth = await requireAuth(["ADMIN", "SUBSCRIBER"]);
+  if (auth.error) return auth.error;
+
+  const body: Teacher | any = await req.json();
+  const { id, name, username, email, password, active, address } = body;
+  // This endpoint only ever creates/edits teachers.
+  const role = "TEACHER";
+  const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
+  if (!name || !username || !password || !subscriberId) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
 
   try {
     if (id) {
+      if (!(await isOwned(auth.user, "teacher", id))) return forbidden();
       const userExit = await prisma.teacher.findUnique({
         where: { id },
         include: {
@@ -92,6 +86,7 @@ export async function POST(req: Request) {
 
         const user = await prisma.user.update({
           where: { id: userExit.user.id },
+          omit: OMIT_PASSWORD,
           data: {
             name,
             email,
@@ -116,6 +111,7 @@ export async function POST(req: Request) {
 
     //const hashedPassword = await bcrypt.hash(password, 10);
     const teacher = await prisma.user.create({
+      omit: OMIT_PASSWORD,
       data: {
         name,
         username,
@@ -153,11 +149,15 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(["ADMIN", "SUBSCRIBER"]);
+  if (auth.error) return auth.error;
+
   const { id }: Teacher = await req.json();
 
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (!(await isOwned(auth.user, "teacher", id))) return forbidden();
 
   try {
     await prisma.teacher.delete({

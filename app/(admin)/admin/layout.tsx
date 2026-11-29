@@ -3,6 +3,10 @@ import { verdana, tttkb, oswald, roboto } from "@/public/fonts/fonts";
 import RootProvider from "./(utils)/components/rootProvider/RootProvider";
 import Navigation from "./(utils)/components/navigation/Navigation";
 import "../../globals.css";
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
+import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import { STAFF } from "@/app/(auth)/api/auth/apiAuth";
 
 export const metadata = {
   title: "HappyBrains | Yönetim Paneli",
@@ -18,12 +22,17 @@ export const metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
-  route: any;
 }) {
+  // Second line of defence after middleware: only staff may render the panel.
+  const session = await getServerSession(authOptions);
+  const role = session?.user?.role;
+  if (!role) redirect("/kurum-giris");
+  if (!(STAFF as readonly string[]).includes(role)) redirect("/ogrenci");
+
   return (
     <html
       lang="en"

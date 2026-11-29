@@ -1,28 +1,41 @@
 import prisma from "@/prisma/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { Words } from "@prisma/client";
-import { getServerSession } from "next-auth";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import {
+  STAFF,
+  forbidden,
+  isOwned,
+  parseWhere,
+  requireAuth,
+  scopeContentWhere,
+  tenantSubscriberId,
+} from "@/app/(auth)/api/auth/apiAuth";
 import { shuffleArray } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { user } = auth;
+  // Global words (subscriberId null) plus the caller's subscriber's own.
+  const scoped = (w?: Record<string, any>) => scopeContentWhere(user, w);
+
   try {
     const { searchParams } = new URL(req.url);
     const whereParam = searchParams.get("where");
     const onlywordsParam = searchParams.get("onlywords");
     const limitParam = searchParams.get("limit");
 
-    const session: any = await getServerSession(authOptions as any);
-    const studyGroup = session?.user?.student?.studyGroup;
+    const studyGroup = user?.student?.studyGroup;
 
     let where: any | undefined;
 
     if (whereParam) {
       try {
-        where = JSON.parse(whereParam);
+        where = parseWhere(whereParam);
+        if (!where) throw new Error("Invalid 'where' parameter");
         const words = await prisma.words.findMany({
-          where: {
+          where: scoped({
             ...where,
             ...(studyGroup && {
               studyGroups: {
@@ -31,7 +44,7 @@ export async function GET(req: NextRequest) {
                 },
               },
             }),
-          },
+          }),
           include: {
             studyGroups: true,
           },
@@ -53,7 +66,7 @@ export async function GET(req: NextRequest) {
     }
 
     const words = await prisma.words.findMany({
-      where: {
+      where: scoped({
         ...(studyGroup && {
           studyGroups: {
             some: {
@@ -61,7 +74,7 @@ export async function GET(req: NextRequest) {
             },
           },
         }),
-      },
+      }),
       include: {
         studyGroups: true,
       },
@@ -89,11 +102,17 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: Request) {
-  const { id, word, similarWord, studyGroups, subscriberId }: Words | any =
-    await req.json();
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
+  const body: Words | any = await req.json();
+  const { id, word, similarWord, studyGroups } = body;
+  // Non-admins always own what they create; they cannot edit global content.
+  const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
   if (!word || !studyGroups) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (id && !(await isOwned(auth.user, "words", id))) return forbidden();
 
   try {
     if (id) {
@@ -143,11 +162,15 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = await requireAuth(STAFF);
+  if (auth.error) return auth.error;
+
   const { id }: { id: number } = await req.json();
 
   if (!id) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (!(await isOwned(auth.user, "words", id))) return forbidden();
 
   try {
     await prisma.wordsStudyGroup.deleteMany({
