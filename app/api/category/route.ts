@@ -6,11 +6,11 @@ import {
   STAFF,
   forbidden,
   isOwned,
-  parseWhere,
   requireAuth,
   scopeContentWhere,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -23,27 +23,14 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
-    const whereParam = searchParams.get("where");
     const subscriberOptionsParam = searchParams.get("subscriber-options");
     const isByStudygroup = searchParams.get("studygroup");
     const studyGroup = user?.student?.studyGroup;
 
-    let where: any | undefined;
-
-    if (whereParam) {
-      where = parseWhere(whereParam);
-      if (!where) {
-        return NextResponse.json(
-          { error: "Invalid 'where' parameter" },
-          { status: 400 },
-        );
-      }
-      const categories = await prisma.category.findMany({
-        where: scoped(where),
-        orderBy: { subscriberId: "desc" },
-      });
-      return NextResponse.json(categories, { status: 200 });
-    }
+    // No client filters these by `where`; reject it rather than build raw
+    // Prisma filters from the URL.
+    const parsed = parseFilter(searchParams.get("where"), {});
+    if (parsed.error) return parsed.error;
 
     if (isByStudygroup === "true" && studyGroup) {
       const categories = await prisma.category.findMany({

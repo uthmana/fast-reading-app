@@ -10,12 +10,12 @@ import {
   isAdmin,
   isOwned,
   isStudent,
-  parseWhere,
   requireAuth,
   scopeWhere,
   sessionStudentId,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(STAFF);
@@ -25,16 +25,13 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const progressParam = searchParams.get("progresspercent");
-    const where = parseWhere(searchParams.get("where"));
-    if (where === null) {
-      return NextResponse.json(
-        { error: "Invalid 'where' parameter" },
-        { status: 400 },
-      );
-    }
+    // No client filters these by `where`; reject it rather than build raw
+    // Prisma filters from the URL.
+    const parsed = parseFilter(searchParams.get("where"), {});
+    if (parsed.error) return parsed.error;
 
     const students: any[] = await prisma.student.findMany({
-      where: scopeWhere(user, where),
+      where: scopeWhere(user, undefined),
       include: {
         user: { omit: OMIT_PASSWORD },
         class: true,

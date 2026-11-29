@@ -42,17 +42,6 @@ export const sessionStudentId = (user: AuthUser): number | null => {
 /** Never send password hashes/plaintext back to the browser. */
 export const OMIT_PASSWORD = { password: true } as const;
 
-/** Parses a JSON `where` query param. Returns undefined when absent, null when invalid. */
-export const parseWhere = (raw: string | null): any | undefined | null => {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch {
-    return null;
-  }
-};
-
 // ---------------------------------------------------------------------------
 // Tenant (subscriber) scoping: ADMIN sees everything, everyone else only rows
 // belonging to their own subscriberId.

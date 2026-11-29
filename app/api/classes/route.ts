@@ -6,11 +6,11 @@ import {
   STAFF,
   forbidden,
   isOwned,
-  parseWhere,
   requireAuth,
   scopeWhere,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(STAFF);
@@ -20,30 +20,25 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const subscriberParam = searchParams.get("subscriber");
-    const where = parseWhere(searchParams.get("where"));
-    if (where === null) {
-      return NextResponse.json(
-        { error: "Invalid 'where' parameter" },
-        { status: 400 },
-      );
-    }
+    const parsed = parseFilter(searchParams.get("where"), {
+      subscriberId: "int",
+    });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
 
     const subscriberOptions =
       searchParams.get("subscriber-options") && user.subscriberId
         ? { subscriberId: user.subscriberId }
         : undefined;
 
-    // `?where` filters classes when `?subscriber` is set, otherwise it filters
-    // the included students (existing client contract).
+    // `?where` (with `?subscriber=true`, as getClassOptionsById sends it)
+    // filters the classes themselves.
     const classWhere = where && subscriberParam ? where : subscriberOptions;
-    const studentWhere = where && !subscriberParam ? where : undefined;
 
     const classes = await prisma.class.findMany({
       where: scopeWhere(user, classWhere),
       orderBy: { createdAt: "desc" },
-      include: {
-        students: studentWhere ? { where: studentWhere } : true,
-      },
+      include: { students: true },
     });
 
     return NextResponse.json(classes, { status: 200 });

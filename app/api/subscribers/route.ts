@@ -4,10 +4,10 @@ import prisma from "@/prisma/prisma";
 import {
   OMIT_PASSWORD,
   STAFF,
-  parseWhere,
   requireAuth,
   scopeWhere,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -17,13 +17,9 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const where = parseWhere(searchParams.get("where"));
-    if (where === null) {
-      return NextResponse.json(
-        { error: "Invalid 'where' parameter" },
-        { status: 400 },
-      );
-    }
+    const parsed = parseFilter(searchParams.get("where"), { id: "int" });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
 
     // Non-admins can only see their own subscriber record.
     const scopedWhere = scopeWhere(user, where, "id");

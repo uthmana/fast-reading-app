@@ -5,11 +5,11 @@ import {
   STAFF,
   forbidden,
   isOwned,
-  parseWhere,
   requireAuth,
   scopeContentWhere,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 
 export async function GET(req: NextRequest) {
@@ -72,10 +72,13 @@ export async function GET(req: NextRequest) {
     }
 
     if (whereParam) {
+      const parsed = parseFilter(whereParam, {
+        hasQuestion: "boolean",
+        categoryId: "int",
+      });
+      if (parsed.error) return parsed.error;
       try {
-        const parsed = parseWhere(whereParam);
-        if (!parsed) throw new Error("Invalid 'where' parameter");
-        where = scoped(parsed);
+        where = scoped(parsed.filter);
 
         if (randomParam === "true") {
           const total = await prisma.article.count({ where });

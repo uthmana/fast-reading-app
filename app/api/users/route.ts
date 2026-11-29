@@ -7,9 +7,9 @@ import {
   STAFF,
   isAdmin,
   isStudent,
-  parseWhere,
   requireAuth,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 
 const userInclude = {
   Student: { include: { attempts: true } },
@@ -39,9 +39,15 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const username = searchParams.get("username");
-    const findMany = searchParams.get("many");
-    const where = parseWhere(searchParams.get("where"));
-    if (where === null) {
+    // Only single-identifier lookups (the post-login check in LoginClient).
+    const parsed = parseFilter(searchParams.get("where"), {
+      username: "string",
+      email: "string",
+      tcId: "string",
+    });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
+    if (where && Object.keys(where).length !== 1) {
       return NextResponse.json(
         { error: "Invalid 'where' parameter" },
         { status: 400 },
@@ -69,14 +75,6 @@ export async function GET(req: NextRequest) {
 
     if (username || where) {
       const filter = scoped(username ? { username } : where);
-      if (findMany && !username) {
-        const users = await prisma.user.findMany({
-          where: filter,
-          omit: OMIT_PASSWORD,
-          include: userInclude,
-        });
-        return NextResponse.json(users, { status: 200 });
-      }
       const user = await prisma.user.findFirst({
         where: filter,
         omit: OMIT_PASSWORD,

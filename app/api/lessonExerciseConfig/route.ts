@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
-import { STAFF, isAdmin, parseWhere, requireAuth } from "@/app/(auth)/api/auth/apiAuth";
+import { STAFF, isAdmin, requireAuth } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(STAFF);
@@ -9,20 +10,15 @@ export async function GET(req: NextRequest) {
   const { user } = auth;
 
   const { searchParams } = new URL(req.url);
-  const where = parseWhere(searchParams.get("where"));
-  if (where === null) {
-    return NextResponse.json(
-      { error: "Invalid 'where' parameter" },
-      { status: 400 },
-    );
-  }
+  // No client filters these by `where`; reject it rather than build raw
+  // Prisma filters from the URL.
+  const parsed = parseFilter(searchParams.get("where"), {});
+  if (parsed.error) return parsed.error;
 
   // Non-admin staff only see lesson exercises of their subscriber's students.
-  const scope = isAdmin(user)
+  const scopedWhere = isAdmin(user)
     ? undefined
     : { lesson: { student: { subscriberId: user.subscriberId ?? -1 } } };
-  const scopedWhere =
-    where && scope ? { AND: [where, scope] } : (where ?? scope);
 
   try {
     const lessonExercises = await prisma.lessonExercise.findMany({

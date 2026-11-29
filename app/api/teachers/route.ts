@@ -5,11 +5,11 @@ import {
   STAFF,
   forbidden,
   isOwned,
-  parseWhere,
   requireAuth,
   scopeWhere,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -20,13 +20,11 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const where = parseWhere(searchParams.get("where"));
-    if (where === null) {
-      return NextResponse.json(
-        { error: "Invalid 'where' parameter" },
-        { status: 400 },
-      );
-    }
+    const parsed = parseFilter(searchParams.get("where"), {
+      subscriberId: "int",
+    });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
 
     // `?subscriber-options` used to mean "only my subscriber's teachers"; every
     // non-admin request is now scoped that way, so it only matters for ADMIN.

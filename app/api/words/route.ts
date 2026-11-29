@@ -6,12 +6,14 @@ import {
   STAFF,
   forbidden,
   isOwned,
-  parseWhere,
   requireAuth,
   scopeContentWhere,
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseFilter } from "../(utils)/queryFilter";
 import { shuffleArray } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
+
+const MAX_LIMIT = 100;
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -24,16 +26,21 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const whereParam = searchParams.get("where");
     const onlywordsParam = searchParams.get("onlywords");
-    const limitParam = searchParams.get("limit");
+    const limitParam = parseInt(searchParams.get("limit") ?? "", 10);
+    // Cap result size; the exercises ask for at most 20.
+    const take = Number.isInteger(limitParam)
+      ? Math.min(Math.max(limitParam, 1), MAX_LIMIT)
+      : undefined;
 
     const studyGroup = user?.student?.studyGroup;
 
-    let where: any | undefined;
+    // Exercise word lists filter by letter count / words per chunk only.
+    const parsed = parseFilter(whereParam, { lpw: "int", wpc: "int" });
+    if (parsed.error) return parsed.error;
+    const where = parsed.filter;
 
-    if (whereParam) {
+    if (where) {
       try {
-        where = parseWhere(whereParam);
-        if (!where) throw new Error("Invalid 'where' parameter");
         const words = await prisma.words.findMany({
           where: scoped({
             ...where,
@@ -48,7 +55,7 @@ export async function GET(req: NextRequest) {
           include: {
             studyGroups: true,
           },
-          take: limitParam ? parseInt(limitParam, 10) : undefined,
+          take,
           orderBy: { updatedAt: "desc" },
         });
 
@@ -78,7 +85,7 @@ export async function GET(req: NextRequest) {
       include: {
         studyGroups: true,
       },
-      take: limitParam ? parseInt(limitParam, 10) : undefined,
+      take,
       orderBy: { updatedAt: "desc" },
     });
 
