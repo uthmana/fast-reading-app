@@ -1,0 +1,221 @@
+// API protection test suite. Run from the repo root:
+//   npm run test:api                      (dev server on :3126, see below)
+//   node scripts/api-security-test.mjs [baseUrl]   (default http://localhost:3126)
+// Start a server first: npx next dev -p 3126
+// Every mutating request is one that MUST be rejected, and targets id 999999 /
+// empty bodies, so a failed check still cannot touch real data.
+import { readFileSync } from "fs";
+import { createRequire } from "module";
+const require = createRequire(process.cwd() + "/package.json");
+const { encode } = require("next-auth/jwt");
+
+const BASE = process.argv[2] ?? "http://localhost:3126";
+const secret = readFileSync(".env", "utf8").match(/^NEXTAUTH_SECRET="?([^"\n]*)"?/m)[1];
+const FAKE = 999999;
+
+const mint = (role, subscriberId = null) =>
+  encode({
+    secret,
+    token: {
+      id: String(FAKE), role, name: "t", username: "zz-test-nonexistent",
+      student: role === "STUDENT" ? { id: FAKE, studyGroup: "GENEL" } : null,
+      subscriberId,
+    },
+  });
+
+const T = {
+  NONE: null,
+  ADMIN: await mint("ADMIN"),
+  SUBSCRIBER: await mint("SUBSCRIBER", FAKE),
+  TEACHER: await mint("TEACHER", FAKE),
+  STUDENT: await mint("STUDENT", FAKE),
+};
+
+async function call(role, method, path, body) {
+  const headers = { "content-type": "application/json" };
+  if (T[role]) headers.cookie = `next-auth.session-token=${T[role]}`;
+  const res = await fetch(BASE + path, {
+    method, headers, redirect: "manual",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  let json; try { json = JSON.parse(text); } catch { json = undefined; }
+  return { status: res.status, text, json };
+}
+
+const results = [];
+const section = (name) => results.push({ section: name });
+async function expect(label, role, method, path, check, body) {
+  const r = await call(role, method, path, body);
+  const want = typeof check === "number" ? [check] : Array.isArray(check) ? check : null;
+  let ok, why = "";
+  if (want) { ok = want.includes(r.status); why = `got ${r.status}, want ${want.join("/")}`; }
+  else { const out = check(r); ok = out === true; why = out === true ? `${r.status}` : String(out); }
+  results.push({ ok, label: `[${role}] ${method} ${path} — ${label}`, why });
+}
+const q = (o) => encodeURIComponent(JSON.stringify(o));
+const asList = (j) => (Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : null);
+
+// ---------------------------------------------------------------- 1. no session
+section("1. No session → 401 on every endpoint");
+const endpoints = [
+  ["GET", "/api/articles"], ["POST", "/api/articles"], ["DELETE", "/api/articles"],
+  ["GET", "/api/attempts"], ["POST", "/api/attempts"],
+  ["GET", "/api/category"], ["POST", "/api/category"], ["DELETE", "/api/category"],
+  ["GET", "/api/classes"], ["POST", "/api/classes"], ["DELETE", "/api/classes"],
+  ["GET", "/api/dashboard"], ["GET", "/api/datatransfers"], ["POST", "/api/datatransfers"],
+  ["GET", "/api/exercises"], ["GET", "/api/lessonExerciseConfig"],
+  ["GET", "/api/lessonExercises"], ["PUT", "/api/lessonExercises"],
+  ["GET", "/api/lessons"], ["POST", "/api/lessons"], ["DELETE", "/api/lessons"],
+  ["GET", "/api/progressSummary"],
+  ["GET", "/api/registration"], ["DELETE", "/api/registration"],
+  ["GET", "/api/students"], ["PUT", "/api/students"], ["POST", "/api/students"], ["DELETE", "/api/students"],
+  ["GET", "/api/subscribers"],
+  ["GET", "/api/teachers"], ["POST", "/api/teachers"], ["DELETE", "/api/teachers"],
+  ["GET", "/api/users"], ["POST", "/api/users"], ["DELETE", "/api/users"],
+  ["GET", "/api/words"], ["POST", "/api/words"], ["DELETE", "/api/words"],
+];
+for (const [m, p] of endpoints) {
+  await expect("unauthenticated", "NONE", m, p, 401, m === "GET" ? undefined : { id: FAKE });
+}
+await expect("login filter without session", "NONE", "GET", `/api/users?where=${q({ username: "admin" })}`, 401);
+await expect("public form: empty body is validated, not 401", "NONE", "POST", "/api/registration", 400, {});
+await expect("public form cannot update an existing registration", "NONE", "POST", "/api/registration",
+  [401, 403], { id: FAKE, name: "x", email: "x@x.x" });
+
+// ---------------------------------------------------------------- 2. roles
+section("2. Role checks → 403");
+const studentDenied = [
+  ["GET", "/api/students"], ["GET", "/api/classes"], ["GET", "/api/teachers"],
+  ["GET", "/api/subscribers"], ["GET", "/api/lessonExerciseConfig"], ["GET", "/api/dashboard"],
+  ["GET", "/api/datatransfers"], ["GET", "/api/registration"],
+  ["POST", "/api/students"], ["DELETE", "/api/students"], ["POST", "/api/teachers"],
+  ["DELETE", "/api/teachers"], ["POST", "/api/classes"], ["DELETE", "/api/classes"],
+  ["POST", "/api/users"], ["DELETE", "/api/users"], ["POST", "/api/words"], ["DELETE", "/api/words"],
+  ["POST", "/api/articles"], ["DELETE", "/api/articles"], ["POST", "/api/category"],
+  ["DELETE", "/api/category"], ["POST", "/api/lessons"], ["DELETE", "/api/lessons"],
+  ["POST", "/api/datatransfers"], ["DELETE", "/api/registration"],
+];
+for (const [m, p] of studentDenied) await expect("student denied", "STUDENT", m, p, 403, m === "GET" ? undefined : { id: FAKE });
+
+for (const role of ["SUBSCRIBER", "TEACHER"]) {
+  for (const [m, p] of [["GET", "/api/dashboard"], ["GET", "/api/datatransfers"], ["POST", "/api/datatransfers"],
+    ["GET", "/api/registration"], ["DELETE", "/api/registration"], ["POST", "/api/users"], ["DELETE", "/api/users"]]) {
+    await expect("admin-only", role, m, p, 403, m === "GET" ? undefined : { id: FAKE });
+  }
+  await expect("staff cannot submit a test attempt", role, "POST", "/api/attempts", 403, { wpm: 1 });
+  await expect("staff cannot mark lesson exercises done", role, "PUT", "/api/lessonExercises", 403, { id: FAKE });
+}
+await expect("teacher cannot manage teachers", "TEACHER", "POST", "/api/teachers", 403, {});
+await expect("teacher cannot delete teachers", "TEACHER", "DELETE", "/api/teachers", 403, { id: FAKE });
+
+// ---------------------------------------------------------------- 3. where filters
+section("3. Malicious ?where= filters → 400");
+const bad = [
+  ["users", { password: { startsWith: "a" } }], ["users", { password: "x" }],
+  ["users", { username: { contains: "a" } }], ["users", { Student: { isNot: null } }],
+  ["users", { username: "a", email: "b" }], ["users", { OR: [{ username: "a" }] }],
+  ["users", { username: "" }], ["users", { username: null }], ["users", { role: "ADMIN" }],
+  ["subscribers", { id: { gt: 0 } }], ["subscribers", { users: { some: { password: "x" } } }],
+  ["subscribers", { id: "1 OR 1=1" }], ["subscribers", { id: 1.5 }],
+  ["teachers", { subscriberId: { in: [1, 2] } }], ["teachers", { user: { password: "x" } }],
+  ["teachers", { subscriberId: [1] }],
+  ["classes?subscriber=true", { subscriberId: { not: 0 } }], ["classes?subscriber=true", { teacherId: 1 }],
+  ["words", { lpw: { gt: 1 } }], ["words", { word: { contains: "a" } }], ["words", { subscriberId: 1 }],
+  ["articles?random=true", { studyGroups: { some: {} } }], ["articles?random=true", { hasQuestion: "yes" }],
+  ["articles?random=true", { subscriberId: 1 }],
+  ["students", { userId: 1 }], ["students", { user: { password: "x" } }],
+  ["category", { subscriberId: 1 }], ["lessonExerciseConfig", { isDone: true }],
+];
+for (const [route, w] of bad) {
+  const sep = route.includes("?") ? "&" : "?";
+  await expect(JSON.stringify(w), "ADMIN", "GET", `/api/${route}${sep}where=${q(w)}`, 400);
+}
+for (const raw of ["not-json", "[1,2]", "123", "null", '"str"', '{"__proto__":{"x":1}}']) {
+  await expect(`raw ${raw}`, "ADMIN", "GET", `/api/teachers?where=${encodeURIComponent(raw)}`, 400);
+}
+await expect("student session: password probe on words", "STUDENT", "GET", `/api/words?where=${q({ password: "x" })}`, 400);
+
+section("4. Valid ?where= filters still work");
+await expect("login lookup by username", "ADMIN", "GET", `/api/users?where=${q({ username: "zz-nope" })}`, [200, 404]);
+await expect("login lookup by email", "ADMIN", "GET", `/api/users?where=${q({ email: "zz@nope" })}`, [200, 404]);
+await expect("login lookup by tcId", "ADMIN", "GET", `/api/users?where=${q({ tcId: "0" })}`, [200, 404]);
+await expect("navbar credit lookup", "ADMIN", "GET", `/api/subscribers?where=${q({ id: 1 })}`, 200);
+await expect("teacher options, string id coerced", "ADMIN", "GET", `/api/teachers?where=${q({ subscriberId: "1" })}`, 200);
+await expect("class options", "ADMIN", "GET", `/api/classes?subscriber=true&where=${q({ subscriberId: 1 })}`, 200);
+await expect("word list by letter count", "STUDENT", "GET", `/api/words?onlywords=true&limit=20&where=${q({ lpw: 4, wpc: 1 })}`, 200);
+await expect("articles random", "ADMIN", "GET", `/api/articles?random=true&where=${q({ hasQuestion: true })}`, [200, 404]);
+await expect("empty object ignored", "ADMIN", "GET", `/api/students?where=${q({})}`, 200);
+await expect("word limit capped at 100", "ADMIN", "GET", `/api/words?onlywords=true&limit=100000&where=${q({ wpc: 1 })}`,
+  (r) => (r.status === 200 && Array.isArray(r.json) && r.json.length <= 100) || `status ${r.status}, length ${r.json?.length}`);
+
+// ---------------------------------------------------------------- 5. tenant isolation
+section("5. Tenant isolation (subscriber 999999 owns nothing)");
+for (const role of ["SUBSCRIBER", "TEACHER"]) {
+  for (const p of ["/api/students", "/api/classes", "/api/teachers", "/api/subscribers", "/api/lessonExerciseConfig", "/api/users"]) {
+    await expect("sees no other tenant's rows", role, "GET", p,
+      (r) => (r.status === 200 && asList(r.json)?.length === 0) || `status ${r.status}, ${asList(r.json)?.length ?? "?"} rows`);
+  }
+  await expect("where cannot widen scope (teachers)", role, "GET", `/api/teachers?where=${q({ subscriberId: 1 })}`,
+    (r) => (r.status === 200 && asList(r.json)?.length === 0) || `${asList(r.json)?.length} rows leaked`);
+  await expect("where cannot widen scope (classes)", role, "GET", `/api/classes?subscriber=true&where=${q({ subscriberId: 1 })}`,
+    (r) => (r.status === 200 && asList(r.json)?.length === 0) || `${asList(r.json)?.length} rows leaked`);
+  await expect("where cannot read another subscriber", role, "GET", `/api/subscribers?where=${q({ id: 1 })}`,
+    (r) => (r.status === 200 && r.json === null) || `got ${r.text.slice(0, 80)}`);
+  await expect("login lookup cannot find other tenant's users", role, "GET", `/api/users?where=${q({ username: "admin" })}`, 404);
+  for (const p of ["/api/words", "/api/articles", "/api/category"]) {
+    await expect("only global or own content", role, "GET", p, (r) => {
+      const l = asList(r.json);
+      if (r.status !== 200 || !l) return `status ${r.status}`;
+      const foreign = l.filter((x) => x.subscriberId != null && x.subscriberId !== FAKE);
+      return foreign.length === 0 || `${foreign.length} foreign rows`;
+    });
+  }
+}
+
+// Cross-tenant reads against REAL student ids (read-only requests).
+const adminStudents = asList((await call("ADMIN", "GET", "/api/students")).json) ?? [];
+const realIds = adminStudents.slice(0, 3).map((s) => s.id).filter(Boolean);
+for (const id of realIds) {
+  await expect(`other tenant's student ${id} progress`, "SUBSCRIBER", "GET", `/api/progressSummary?studentId=${id}`, 403);
+  await expect(`other tenant's student ${id} lessons`, "TEACHER", "GET", `/api/lessons?studentId=${id}`, 403);
+}
+if (!realIds.length) results.push({ ok: true, label: "(no real students in DB — cross-tenant id checks skipped)", why: "skip" });
+
+for (const [p, b] of [["/api/students", { id: FAKE }], ["/api/teachers", { id: FAKE }], ["/api/classes", { id: FAKE }],
+  ["/api/words", { id: FAKE }], ["/api/articles", { id: FAKE }], ["/api/category", { id: FAKE }]]) {
+  await expect("delete of unowned id", "SUBSCRIBER", "DELETE", p, [403, 404], b);
+}
+
+// ---------------------------------------------------------------- 6. students act only on themselves
+section("6. Students limited to their own records");
+await expect("users: ignores where, returns only self", "STUDENT", "GET", `/api/users?where=${q({ username: "admin" })}`, 404);
+await expect("users: ignores ?username", "STUDENT", "GET", `/api/users?username=admin`, 404);
+if (realIds[0]) {
+  await expect("progressSummary ignores ?studentId", "STUDENT", "GET", `/api/progressSummary?studentId=${realIds[0]}`,
+    (r) => r.status !== 200 || !JSON.stringify(r.json).includes(`"studentId":${realIds[0]}`) || "leaked other student");
+}
+await expect("body id ignored: updates own (nonexistent) record only", "STUDENT", "PUT", "/api/students", [400, 403], { id: FAKE + 1, termsAgreed: true });
+
+// ---------------------------------------------------------------- 7. password leaks
+section("7. No passwords in API responses");
+for (const p of ["/api/users", "/api/students", "/api/teachers", "/api/subscribers", "/api/classes", "/api/registration",
+  "/api/dashboard", `/api/users?where=${q({ username: "admin" })}`]) {
+  await expect("no password key", "ADMIN", "GET", p,
+    (r) => (r.status < 500 && !/"password"\s*:/.test(r.text)) || `status ${r.status}, password key present=${/"password"\s*:/.test(r.text)}`);
+}
+
+// ---------------------------------------------------------------- report
+let pass = 0, fail = 0;
+for (const r of results) {
+  if (r.section) { console.log(`\n${r.section}`); continue; }
+  r.ok ? pass++ : fail++;
+  if (!r.ok) console.log(`  FAIL ${r.label}  (${r.why})`);
+}
+const bySection = {};
+let cur;
+for (const r of results) { if (r.section) { cur = r.section; bySection[cur] = [0, 0]; } else bySection[cur][r.ok ? 0 : 1]++; }
+console.log("\nSummary:");
+for (const [s, [p, f]] of Object.entries(bySection)) console.log(`  ${s}: ${p} passed, ${f} failed`);
+console.log(`TOTAL: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
