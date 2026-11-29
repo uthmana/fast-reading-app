@@ -1,4 +1,5 @@
 "use client";
+import { bulkDelete } from "../(utils)/lib/fetchData/fetchData";
 
 import Link from "next/link";
 import React, { useState } from "react";
@@ -27,6 +28,19 @@ export default function RegistrationClient({
   const handleAction = async (actionType: string, info: any) => {
     const currentUser = info?.row?.original;
 
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/registration", ids);
+      setRegistrations((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
+    }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
         try {
@@ -78,6 +92,7 @@ export default function RegistrationClient({
             },
           ]}
           showEditRow={false}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : canView ? (
@@ -96,6 +111,7 @@ export default function RegistrationClient({
               icon: "eye",
             },
           ]}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}

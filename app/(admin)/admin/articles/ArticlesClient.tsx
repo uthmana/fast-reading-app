@@ -5,7 +5,7 @@ import { MdModeEdit, MdOutlineDelete } from "react-icons/md";
 import { ArticleTypes, AuthDataTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
-import { fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 import Button from "../(utils)/components/formBuilder/button/button";
 import Popup from "../(utils)/components/popup/popup";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
@@ -63,6 +63,19 @@ export default function ArticlesClient({
         studyGroups: studyGroups,
       });
       setIsShowPopUp(true);
+    }
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/articles", ids);
+      setArticles((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
     }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
@@ -192,6 +205,7 @@ export default function ArticlesClient({
           isLoading={isLoading}
           showAddButton={canCreate}
           showEditRow={canEdit}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}

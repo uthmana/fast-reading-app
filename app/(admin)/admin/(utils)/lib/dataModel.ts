@@ -117,3 +117,56 @@ export type TeacherTypes = {
   updatedAt: Date | null;
   userId: number;
 };
+
+export type MonthlySeries = { labels: string[]; counts: number[] };
+
+export type DashboardStats = {
+  kpi: {
+    students: number;
+    activeStudents: number;
+    newStudentsThisMonth: number;
+    subscribers: number;
+    newSubscribersThisMonth: number;
+    teachers: number;
+    classes: number;
+    registrations: number;
+    pendingRegistrations: number;
+    conversionRate: number; // 0-100
+    subscriberRevenue: number;
+    studentRevenue: number;
+    expiringSoon: number;
+    attemptsLast30Days: number;
+    avgWpmLast30Days: number;
+  };
+  monthly: {
+    labels: string[];
+    students: number[];
+    subscribers: number[];
+    registrationsByType: Record<$Enums.RegistrationType, number[]>;
+  };
+  studentsByStudyGroup: { studyGroup: $Enums.StudyGroup; count: number }[];
+  registrationsByType: { type: $Enums.RegistrationType; count: number }[];
+  topSubscribers: {
+    id: number;
+    name: string;
+    students: number;
+    credit: number;
+    price: number;
+    createdAt: Date;
+  }[];
+  latestRegistrations: RegistrationTypes[];
+  latestStudents: {
+    id: number;
+    name: string;
+    studyGroup: $Enums.StudyGroup;
+    subscriber: string;
+    createdAt: Date;
+  }[];
+  expiringStudents: {
+    id: number;
+    name: string;
+    studyGroup: $Enums.StudyGroup;
+    subscriber: string;
+    endDate: Date | null;
+  }[];
+};

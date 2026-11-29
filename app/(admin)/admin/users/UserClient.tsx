@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
-import { fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
 import Popup from "../(utils)/components/popup/popup";
 import { AuthDataTypes } from "../(utils)/lib/dataModel";
@@ -64,6 +64,19 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
       });
       setIsShowPopUp(true);
     }
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/users", ids);
+      setUsers((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
+    }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
         try {
@@ -109,6 +122,7 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
           isLoading={isLoading}
           showAddButton={canCreate}
           showEditRow={canEdit}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}

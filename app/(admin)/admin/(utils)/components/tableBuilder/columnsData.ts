@@ -104,6 +104,25 @@ export const columnsData = {
     },
     { id: "createdAt", name: "Başvuru Tarihi", type: "fullDate" },
   ],
+  dashboardSubscriberColumn: [
+    { id: "name", name: "Kurum", type: "string" },
+    { id: "students", name: "Öğrenci", type: "string" },
+    { id: "credit", name: "Kredi", type: "string" },
+    { id: "price", name: "Tutar", type: "currency" },
+    { id: "createdAt", name: "Kayıt Tarihi", type: "date" },
+  ],
+  dashboardStudentColumn: [
+    { id: "name", name: "Öğrenci Adı", type: "string" },
+    { id: "studyGroup", name: "Eğitim Grubu", type: "studyGroup" },
+    { id: "subscriber", name: "Kurum", type: "string" },
+    { id: "createdAt", name: "Kayıt Tarihi", type: "date" },
+  ],
+  dashboardExpiringColumn: [
+    { id: "name", name: "Öğrenci Adı", type: "string" },
+    { id: "studyGroup", name: "Eğitim Grubu", type: "studyGroup" },
+    { id: "subscriber", name: "Kurum", type: "string" },
+    { id: "endDate", name: "Bitiş Tarihi", type: "date" },
+  ],
 } as const;
 
 export type ColumnsKey = keyof typeof columnsData;

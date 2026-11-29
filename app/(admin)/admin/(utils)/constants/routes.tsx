@@ -1,7 +1,7 @@
 import React from "react";
 
 import {
-  // MdHome,
+  MdHome,
   MdPerson,
   MdOutlineArticle,
   MdGroups,
@@ -12,22 +12,22 @@ import {
 } from "react-icons/md";
 
 const routes = [
-  // {
-  //   name: "Panel",
-  //   path: "/admin",
-  //   description: "",
-  //   icon: <MdHome className="w-6 h-6" />,
-  //   roles: ["ADMIN", "TEACHER"],
-  // },
+  {
+    name: "Panel",
+    path: "/admin",
+    description: "",
+    icon: <MdHome className="w-6 h-6" />,
+    roles: ["ADMIN"],
+  },
   {
     name: "Kurs Yönetimi",
     description: "",
     path: "/admin/classes",
     icon: <MdGroups className="w-6 h-6" />,
     children: [
+      { name: "Öğretmenler", path: "/admin/teachers" },
       { name: "Sınıflar", path: "/admin/classes" },
       { name: "Öğrenciler", path: "/admin/students" },
-      { name: "Öğretmenler", path: "/admin/teachers" },
     ],
   },
   {

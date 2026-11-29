@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AuthDataTypes, WordsTypes } from "../(utils)/lib/dataModel";
-import { fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
@@ -48,6 +48,19 @@ export default function WordsClient({ words: allWords, authData }: Props) {
       });
       setIsShowPopUp(true);
     }
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/words", ids);
+      setWords((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
+    }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
         try {
@@ -89,6 +102,7 @@ export default function WordsClient({ words: allWords, authData }: Props) {
           isLoading={isLoading}
           showAddButton={canCreate}
           showEditRow={canEdit}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}

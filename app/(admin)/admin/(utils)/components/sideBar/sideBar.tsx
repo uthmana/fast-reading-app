@@ -98,7 +98,9 @@ export default function SideBar({
           {routes.map((route, idx) => {
             const rp = route.path ? normalize(route.path) : "";
             const active =
-              rp && (rp === activePath || cur.startsWith(rp + "/"));
+              rp &&
+              (rp === activePath ||
+                (rp !== "/admin" && cur.startsWith(rp + "/")));
 
             // submenu logic
             const hasChildren = route.children && route.children.length > 0;

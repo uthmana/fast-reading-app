@@ -6,7 +6,7 @@ import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import StudentResult from "../(utils)/components/studentResult/studentResult";
 import { convertToISO8601, formatDateTime } from "../(utils)/helpers";
-import { fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
 import Popup from "../(utils)/components/popup/popup";
 import Icon from "../(utils)/components/icons/Icon";
@@ -123,6 +123,19 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
       });
       setIsShowPopUp(true);
     }
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/students", ids);
+      setStudents((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
+    }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
         try {
@@ -227,6 +240,7 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
           ]}
           showAddButton={canCreate}
           showEditRow={canEdit}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}

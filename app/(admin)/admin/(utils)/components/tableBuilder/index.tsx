@@ -8,6 +8,9 @@ import {
   MdChecklist,
   MdSettings,
   MdMenu,
+  MdUnfoldMore,
+  MdArrowUpward,
+  MdArrowDownward,
 } from "react-icons/md";
 
 import {
@@ -39,6 +42,32 @@ import Icon from "../icons/Icon";
 import UserInfo from "../userInfo/UserInfo";
 import { studyGroupOptions } from "../../constants/constant";
 
+function IndeterminateCheckbox({
+  indeterminate = false,
+  ...rest
+}: { indeterminate?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    if (ref.current) ref.current.indeterminate = !rest.checked && indeterminate;
+  }, [indeterminate, rest.checked]);
+  return (
+    <input
+      type="checkbox"
+      ref={ref}
+      className="w-4 h-4 cursor-pointer accent-blue-500"
+      onClick={(e) => e.stopPropagation()}
+      {...rest}
+    />
+  );
+}
+
+function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
+  if (dir === "asc") return <MdArrowUpward className="w-4 h-4 text-blue-500" />;
+  if (dir === "desc")
+    return <MdArrowDownward className="w-4 h-4 text-blue-500" />;
+  return <MdUnfoldMore className="w-4 h-4 text-gray-400" />;
+}
+
 function TableBuilder({
   tableData,
   onAction,
@@ -54,12 +83,14 @@ function TableBuilder({
   isLoading = false,
   className = "",
   additionalActions = [],
+  enableBulkDelete = false,
 }: any) {
   const columnData = columnsData[columnKey as ColumnsKey];
   if (!columnData || !columnData.length) return null;
   let defaultData = tableData;
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = React.useState("");
+  const [rowSelection, setRowSelection] = React.useState({});
 
   const columnHelper = createColumnHelper<any>();
 
@@ -168,6 +199,29 @@ function TableBuilder({
 
   const columns = useMemo(() => {
     const col: any = [];
+    if (enableBulkDelete) {
+      col.push(
+        columnHelper.display({
+          id: "select",
+          enableSorting: false,
+          header: ({ table }) => (
+            <IndeterminateCheckbox
+              checked={table.getIsAllPageRowsSelected()}
+              indeterminate={table.getIsSomePageRowsSelected()}
+              onChange={table.getToggleAllPageRowsSelectedHandler()}
+              title="Sayfadakileri seç"
+            />
+          ),
+          cell: ({ row }) => (
+            <IndeterminateCheckbox
+              checked={row.getIsSelected()}
+              disabled={!row.getCanSelect()}
+              onChange={row.getToggleSelectedHandler()}
+            />
+          ),
+        }),
+      );
+    }
     columnData.map((item: any) => {
       let temp: any = columnHelper.accessor(item.id, {
         header: () => (
@@ -270,15 +324,21 @@ function TableBuilder({
     state: {
       sorting,
       globalFilter,
+      rowSelection,
     },
+    enableRowSelection: enableBulkDelete,
+    onRowSelectionChange: setRowSelection,
+    getRowId: (row: any, index: number) => String(row?.id ?? index),
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     onGlobalFilterChange: setGlobalFilter,
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    debugTable: true,
   });
+  const selectedRows = enableBulkDelete
+    ? table.getSelectedRowModel().rows
+    : [];
 
   return (
     <div className={`w-full ${className}`}>
@@ -295,6 +355,18 @@ function TableBuilder({
           ) : null}
 
           <div className="flex gap-2">
+            {selectedRows.length > 0 ? (
+              <Button
+                text={`SEÇİLENLERİ SİL (${selectedRows.length})`}
+                className="!w-max px-4 h-[38px] font-bold mb-3 !bg-red-500 hover:!bg-red-600"
+                onClick={() =>
+                  onAction("bulkDelete", {
+                    rows: selectedRows.map((row) => row.original),
+                  })
+                }
+                icon={<MdOutlineDelete className="ml-1 h-5 w-5" />}
+              />
+            ) : null}
             {showAddButton ? (
               <Button
                 text="EKLE"
@@ -342,22 +414,28 @@ function TableBuilder({
                   className="border-b border-gray-400 text-sm"
                 >
                   {headerGroup.headers.map((header, idx) => {
+                    const canSort = header.column.getCanSort();
                     return (
                       <th
                         key={header.id + idx}
                         colSpan={header.colSpan}
-                        onClick={header.column.getToggleSortingHandler()}
-                        className="cursor-pointer  px-1 text-start text-xs uppercase. whitespace-nowrap py-2"
+                        onClick={
+                          canSort
+                            ? header.column.getToggleSortingHandler()
+                            : undefined
+                        }
+                        className={`${
+                          canSort ? "cursor-pointer select-none" : ""
+                        } px-1 text-start text-xs whitespace-nowrap py-2`}
                       >
-                        <div className="items-center justify-between">
+                        <div className="flex items-center gap-1">
                           {flexRender(
                             header.column.columnDef.header,
                             header.getContext(),
                           )}
-                          {{
-                            asc: "",
-                            desc: "",
-                          }[header.column.getIsSorted() as string] ?? null}
+                          {canSort ? (
+                            <SortIcon dir={header.column.getIsSorted()} />
+                          ) : null}
                         </div>
                       </th>
                     );
@@ -367,7 +445,9 @@ function TableBuilder({
             </thead>
             <tbody>
               {isLoading ? (
-                <TableCellSkeleton columnLength={columnData.length} />
+                <TableCellSkeleton
+                  columnLength={columnData.length + (enableBulkDelete ? 1 : 0)}
+                />
               ) : null}
               {!isLoading &&
                 table

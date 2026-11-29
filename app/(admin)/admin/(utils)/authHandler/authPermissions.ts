@@ -1,5 +1,6 @@
 export const authPermissions: Record<string, Record<string, string[]>> = {
   ADMIN: {
+    dashboard: ["view"],
     classes: ["view", "create", "edit", "delete"],
     students: ["view", "create", "edit", "delete"],
     teachers: ["view", "create", "edit", "delete"],

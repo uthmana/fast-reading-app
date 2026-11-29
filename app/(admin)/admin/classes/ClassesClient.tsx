@@ -6,7 +6,7 @@ import { AuthDataTypes, ClassesTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
-import { fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 import Popup from "../(utils)/components/popup/popup";
 
 type Props = {
@@ -44,6 +44,19 @@ export default function classesClient({
         createdAt: new Date(currentUser.createdAt).toISOString().split("T")[0],
       });
       setIsShowPopUp(true);
+    }
+    if (actionType === "bulkDelete") {
+      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
+      if (!ids.length) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      setIsloading(true);
+      const { deleted, failed } = await bulkDelete("/api/classes", ids);
+      setClasses((prev: any) =>
+        prev.filter((val: any) => !deleted.includes(val.id)),
+      );
+      setIsloading(false);
+      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
+      return;
     }
     if (actionType === "delete") {
       if (confirm("Silmek istediğini emin misin ?")) {
@@ -97,6 +110,7 @@ export default function classesClient({
           isLoading={isLoading}
           showAddButton={canCreate}
           showEditRow={canEdit}
+          enableBulkDelete={canDelete}
           showDeleteRow={canDelete}
         />
       ) : null}
