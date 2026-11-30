@@ -33,9 +33,9 @@ export default function FranchisePage() {
   return (
     <section className="bg-brand-tertiary-10 py-16 text-black">
       <div className="container text-center mb-10">
-        <h2 className="text-3xl font-bold">
+        <h1 className="text-3xl font-bold">
           Okuma Potansiyelinizi Açığa Çıkarın
-        </h2>
+        </h1>
         <p>
           {companyInfo?.name} ile anlayarak daha hızlı okuyun, bilgiyi kalıcı
           hale getirin.

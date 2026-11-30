@@ -22,7 +22,7 @@ export default function AuthLayout({
 }) {
   return (
     <html
-      lang="en"
+      lang="tr"
       className={`${oswald.variable} ${tttkb.variable} ${verdana.variable} ${roboto.variable}`}
     >
       <body className="w-screen h-screen">

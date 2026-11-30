@@ -392,11 +392,11 @@ function Icon({
           viewBox="0 0 160 40"
           preserveAspectRatio="xMinYMid meet"
           role="img"
-          aria-labelledby="happybrains-logo-title"
+          aria-label="HappyBrains"
           className={className}
           {...rest}
         >
-          <title id="happybrains-logo-title">HappyBrains</title>
+          <title>HappyBrains</title>
 
           {/* HappyBrains icon */}
           <g transform="translate(0 7) scale(0.65)">
@@ -468,11 +468,11 @@ function Icon({
           viewBox="0 0 58 40"
           preserveAspectRatio="xMinYMid meet"
           role="img"
-          aria-labelledby="happybrains-logo-title"
+          aria-label="HappyBrains"
           className={className}
           {...rest}
         >
-          <title id="happybrains-logo-title">HappyBrains</title>
+          <title>HappyBrains</title>
 
           {/* HappyBrains icon */}
           <g>

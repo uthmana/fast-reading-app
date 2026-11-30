@@ -51,6 +51,7 @@ export function Dropdown({
         <button
           type="button"
           onClick={handleToggle}
+          aria-expanded={mobile ? open : undefined}
           className="w-full text-left"
         >
           <Trigger
@@ -103,7 +104,7 @@ function Trigger({
         className={`
           h-4 w-4 transition-transform
           ${open ? "rotate-180" : ""}
-          ${!mobile ? "group-hover:rotate-180" : ""}
+          ${!mobile ? "group-hover:rotate-180 group-focus-within:rotate-180" : ""}
         `}
       />
     </span>

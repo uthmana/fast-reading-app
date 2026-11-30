@@ -1,52 +1,54 @@
-import YouTubeEmbed from "@/app/(ogrenci)/ogrenci/(utils)/components/youtubeEmbed/youbuteEmbed";
+import VideoFacade from "../videoFacade";
 import Reveal from "../reveal";
+import SectionBackground from "../sectionBackground";
+import SectionHeading from "../sectionHeading";
+
+const points = [
+  "Bir metni anlamından ödün vermeden daha kısa sürede okuyabilme becerisidir; doğru teknikler ve düzenli çalışmayla geliştirilir.",
+  "Okuma sırasındaki gereksiz duraksama ve geri dönüşleri azaltarak göz ile zihnin daha uyumlu çalışmasını sağlar.",
+  "Zamandan tasarruf ederken daha fazla içeriğe ulaşmanızı, öğrenmeyi daha verimli ve sürdürülebilir kılmanızı sağlar.",
+];
 
 export default function FastReading() {
   return (
-    <section id="hizliokuma" className="bg-brand-tertiary-10 py-20 text-black">
-      <div className="landing-container mb-10 mx-auto px-6">
-        <Reveal>
-          <h2 className="text-3xl my-0 text-center font-bold">
-            Hızlı Okuma Nedir?
-          </h2>
-        </Reveal>
-      </div>
-      <div className="landing-container mx-auto items-center md:mb-10 px-6 grid gap-12 lg:grid-cols-2 ">
-        <Reveal>
-          <YouTubeEmbed
-            videoId={"EdbHwXRiDao"}
-            autoplay={false}
-            controls={true}
-            start={0}
-            loop={false}
-            mute={false}
-            rel={0}
-            modestBranding={true}
-            aspectRatio={16 / 9}
-            className="w-full rounded-2xl shadow-lg"
-          />
-        </Reveal>
+    <section
+      id="hizliokuma"
+      className="relative isolate overflow-hidden bg-brand-tertiary-10 py-24"
+    >
+      <SectionBackground glow="left" />
+      <div className="landing-container px-6">
+        <SectionHeading
+          eyebrow="Temel bilgi"
+          title="Hızlı Okuma Nedir?"
+          description="Hızlı okuma; göz, dikkat ve anlama becerilerini birlikte çalıştıran, ölçülebilir bir okuma yöntemidir."
+        />
 
-        <Reveal
-          delay={0.1}
-          className="text-gray-700 leading-relaxed font-medium space-y-4"
-        >
-            <p>
-              Hızlı okuma, bir metni anlamından ödün vermeden daha kısa sürede
-              okuyabilme becerisidir. Doğru teknikler ve düzenli çalışmalarla
-              geliştirilebilir.
-            </p>
-            <p>
-              Bu yöntem, okuma sırasında yapılan gereksiz duraksamaları
-              azaltarak göz ve zihnin daha uyumlu çalışmasını sağlar. Böylece
-              metne odaklanma artar ve okuma süreci daha akıcı hâle gelir.
-            </p>
-            <p>
-              Hızlı okuma sayesinde kişi, zamandan tasarruf ederken daha fazla
-              içeriğe ulaşabilir. Bu da öğrenme sürecini daha verimli ve
-              sürdürülebilir kılar.
-            </p>
-        </Reveal>
+        <div className="mt-14 grid items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
+          <Reveal>
+            <div className="rounded-[1.75rem] bg-gradient-to-br from-brand-primary-100/30 via-white to-brand-secondary-150/40 p-[1px] shadow-[0_30px_60px_-30px_rgba(11,37,69,0.45)]">
+              <VideoFacade
+                videoId="EdbHwXRiDao"
+                title="Hızlı okuma nedir?"
+                className="rounded-[1.7rem]"
+              />
+            </div>
+          </Reveal>
+
+          <ul className="space-y-4">
+            {points.map((point, index) => (
+              <li key={index}>
+                <Reveal delay={0.08 * index}>
+                  <div className="premium-card flex gap-4 p-5">
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-brand-secondary-50 font-oswald text-lg font-semibold text-brand-secondary-300">
+                    0{index + 1}
+                  </span>
+                  <p className="leading-relaxed text-gray-700">{point}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

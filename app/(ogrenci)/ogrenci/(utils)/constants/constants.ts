@@ -5,6 +5,21 @@ export const companyInfo = {
   logo: "Happy-Brains",
   chartColor: "#1D4E89",
   website: "https://happybrains.com.tr",
+  // Landing/footer trust details. Leave a field empty ("") to hide it on the
+  // public site; never put placeholder values here (they would be shown).
+  legalName: "",
+  address: "",
+  mapUrl: "",
+  taxOffice: "",
+  taxNo: "",
+  mersisNo: "",
+  workingHours: "Hafta içi 09:00 – 18:00",
+  whatsapp: "",
+  social: {
+    instagram: "",
+    youtube: "",
+    linkedin: "",
+  },
 };
 
 export const letterWords = [
