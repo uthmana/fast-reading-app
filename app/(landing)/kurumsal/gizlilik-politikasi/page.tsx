@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+
+export const metadata: Metadata = {
+  title: "Gizlilik Politikası",
+  description: `${companyInfo.name} platformunda kişisel verilerin nasıl toplandığı, kullanıldığı ve korunduğu.`,
+  alternates: { canonical: "/kurumsal/gizlilik-politikasi" },
+};
+
 
 export default function PrivacyPage() {
   return (

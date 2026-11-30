@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+
+export const metadata: Metadata = {
+  title: "Kullanım Şartları",
+  description: `${companyInfo.name} hızlı okuma platformunun kullanım şartları ve kuralları.`,
+  alternates: { canonical: "/kurumsal/kullanim-sartlari" },
+};
+
 
 export default function TermsOfUsePage() {
   return (

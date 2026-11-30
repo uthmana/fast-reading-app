@@ -1,49 +1,60 @@
-const trustedBy = [
-  "Bilim Akademi",
-  "Ufuk Koleji",
-  "Nova Eğitim",
-  "Yıldız Okulları",
-  "Adım Akademi",
-  "Eğitim Vakfı",
-];
+import Image from "next/image";
+import { partners } from "../constants/landingContent";
 
 export default function TrustedBy() {
+  if (partners.length === 0) return null;
+
   return (
     <div className="relative z-10 w-full px-6">
-      <div className="mx-auto max-w-5xl  px-5 py-6  sm:px-8 sm:py-7">
+      <div className="mx-auto max-w-5xl px-5 py-6 sm:px-8 sm:py-7">
         <div className="flex items-center justify-center gap-3">
-          <span className="h-px w-8 bg-white/15 sm:w-12" />
-          <p className="text-center text-[10px] font-semibold  tracking-[0.28em] text-brand-tertiary-100/80 sm:text-xs">
-            Eğitim kurumlarının güvendiği marka
+          <span className="h-px w-8 bg-white/25 sm:w-12" />
+          <p className="text-center text-xs font-semibold tracking-[0.2em] text-brand-tertiary-50 sm:text-sm">
+            Bizi tercih eden kurumlar
           </p>
-          <span className="h-px w-8 bg-white/15 sm:w-12" />
+          <span className="h-px w-8 bg-white/25 sm:w-12" />
         </div>
 
-        <div
-          role="list"
-          aria-label="Güvenen eğitim kurumları"
+        <ul
+          aria-label="Bizi tercih eden kurumlar"
           className="mt-6 grid grid-cols-2 items-center gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-6"
         >
-          {trustedBy.map((name, index) => (
-            <div
-              role="listitem"
-              key={name}
-              className="group flex items-center justify-center gap-2 text-white/55 transition-colors duration-300 hover:text-white"
-            >
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 shrink-0 rotate-45 rounded-[2px] transition-colors duration-300 ${
-                  index % 2 === 0
-                    ? "bg-brand-secondary-150"
-                    : "bg-brand-tertiary-100"
-                } group-hover:bg-brand-secondary-150`}
+          {partners.map((partner) => {
+            const content = partner.logo ? (
+              <Image
+                src={partner.logo}
+                alt={partner.name}
+                width={140}
+                height={48}
+                className="h-10 w-auto object-contain opacity-70 brightness-0 invert transition duration-300 group-hover:opacity-100"
               />
+            ) : (
               <span className="whitespace-nowrap font-oswald text-sm font-semibold tracking-[0.06em] sm:text-base">
-                {name}
+                {partner.name}
               </span>
-            </div>
-          ))}
-        </div>
+            );
+
+            return (
+              <li
+                key={partner.name}
+                className="group flex items-center justify-center text-white/75 transition-colors duration-300 hover:text-white"
+              >
+                {partner.url ? (
+                  <a
+                    href={partner.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={partner.name}
+                  >
+                    {content}
+                  </a>
+                ) : (
+                  content
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );

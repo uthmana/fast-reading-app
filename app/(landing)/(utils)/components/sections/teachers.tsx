@@ -1,79 +1,66 @@
+import Image from "next/image";
 import Reveal from "../reveal";
-
-const teachers = [
-  {
-    name: "Mahmut Albey",
-    title: "Hızlı Okuma Uzmanı",
-    desc: "",
-    image: "/images/teacher/person01.jpeg",
-    city: "Istanbul",
-    tel: "0212 000 00 00",
-  },
-  {
-    name: "Ali  Güvenç",
-    title: "Hızlı Okuma Uzmanı",
-    desc: "",
-    image: "/images/teacher/person02.jpeg",
-    city: "Ankara",
-    tel: "0212 000 00 00",
-  },
-  {
-    name: "Dr. Yılmaz Mert",
-    title: "Hızlı Okuma Uzmanı",
-    desc: "",
-    image: "/images/teacher/person03.jpeg",
-    city: "Kayseri",
-    tel: "0212 000 00 00",
-  },
-];
+import SectionBackground from "../sectionBackground";
+import SectionHeading from "../sectionHeading";
+import { teachers } from "../../constants/landingContent";
 
 export default function Teachers() {
+  if (teachers.length === 0) return null;
+
   return (
-    <section className="py-20 bg-brand-tertiary-50" id="egitmenlerimiz">
-      <div className="landing-container mx-auto px-6 ">
-        <Reveal>
-          <h2 className="text-3xl font-bold text-center">Eğitmenlerimiz</h2>
-        </Reveal>
+    <section
+      id="egitmenlerimiz"
+      className="relative isolate overflow-hidden bg-brand-tertiary-10 py-24"
+    >
+      <SectionBackground glow="right" />
+      <div className="landing-container px-6">
+        <SectionHeading
+          eyebrow="Ekibimiz"
+          title="Eğitmenlerimiz"
+          description="Alanında deneyimli eğitmenlerimiz öğrencilerin derslerini ve sonuçlarını takip eder, gelişimlerini adım adım destekler."
+        />
 
-        <Reveal delay={0.08}>
-          <p className="max-w-2xl mx-auto text-center text-gray-700 text-lg mt-3">
-            Alanında uzman eğitmenlerimiz, bilimsel tekniklerle süreci yakından
-            takip eder ve öğrenme gelişiminizi adım adım destekler.
-          </p>
-        </Reveal>
-
-        <div className="mt-10 flex mb-5 justify-center flex-wrap gap-4">
-          {teachers.map((item, index) => (
-            <Reveal
-              key={item.name}
-              delay={index * 0.08}
-              className="w-full sm:w-[300px]"
-            >
-              <div
-                className="rounded-xl relative w-full overflow-hidden text-white sm:w-[300px] bg-center bg-no-repeat bg-cover aspect-[9/12] border border-brand-tertiary-50 transition-transform duration-300 ease-out hover:-translate-y-2 hover:bg-brand-tertiary-100
-                 before:absolute
-                before:top-0
-                before:left-0
-                before:w-full
-                before:h-full
-                before:bg-gradient-to-b before:from-transparent before:to-black/50 z-0
-                "
-                style={{ backgroundImage: `url('${item.image}')` }}
-              >
-                <div className="relative z-[1] overflow-hidden  w-full h-full flex flex-col justify-between">
-                  <div className="w-fit p-2 rounded-tl-xl text-white bg-brand-primary-150/60">
-                    {item.title}
+        <ul className="mt-14 flex flex-wrap justify-center gap-6">
+          {teachers.map((teacher, index) => (
+            <li key={teacher.name} className="w-full sm:w-[300px]">
+              <Reveal delay={index * 0.08} className="h-full">
+                <article className="premium-card group flex h-full flex-col overflow-hidden">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden">
+                    <Image
+                      src={teacher.image}
+                      alt={teacher.name}
+                      fill
+                      sizes="(min-width: 640px) 300px, 100vw"
+                      className="object-cover object-top transition duration-500 group-hover:scale-105"
+                    />
                   </div>
-                  <div className="p-4">
-                    <div>
-                      {item.name} | {item.city}
-                    </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="text-lg font-bold text-brand-primary-150">
+                      {teacher.name}
+                    </h3>
+                    <p className="text-sm font-medium text-brand-primary-50">
+                      {teacher.title}
+                      {teacher.city ? ` · ${teacher.city}` : ""}
+                    </p>
+                    {teacher.bio ? (
+                      <p className="mt-3 text-sm text-gray-700">{teacher.bio}</p>
+                    ) : null}
+                    {teacher.credentials && teacher.credentials.length > 0 ? (
+                      <ul className="mt-3 space-y-1 text-sm text-gray-700">
+                        {teacher.credentials.map((c) => (
+                          <li key={c} className="flex gap-2">
+                            <span aria-hidden="true" className="text-brand-secondary-300">•</span>
+                            {c}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
-                </div>
-              </div>
-            </Reveal>
+                </article>
+              </Reveal>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

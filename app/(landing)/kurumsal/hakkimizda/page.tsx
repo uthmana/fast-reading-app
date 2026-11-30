@@ -1,4 +1,29 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { isFilled } from "../../(utils)/constants/landingContent";
+
+export const metadata: Metadata = {
+  title: "Hakkımızda",
+  description: `${companyInfo.name}, okuma hızını ve anlama becerisini birlikte geliştiren bilim temelli bir dijital hızlı okuma eğitim platformudur.`,
+  alternates: { canonical: "/kurumsal/hakkimizda" },
+};
+
+
+const companyDetails = [
+  { label: "Ünvan", value: companyInfo.legalName },
+  { label: "Adres", value: companyInfo.address },
+  {
+    label: "Vergi Dairesi / No",
+    value:
+      companyInfo.taxOffice && companyInfo.taxNo
+        ? `${companyInfo.taxOffice} / ${companyInfo.taxNo}`
+        : "",
+  },
+  { label: "MERSİS No", value: companyInfo.mersisNo },
+  { label: "E-posta", value: companyInfo.email },
+  { label: "Telefon", value: companyInfo.phone },
+].filter((item) => isFilled(item.value));
 
 export default function AboutPage() {
   return (
@@ -29,6 +54,31 @@ export default function AboutPage() {
           erişilebilir ve daha keyifli hale getirerek bireylerin akademik ve
           kişisel gelişim yolculuğuna kalıcı katkı sağlamaktır.
         </p>
+
+        <p>
+          Eğitim sürecini yürüten ekibimizle tanışmak için{" "}
+          <Link
+            href="/#egitmenlerimiz"
+            className="font-semibold text-brand-primary-100 hover:underline"
+          >
+            Eğitmenlerimiz
+          </Link>{" "}
+          bölümüne göz atabilirsiniz.
+        </p>
+
+        {companyDetails.length > 0 && (
+          <div className="rounded-lg border bg-white p-6">
+            <h2 className="mb-4 text-xl font-semibold">Şirket Bilgileri</h2>
+            <dl className="grid gap-x-6 gap-y-2 text-gray-700 sm:grid-cols-[max-content_1fr]">
+              {companyDetails.map((item) => (
+                <div key={item.label} className="contents">
+                  <dt className="font-semibold">{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  productionBrowserSourceMaps: true,
+  // Public source maps would expose the full client source; nothing consumes them.
+  productionBrowserSourceMaps: false,
 };
 
 module.exports = nextConfig;

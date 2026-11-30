@@ -1,7 +1,10 @@
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import Image from "next/image";
 import Link from "next/link";
+import ButtonIcon from "../buttonIcon";
 import Reveal from "../reveal";
+import SectionBackground from "../sectionBackground";
+import SectionHeading from "../sectionHeading";
 
 const steps = [
   {
@@ -14,88 +17,84 @@ const steps = [
   },
   {
     title: "Odaklanma ve Anlayarak Okuma",
-    desc: "Dikkat dağınıklıkları azaltılır ve metni daha hızlı, doğru ve akıcı okuma becerisi kazandırılır.",
+    desc: "Dikkat dağınıklıkları azaltılır; metni daha hızlı, doğru ve akıcı okuma becerisi kazandırılır.",
   },
   {
     title: "Gelişim ve Performans Takibi",
-    desc: "İlerleme düzenli olarak ölçülür ve gelişim süreci şeffaf şekilde takip edilir.",
+    desc: "Her okuma testinde hızınız (kelime/dakika) ve anlama oranınız kaydedilir; eğitmeniniz gelişiminizi raporlardan takip eder.",
   },
 ];
 
 export default function HowItWorks() {
   return (
-    <section className="py-20 bg-brand-tertiary-10" id="nasil-calisir">
-      <div className="landing-container mx-auto px-6">
-        {/* Title */}
-        <Reveal>
-          <h2 className="text-3xl md:text-4xl mb-4 font-bold text-center text-brand-primary-200">
-            {companyInfo?.name} Nasıl Çalışır?
-          </h2>
-        </Reveal>
+    <section
+      id="nasil-calisir"
+      className="relative isolate overflow-hidden bg-brand-tertiary-10 py-24"
+    >
+      <SectionBackground glow="center" />
+      <div className="landing-container px-6">
+        <SectionHeading
+          eyebrow="4 adımda"
+          title={<>{companyInfo?.name} Nasıl Çalışır?</>}
+          description={`${companyInfo?.name}, bilimsel okuma tekniklerini dijital egzersizlerle birleştirerek okuma hızınızı ve anlama becerinizi adım adım geliştirir.`}
+        />
 
-        <Reveal delay={0.08}>
-          <p className="max-w-2xl mx-auto text-center text-gray-700 text-lg">
-            {companyInfo?.name}, bilimsel okuma tekniklerini dijital egzersizlerle
-            birleştirerek okuma hızınızı ve anlama becerinizi adım adım
-            geliştirir.
-          </p>
-        </Reveal>
-
-        {/* Content Grid */}
-        <div className="mt-14 grid gap-12 lg:grid-cols-2 items-center">
-          {/* Visual */}
+        <div className="mt-14 grid items-center gap-12 lg:grid-cols-2">
           <Reveal>
-            <Image
-              src="/images/online-study.webp"
-              alt={`${companyInfo?.name} eğitim süreci`}
-              width={520}
-              height={420}
-              className="rounded-2xl mx-auto shadow-lg"
-              priority
-            />
+            <div className="relative mx-auto max-w-[520px]">
+              <div className="absolute -inset-4 -z-10 rounded-[2rem] border border-brand-primary-100/10 bg-white/40" />
+              <Image
+                src="/images/online-study.webp"
+                alt={`${companyInfo?.name} eğitim süreci`}
+                // Real file is 887×591; keep the ratio so no space jumps on load.
+                width={520}
+                height={347}
+                sizes="(min-width: 1024px) 520px, 100vw"
+                className="rounded-2xl shadow-[0_30px_60px_-30px_rgba(11,37,69,0.45)]"
+              />
+            </div>
           </Reveal>
 
-          {/* Steps */}
-          <div className="text-black mx-auto">
-            <ul className="space-y-6 text-lg">
-              {steps.map((item, index) => (
-                <li key={index}>
-                  <Reveal className="flex gap-4" delay={index * 0.08}>
-                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-brand-primary-100 text-white font-semibold">
+          <ol className="relative space-y-5">
+            {/* Timeline rail */}
+            <span
+              aria-hidden="true"
+              className="absolute bottom-6 left-[1.4rem] top-6 w-px bg-gradient-to-b from-brand-primary-100/40 via-brand-secondary-150/60 to-brand-primary-100/10"
+            />
+            {steps.map((item, index) => (
+              <li key={item.title} className="relative">
+                <Reveal delay={index * 0.08}>
+                  <div className="flex gap-4">
+                    <span className="relative z-10 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white font-oswald text-lg font-semibold text-brand-primary-100 shadow-md ring-1 ring-brand-primary-100/15">
                       {index + 1}
                     </span>
-                    <div>
-                      <h3 className="font-semibold">{item.title}</h3>
-                      <p className="text-gray-700 text-base">{item.desc}</p>
+                    <div className="premium-card flex-1 p-5">
+                      <h3 className="font-semibold text-brand-primary-150">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-gray-700">{item.desc}</p>
                     </div>
-                  </Reveal>
-                </li>
-              ))}
-            </ul>
-          </div>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
         </div>
 
-        {/* CTA (layout-safe) */}
-        <Reveal className="mt-16 text-center">
-          <p className="mb-6 text-gray-700">
-            {companyInfo?.name} ile okuma hızınızı ve anlama becerinizi
-            geliştirmeye hazır mısınız?
-          </p>
-          <Link
-            href="/basvur"
-            className="
-              inline-flex items-center justify-center
-              rounded-lg
-              bg-brand-primary-100
-              px-8 py-3
-              text-white font-semibold
-              transition
-              hover:bg-brand-primary-50
-              focus:outline-none focus:ring-4 focus:ring-brand-primary-50
-            "
-          >
-            Hemen Başla
-          </Link>
+        <Reveal className="mt-16">
+          <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-5 rounded-2xl bg-white/70 p-6 text-center ring-1 ring-brand-primary-100/10 backdrop-blur-sm sm:flex-row sm:text-left">
+            <p className="text-gray-700">
+              {companyInfo?.name} ile okuma hızınızı ve anlama becerinizi
+              geliştirmeye hazır mısınız?
+            </p>
+            <Link
+              href="/basvur"
+              className="btn btn-navy flex-shrink-0"
+            >
+              Hemen Başla
+              <ButtonIcon />
+            </Link>
+          </div>
         </Reveal>
       </div>
     </section>
