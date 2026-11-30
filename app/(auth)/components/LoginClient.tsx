@@ -1,34 +1,30 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { getInputTypeValue } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import YearNow from "@/app/(landing)/(utils)/components/yearNow";
-import FormBuilder from "@/app/(ogrenci)/ogrenci/(utils)/components/form/formBuilder";
-import { loginFields } from "./loginFields";
+import PremiumBackground from "@/app/(landing)/(utils)/components/premiumBackground";
 import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
 import { fetchData } from "@/app/(ogrenci)/ogrenci/(utils)/lib/fetchData/fetchData";
-
-type ValuesTypes = {
-  isValid: boolean;
-  formData: any;
-  event: React.FormEvent;
-};
+import LoginForm, { LoginValues } from "./LoginForm";
+import { loginContent } from "./loginContent";
 
 type Props = {
   isAdmin?: boolean;
 };
 
+const EXPIRED_MSG =
+  "Kursunuzun süresi dolmuştur. Lütfen sistem yöneticisi ile görüşünüz.";
+
 export default function LoginClient({ isAdmin = false }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [resError, setResError] = useState("" as any);
+  const [resError, setResError] = useState("");
+  const content = loginContent[isAdmin ? "institution" : "student"];
 
-  const handleFormSubmit = async (values: ValuesTypes) => {
-    const { isValid, formData, event } = values;
-    event.preventDefault();
-    if (!isValid) return;
-
+  const handleFormSubmit = async (formData: LoginValues) => {
     setIsSubmitting(true);
     setResError("");
 
@@ -53,9 +49,7 @@ export default function LoginClient({ isAdmin = false }: Props) {
           resData?.role === undefined ||
           resData?.active === false
         ) {
-          setResError(
-            "Kursunuz Süresi Dolmuştur. Lütfen Sistem Yöneticisi ile Görüşünüz...",
-          );
+          setResError(EXPIRED_MSG);
           setIsSubmitting(false);
           return;
         }
@@ -64,9 +58,7 @@ export default function LoginClient({ isAdmin = false }: Props) {
           const now = new Date();
           const endDate = new Date(resData.Student.endDate);
           if (endDate < now) {
-            setResError(
-              "Kursunuz Süresi Dolmuştur. Lütfen Sistem Yöneticisi ile Görüşünüz...",
-            );
+            setResError(EXPIRED_MSG);
             setIsSubmitting(false);
             return;
           }
@@ -83,79 +75,123 @@ export default function LoginClient({ isAdmin = false }: Props) {
           }
         }
       } else {
-        setResError("Kullanıcı Adı, E-posta, TC Kimlik No veya Parola Hatalı");
+        setResError("Kullanıcı adı, e-posta, TC kimlik no veya parola hatalı.");
         setIsSubmitting(false);
       }
     } catch (error: any) {
-      setResError(error.message || "Unexpected error");
+      setResError(error.message || "Beklenmeyen bir hata oluştu.");
       setIsSubmitting(false);
       console.error("Login error:", error);
     }
   };
 
-  return (
-    <section
-      className="flex w-full relative justify-center items-center gap-2 h-screen bg-no-repeat bg-[url('/images/kutuphane-millet.png')] bg-center bg-cover
-      before:absolute before:top-0 before:z-1 before:h-full before:left-0 before:w-full before:bg-gradient-to-b before:from-[#000000]/0  before:to-transparent before:to-[60%] before:bg-no-repeat before:bg-top  
-      "
-    >
-      <div className="flex-1 h-full flex items-center">
-        <div className="w-[90%] bg-white backdrop-blur-sm border border-white/30  rounded-lg lg:bg-none max-w-[460px] mx-auto p-8">
-          <h1 className=" flex justify-center text-xl font-bold mb-1 mt-0">
-            <span className="w-40">
-              <Icon name="logo" logoText="Happy-Brains" className="h-10" />
-            </span>
-          </h1>
-          {isAdmin ? (
-            <p className="mb-7 text-base font-medium text-center">
-              Kurum Yönetim Paneline Hoşgeldiniz.
-            </p>
-          ) : (
-            <p className="mb-7 text-base font-medium text-center">
-              Öğrenci Çalışma Platformuna Hoşgeldiniz.
-            </p>
-          )}
+  const phoneHref = companyInfo?.phone?.replaceAll(" ", "");
 
-          <FormBuilder
-            id={"login"}
-            fields={loginFields}
+  return (
+    <div className="relative grid min-h-dvh lg:grid-cols-2">
+      {/* Brand panel (desktop only) */}
+      <aside className="relative hidden overflow-hidden bg-brand-primary-200 text-white lg:flex">
+        <PremiumBackground />
+        <div className="relative z-10 flex w-full flex-col justify-between p-12 xl:p-16">
+          {/* Spacer for the shared logo, which is positioned over this panel on desktop. */}
+          <div className="h-10" aria-hidden="true" />
+
+          <div className="max-w-md">
+            <h2 className="font-oswald text-4xl font-semibold leading-tight xl:text-5xl">
+              {content.headline}
+            </h2>
+            <p className="mt-4 text-base text-white/75">
+              {content.description}
+            </p>
+            <ul className="mt-8 space-y-4">
+              {content.benefits.map((benefit) => (
+                <li key={benefit} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-secondary-300/20 text-brand-secondary-150">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m5 12 5 5L20 7" />
+                    </svg>
+                  </span>
+                  <span className="text-white/90">{benefit}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p className="text-xs text-white/50">
+            © <YearNow /> {companyInfo?.name}. Tüm hakları saklıdır.
+          </p>
+        </div>
+      </aside>
+
+      {/* Form panel */}
+      <section className="flex flex-col bg-white px-6 py-10 sm:px-10">
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
+          {/* One logo only: its SVG gradient ids would clash if rendered twice. */}
+          <Link
+            href="/"
+            aria-label="Ana sayfa"
+            className="mb-10 w-40 lg:absolute lg:left-12 lg:top-12 lg:z-20 lg:mb-0 lg:w-44 xl:left-16 xl:top-16"
+          >
+            <Icon name="logo" logoText="Happy-Brains" className="h-10 w-full" />
+          </Link>
+
+          <h1 className="font-oswald text-3xl font-semibold text-brand-primary-200">
+            {content.title}
+          </h1>
+          <p className="mb-8 mt-2 text-sm text-gray-600">{content.subtitle}</p>
+
+          <LoginForm
             isSubmitting={isSubmitting}
-            resError={resError}
+            error={resError}
             onSubmit={handleFormSubmit}
-            submitBtnProps={{
-              text: "Giriş Yap",
-              type: "submit",
-            }}
           />
 
-          <div className="text-xs font-light pt-2 text-center">
-            <div className="flex gap-2 mt-2  justify-center  flex-wrap items-center w-full md:flex-1 font-normal">
-              <a
-                href="/"
-                className="text-blue-500 hover:underline opacity-75 hover:opacity-100"
-              >
-                🌐 {companyInfo?.name}
-              </a>
-              <a
-                href={`tel:${companyInfo?.phone?.replaceAll(" ", "")}`}
-                className="hover:underline opacity-75 hover:opacity-100"
-              >
-                {companyInfo?.phone}
-              </a>
-              <a
-                href={`mailto:${companyInfo?.email}`}
-                className="hover:underline text-black opacity-75 hover:opacity-100"
-              >
-                <span className="!text-gray-500">&#x2709;</span>{" "}
-                {companyInfo?.email}
-              </a>
-            </div>
-            <div className=" mt-2">
-              © <YearNow /> Tüm Hakları saklıdır.
-            </div>
-          </div>
+          <div className="my-8 h-px bg-gray-200" />
+
+          <p className="text-center text-sm text-gray-600">
+            {content.switchText}{" "}
+            <Link
+              href={content.switchHref}
+              className="font-semibold text-brand-primary-100 hover:underline"
+            >
+              {content.switchLabel} →
+            </Link>
+          </p>
+          <p className="mt-3 text-center text-sm">
+            <Link href="/" className="text-gray-500 hover:text-gray-800">
+              ← Ana sayfaya dön
+            </Link>
+          </p>
         </div>
-      </div>
-    </section>
+
+        <footer className="mx-auto mt-10 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-gray-500">
+          {companyInfo?.phone ? (
+            <a href={`tel:${phoneHref}`} className="hover:text-gray-800">
+              {companyInfo.phone}
+            </a>
+          ) : null}
+          {companyInfo?.phone && companyInfo?.email ? (
+            <span aria-hidden="true">·</span>
+          ) : null}
+          {companyInfo?.email ? (
+            <a href={`mailto:${companyInfo.email}`} className="hover:text-gray-800">
+              {companyInfo.email}
+            </a>
+          ) : null}
+          <span className="w-full text-center lg:hidden">
+            © <YearNow /> {companyInfo?.name}
+          </span>
+        </footer>
+      </section>
+    </div>
   );
 }
