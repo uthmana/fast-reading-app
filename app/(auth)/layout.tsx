@@ -25,10 +25,8 @@ export default function AuthLayout({
       lang="tr"
       className={`${oswald.variable} ${tttkb.variable} ${verdana.variable} ${roboto.variable}`}
     >
-      <body className="w-screen h-screen">
-        <main className="w-full h-full bg-gradient-to-r from-brand-primary-200 to-brand-secondary-50">
-          {children}
-        </main>
+      <body className="min-h-dvh">
+        <main className="min-h-dvh w-full bg-white">{children}</main>
       </body>
     </html>
   );
