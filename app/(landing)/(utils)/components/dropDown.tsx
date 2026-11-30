@@ -10,6 +10,8 @@ type DropdownProps = {
   linkBase: string;
   dropdownWrapper: string;
   dropdownMenu: string;
+  /** Inner card around the items (desktop); the outer menu layer positions it. */
+  dropdownPanel?: string;
   dropdownItem: string;
 };
 
@@ -20,6 +22,7 @@ export function Dropdown({
   linkBase,
   dropdownWrapper,
   dropdownMenu,
+  dropdownPanel,
   dropdownItem,
 }: DropdownProps) {
   const [open, setOpen] = useState(false);
@@ -71,16 +74,18 @@ export function Dropdown({
           ${mobile && !open ? "hidden" : ""}
         `}
       >
-        {item.children?.map((child) => (
-          <Link
-            key={child.label}
-            href={child.href!}
-            onClick={handleChildClick}
-            className={dropdownItem}
-          >
-            {child.label}
-          </Link>
-        ))}
+        <div className={dropdownPanel}>
+          {item.children?.map((child) => (
+            <Link
+              key={child.label}
+              href={child.href!}
+              onClick={handleChildClick}
+              className={dropdownItem}
+            >
+              {child.label}
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
