@@ -1,10 +1,11 @@
 import Link from "next/link";
+import ButtonIcon from "../buttonIcon";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import HeroVisual from "../heroVisual";
 import PremiumBackground from "../premiumBackground";
-import TypingText from "../typingText";
 import TrustedBy from "../trustedBy";
 import Product from "../product";
+import ReassuranceRow from "../reassuranceRow";
 
 export default function Hero() {
   return (
@@ -22,39 +23,32 @@ export default function Hero() {
               </span>
             </h1>
 
-            <TypingText
-              text="Okuma hızınızı 2–4 kat artırın, odaklanmanızı güçlendirin ve zamandan tasarruf edin."
-              className="mx-auto mt-6 min-h-24 max-w-xl pb-5 text-center text-base leading-7 text-brand-tertiary-50 sm:text-lg md:mx-0 md:text-left"
-            />
+            <p className="mx-auto mt-6 max-w-xl pb-6 text-center text-base leading-7 text-brand-tertiary-50 sm:text-lg md:mx-0 md:text-left">
+              Seviyenize göre hazırlanan günlük kısa egzersizlerle okuma
+              hızınızı ve anlama becerinizi birlikte geliştirin. Gelişiminizi
+              her testte kendi sonuçlarınızla takip edin.
+            </p>
 
             <div className="mx-auto flex w-full max-w-sm flex-col gap-3 sm:max-w-fit sm:flex-row sm:gap-4 md:mx-0">
-              <Link
-                href="/basvur"
-                className="rounded-lg bg-brand-secondary-150 px-4 py-2.5 text-center font-semibold text-brand-primary-200 transition hover:bg-brand-secondary-200 sm:px-6 sm:py-3"
-              >
+              <Link href="/basvur" className="btn btn-primary">
                 Hemen Başvur
+                <ButtonIcon />
               </Link>
-              <Link
-                href="/#nasil-calisir"
-                className="rounded-lg border border-brand-tertiary-50 px-4 py-2.5 text-center font-semibold text-brand-tertiary-50 transition hover:bg-white/10 sm:px-6 sm:py-3"
-              >
+              <Link href="/#nasil-calisir" className="btn btn-ghost">
                 Nasıl Çalışır
+                <ButtonIcon direction="down" />
               </Link>
             </div>
+
+            <ReassuranceRow className="mt-6 justify-center md:justify-start" />
           </div>
 
-          {/* Image */}
-          <HeroVisual
-            src="/images/hero-digital-reading.png"
-            alt={`${companyInfo?.name} hızlı okuma`}
-          />
+          {/* Live exercise preview */}
+          <HeroVisual />
         </div>
       </div>
 
-      {/* Trusted by */}
       <TrustedBy />
-
-      {/* {product image} */}
       <Product />
     </section>
   );

@@ -1,41 +1,39 @@
 import Reveal from "../reveal";
+import SectionBackground from "../sectionBackground";
+import SectionHeading from "../sectionHeading";
+import { faqs } from "../../constants/landingContent";
 
-const faqs = [
-  {
-    q: "Gerçekten hızlı okuma mümkün mü?",
-    a: "Evet. Doğru teknikler ve düzenli egzersizlerle okuma hızını artırmak mümkündür. Yanlış okuma alışkanlıklarını bırakıp doğru göz ve dikkat teknikleriyle kalıcı gelişme sağlanır.",
-  },
-  {
-    q: "Hızlı okuma anlama oranını düşürür mü?",
-    a: "Hayır. Doğru uygulandığında anlama oranı düşmez, aksine artar. Beyin metne daha iyi odaklandığı için okunan bilgiyi daha verimli işler.",
-  },
-  {
-    q: "Ne kadar sürede sonuç almaya başlarım?",
-    a: "Düzenli kullanımda 2–3 hafta içinde okuma hızında ve odakta fark edilir gelişmeler görülür. Kalıcı sonuçlar için istikrar önemlidir.",
-  },
-  {
-    q: "Sınavlarda gerçekten fayda sağlar mı?",
-    a: "Evet. Okuma hızının artması, sınav süresini daha verimli kullanmanızı sağlar ve zaman baskısını önemli ölçüde azaltır.",
-  },
-  {
-    q: "Günde ne kadar süre ayırmam gerekiyor?",
-    a: "Günde ortalama 15–20 dakikalık düzenli çalışma, etkili sonuçlar almak için yeterlidir.",
-  },
-];
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((faq) => ({
+    "@type": "Question",
+    name: faq.q,
+    acceptedAnswer: { "@type": "Answer", text: faq.a },
+  })),
+};
 
 export default function FAQ() {
   return (
-    <section className="py-20 bg-white">
+    <section
+      id="sss"
+      className="relative isolate overflow-hidden bg-brand-tertiary-10 py-24"
+    >
+      <SectionBackground glow="center" />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <div className="max-w-4xl mx-auto px-6">
-        <Reveal>
-          <h2 className="text-3xl font-bold text-center">
-            Sık Sorulan Sorular
-          </h2>
-        </Reveal>
+        <SectionHeading
+          eyebrow="SSS"
+          title="Sık Sorulan Sorular"
+          description="Aklınıza takılan sorunun cevabını burada bulamazsanız bize iletişim sayfasından ulaşabilirsiniz."
+        />
 
-        <div className="mt-10 max-w-2xl mx-auto md:mb-10 space-y-4">
+        <div className="mx-auto mt-12 max-w-2xl space-y-3">
           {faqs.map((faq, index) => (
-            <Reveal key={faq.q} delay={index * 0.06}>
+            <Reveal key={faq.q} delay={Math.min(index, 4) * 0.06}>
               <details className="faq-item">
                 <summary>{faq.q}</summary>
                 <p>{faq.a}</p>

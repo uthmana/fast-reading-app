@@ -1,12 +1,49 @@
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import Header from "./(utils)/components/header";
 import Footer from "./(utils)/components/footer";
-import { verdana, tttkb, oswald, roboto } from "@/public/fonts/fonts";
+import { oswald, roboto } from "@/public/fonts/landingFonts";
 import "../globals.css";
 
-export const metadata = {
-  title: `${companyInfo?.name} | Etkin Hızlı Okuma`,
-  description: "Hızlı okuma pratik platformu giriş",
+import type { Metadata, Viewport } from "next";
+import { isFilled } from "./(utils)/constants/landingContent";
+
+const description =
+  "Seviyeye göre günlük egzersizlerle okuma hızını ve anlama becerisini birlikte geliştiren hızlı okuma platformu.";
+
+const defaultTitle = `${companyInfo.name} | Hızlı Okuma ve Anlama Eğitimi`;
+
+export const viewport: Viewport = {
+  themeColor: "#13315C",
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(companyInfo.website),
+  title: {
+    default: defaultTitle,
+    template: `%s | ${companyInfo.name}`,
+  },
+  description,
+  openGraph: {
+    type: "website",
+    locale: "tr_TR",
+    siteName: companyInfo.name,
+    title: defaultTitle,
+    description,
+    images: [
+      {
+        url: "/images/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: `${companyInfo.name} hızlı okuma egzersizi önizlemesi`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: defaultTitle,
+    description,
+    images: ["/images/og-image.jpg"],
+  },
   manifest: "/favicons/site.webmanifest",
   icons: {
     icon: [
@@ -18,6 +55,19 @@ export const metadata = {
   },
 };
 
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "EducationalOrganization",
+  name: companyInfo.name,
+  ...(isFilled(companyInfo.legalName) && { legalName: companyInfo.legalName }),
+  url: companyInfo.website,
+  logo: `${companyInfo.website}/favicons/android-chrome-512x512.png`,
+  ...(isFilled(companyInfo.email) && { email: companyInfo.email }),
+  ...(isFilled(companyInfo.phone) && { telephone: companyInfo.phone }),
+  ...(isFilled(companyInfo.address) && { address: companyInfo.address }),
+  sameAs: Object.values(companyInfo.social ?? {}).filter(isFilled),
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -25,13 +75,24 @@ export default function RootLayout({
 }) {
   return (
     <html
-      lang="en"
-      style={{ scrollBehavior: "smooth" }}
-      className={`${oswald.variable} ${tttkb.variable} ${verdana.variable} ${roboto.variable}`}
+      lang="tr"
+      className={`landing-smooth-scroll ${oswald.variable} ${roboto.variable}`}
     >
-      <body className={`scroll-smooth`}>
+      <body>
+        <a
+          href="#icerik"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-primary-200 focus:shadow-lg"
+        >
+          İçeriğe geç
+        </a>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
         <Header />
-        {children}
+        <main id="icerik" tabIndex={-1} className="w-full focus:outline-none">
+          {children}
+        </main>
         <Footer />
       </body>
     </html>

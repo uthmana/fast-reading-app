@@ -1,5 +1,9 @@
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import Image from "next/image";
+import Link from "next/link";
 import Reveal from "../reveal";
+import SectionBackground from "../sectionBackground";
+import SectionHeading from "../sectionHeading";
 
 const audience = [
   {
@@ -46,49 +50,66 @@ const audience = [
 
 export default function Audience() {
   return (
-    <section className="py-20 " id="egitim-grubu">
-      <div className="landing-container mx-auto px-6">
-        <Reveal>
-          <h2 className="text-3xl text-center font-bold">Kimler İçin?</h2>
-        </Reveal>
-        <Reveal delay={0.08}>
-          <p className="max-w-2xl mx-auto text-center text-gray-700 text-lg mt-3">
-            {companyInfo?.name} eğitim grupları, yaş ve seviyeye göre özel
-            olarak hazırlanır. Her katılımcı, kendi düzeyine uygun içeriklerle
-            okuma hızını ve anlama becerisini geliştirebilir.
-          </p>
-        </Reveal>
+    <section
+      id="egitim-grubu"
+      className="relative isolate overflow-hidden bg-white py-24"
+    >
+      <SectionBackground glow="left" fade="radial" />
+      <div className="landing-container px-6">
+        <SectionHeading
+          align="left"
+          eyebrow="Eğitim grupları"
+          title="Kimler İçin?"
+          description={`${companyInfo?.name} eğitim grupları yaş ve seviyeye göre hazırlanır. Her katılımcı kendi düzeyine uygun içeriklerle okuma hızını ve anlama becerisini geliştirir.`}
+        />
 
-        <div className="mt-10 w-full md:mb-5 mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 items-stretch">
+        <div className="mt-14 w-full mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 items-stretch">
           {audience.map((item, index) => (
             <Reveal
               key={item.group}
               delay={(index % 4) * 0.07}
               className="h-full"
             >
-              <div className="h-full relative group flex flex-col rounded-xl overflow-hidden border font-medium">
-                {/* Image */}
-                <div
-                  className="w-full min-h-[200px] bg-center bg-cover"
-                  style={{ backgroundImage: `url('${item.image}')` }}
-                />
+              <Link
+                href="/basvur"
+                className="premium-card group flex h-full flex-col overflow-hidden font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary-50"
+              >
+                {/* Image (decorative: the group name is the link text) */}
+                <div className="relative w-full min-h-[160px] sm:min-h-[220px]">
+                  <Image
+                    src={item.image}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 270px, (min-width: 768px) 33vw, 50vw"
+                    className="object-cover transition duration-500 group-hover:scale-105"
+                  />
+                </div>
 
-                {/* Content */}
+                {/* Mobile: text below the image (touch devices can't hover) */}
+                <div className="flex-1 space-y-1 p-3 sm:hidden">
+                  <h3 className="text-base text-brand-primary-150">
+                    {item.group}
+                  </h3>
+                  <p className="text-xs text-gray-700">{item.desc}</p>
+                </div>
+
+                {/* sm+: sliding overlay on hover/focus */}
                 <div
                   className="
-                absolute left-0 bottom-0 h-full w-full
-                bg-brand-primary-150/60
+                absolute left-0 bottom-0 hidden h-full w-full sm:block
+                bg-gradient-to-t from-brand-primary-200/95 via-brand-primary-150/85 to-brand-primary-150/60
                 px-4 py-3 space-y-2 text-white
                 transform translate-y-[calc(100%-50px)]
-                transition-transform duration-400 ease-in
-                group-hover:sm:translate-y-0"
+                transition-transform duration-300 ease-out
+                group-hover:translate-y-0 group-focus-visible:translate-y-0"
                 >
-                  <h3 className="text-lg whitespace-nowrap truncate line-clamp-1 drop-shadow-xl">
+                  <h3 className="text-lg truncate drop-shadow-xl">
                     {item.group}
                   </h3>
                   <p className="text-sm drop-shadow-xl">{item.desc}</p>
                 </div>
-              </div>
+                <span className="sr-only"> – başvur</span>
+              </Link>
             </Reveal>
           ))}
         </div>

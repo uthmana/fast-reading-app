@@ -1,4 +1,13 @@
+import type { Metadata } from "next";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { isFilled } from "../../(utils)/constants/landingContent";
+
+export const metadata: Metadata = {
+  title: "İletişim",
+  description: `${companyInfo.name} ile iletişime geçin: bireysel ve kurumsal hızlı okuma eğitimi, deneme dersi ve tanıtım talepleri.`,
+  alternates: { canonical: "/kurumsal/iletisim" },
+};
+
 
 export default function ContactPage() {
   return (
@@ -32,7 +41,7 @@ export default function ContactPage() {
           <h2 className="text-xl font-semibold mb-4">İletişim Bilgileri</h2>
           <div className="space-y-2 text-gray-700">
             <p>
-              <strong>E-posta:</strong>
+              <strong>E-posta:</strong>{" "}
               <a
                 href={`mailto:${companyInfo.email}`}
                 className="text-blue-600 hover:underline"
@@ -40,18 +49,39 @@ export default function ContactPage() {
                 {companyInfo.email}
               </a>
             </p>
-            <p>
-              <strong>Telefon:</strong>
-              <a
-                href={`tel:${companyInfo?.phone?.replaceAll(" ", "")}`}
-                className="hover:underline"
-              >
-                {companyInfo.phone}
-              </a>
-            </p>
-            <p>
-              <strong>Çalışma Saatleri:</strong> Hafta içi 09:00 – 18:00
-            </p>
+            {isFilled(companyInfo.phone) && (
+              <p>
+                <strong>Telefon:</strong>{" "}
+                <a
+                  href={`tel:${companyInfo?.phone?.replaceAll(" ", "")}`}
+                  className="hover:underline"
+                >
+                  {companyInfo.phone}
+                </a>
+              </p>
+            )}
+            {isFilled(companyInfo.address) && (
+              <p>
+                <strong>Adres:</strong>{" "}
+                {isFilled(companyInfo.mapUrl) ? (
+                  <a
+                    href={companyInfo.mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 hover:underline"
+                  >
+                    {companyInfo.address}
+                  </a>
+                ) : (
+                  companyInfo.address
+                )}
+              </p>
+            )}
+            {isFilled(companyInfo.workingHours) && (
+              <p>
+                <strong>Çalışma Saatleri:</strong> {companyInfo.workingHours}
+              </p>
+            )}
           </div>
         </div>
 

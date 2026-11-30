@@ -32,6 +32,10 @@ export default function PremiumBackground({
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+    // Phones/tablets: no cursor to react to, and less CPU to spare.
+    const lowPower = window.matchMedia(
+      "(pointer: coarse), (max-width: 767px)"
+    ).matches;
 
     let width = 0;
     let height = 0;
@@ -52,10 +56,9 @@ export default function PremiumBackground({
     const pointerDistance = 190;
 
     const buildPoints = () => {
-      const count = Math.max(
-        40,
-        Math.min(150, Math.floor((width * height) / 15000))
-      );
+      const count = lowPower
+        ? 40
+        : Math.max(40, Math.min(150, Math.floor((width * height) / 15000)));
 
       points = Array.from({ length: count }, () => ({
         x: Math.random() * width,
@@ -140,6 +143,23 @@ export default function PremiumBackground({
       if (!reduceMotion) raf = requestAnimationFrame(drawFrame);
     };
 
+    // Only animate while the hero is on screen and the tab is visible.
+    let onScreen = true;
+    const start = () => {
+      if (reduceMotion || raf || !onScreen || document.hidden) return;
+      raf = requestAnimationFrame(drawFrame);
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const handleVisibility = () => (document.hidden ? stop() : start());
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      if (onScreen) start();
+      else stop();
+    });
+
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       width = rect.width;
@@ -176,16 +196,22 @@ export default function PremiumBackground({
     };
 
     resize();
-    if (!reduceMotion) raf = requestAnimationFrame(drawFrame);
+    start();
+    observer.observe(root);
+    document.addEventListener("visibilitychange", handleVisibility);
 
     window.addEventListener("resize", resize);
-    window.addEventListener("pointermove", handlePointerMove, {
-      passive: true,
-    });
-    window.addEventListener("pointerleave", handlePointerLeave);
+    if (!lowPower) {
+      window.addEventListener("pointermove", handlePointerMove, {
+        passive: true,
+      });
+      window.addEventListener("pointerleave", handlePointerLeave);
+    }
 
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerleave", handlePointerLeave);
