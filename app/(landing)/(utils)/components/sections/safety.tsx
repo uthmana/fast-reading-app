@@ -28,6 +28,7 @@ export default function Safety() {
       <SectionBackground fade="radial" />
       <div className="landing-container px-6">
         <SectionHeading
+          align="left"
           eyebrow="Güven"
           title="Güvenlik ve Gizlilik"
           description="Kullanıcılarımızın önemli bir kısmı öğrenci. Verilerini korumayı platformun temel bir parçası olarak görüyoruz."
@@ -52,7 +53,7 @@ export default function Safety() {
           ))}
         </div>
 
-        <p className="mt-10 text-center text-gray-700">
+        <p className="mt-10 text-gray-700">
           Ayrıntılar için{" "}
           <Link
             href="/kurumsal/gizlilik-politikasi"

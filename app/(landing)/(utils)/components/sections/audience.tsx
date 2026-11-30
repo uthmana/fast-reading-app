@@ -57,6 +57,7 @@ export default function Audience() {
       <SectionBackground glow="left" fade="radial" />
       <div className="landing-container px-6">
         <SectionHeading
+          align="left"
           eyebrow="Eğitim grupları"
           title="Kimler İçin?"
           description={`${companyInfo?.name} eğitim grupları yaş ve seviyeye göre hazırlanır. Her katılımcı kendi düzeyine uygun içeriklerle okuma hızını ve anlama becerisini geliştirir.`}

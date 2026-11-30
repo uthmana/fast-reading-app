@@ -28,6 +28,27 @@ export default function LoginMenu() {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+  // Hover support (mouse only), like the other header dropdowns.
+  const closeTimer = useRef<number>();
+  const openedByHover = useRef(false);
+
+  const cancelClose = () => window.clearTimeout(closeTimer.current);
+  const onPointerEnter = (event: React.PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    cancelClose();
+    if (!open) openedByHover.current = true;
+    setOpen(true);
+  };
+  const onPointerLeave = (event: React.PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    // Short delay so crossing the gap between button and menu doesn't close it.
+    closeTimer.current = window.setTimeout(() => {
+      openedByHover.current = false;
+      setOpen(false);
+    }, 150);
+  };
+
+  useEffect(() => cancelClose, []);
 
   useEffect(() => {
     if (!open) return;
@@ -64,6 +85,8 @@ export default function LoginMenu() {
     <div
       ref={rootRef}
       className="relative"
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
       onKeyDown={(event) => {
         if (event.key === "ArrowDown") {
           event.preventDefault();
@@ -81,8 +104,16 @@ export default function LoginMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
-        className="btn btn-ghost btn-sm gap-1.5"
+        onClick={() => {
+          // A click right after hover-opening shouldn't immediately close it.
+          if (openedByHover.current) {
+            openedByHover.current = false;
+            setOpen(true);
+            return;
+          }
+          setOpen((value) => !value);
+        }}
+        className="btn btn-ghost btn-sm gap-1.5 hover:translate-y-0"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />

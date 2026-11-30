@@ -18,6 +18,7 @@ export default function FastReading() {
       <SectionBackground glow="left" />
       <div className="landing-container px-6">
         <SectionHeading
+          align="left"
           eyebrow="Temel bilgi"
           title="Hızlı Okuma Nedir?"
           description="Hızlı okuma; göz, dikkat ve anlama becerilerini birlikte çalıştıran, ölçülebilir bir okuma yöntemidir."
