@@ -47,6 +47,8 @@ Each group is a separate app with its own layout and its own `(utils)` folder (c
 
 `admin/<resource>/page.tsx` (server) → `getAuthHandlerServer` + a fetcher from `(utils)/lib/dataRequest.ts` (Prisma queries, role/subscriber scoped) → `<Resource>Client.tsx` (client) rendering `tableBuilder` (TanStack Table) and `formBuilder`. Form field definitions live in `formBuilder/formFields.ts`; client-side mutations go through `fetchData` to `/api/<resource>`; option loaders are in `formBuilder/formRequest.ts`. Sidebar routes are in `(utils)/constants/routes.tsx`.
 
+`tableBuilder` (used by every admin list page) follows the student design standards below: a white `rounded-xl` card with a toolbar (search, record count, Excel, orange Ekle), a light-blue header row, a ⋮ row-actions menu, and pagination in the footer. Add new cell styles as a column `type` in `renderValue` (e.g. `progress` takes a number 0–100, `studyGroup` renders chips) instead of styling per page.
+
 ### Student exercises & lessons
 
 - Exercise category pages (`goz-egzersizleri`, `beyin-egzersizleri`, `kelime-egzersizleri`, `metin-egzersizleri`, `okuma-anlama-testleri`) use `[slug]` routes. The slug is the exercise `pathName`, dispatched by the switch in `(utils)/components/exercises/index.tsx` (`RenderExercise`). Adding an exercise = new component + a case there + a `MenuSubItem`/`Exercise` row (seeded from `prisma/mockData.ts`).

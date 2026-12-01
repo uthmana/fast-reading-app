@@ -84,7 +84,7 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
             studentId: rest.id,
             class: rest.class.name,
             active: userRest.active,
-            progress: `% ${rest.progressPercent}`,
+            progress: rest.progressPercent ?? 0,
             subscriberId: rest.subscriberId,
             subscriberName: rest.Subscriber?.users?.[0]?.name ?? "-",
           };

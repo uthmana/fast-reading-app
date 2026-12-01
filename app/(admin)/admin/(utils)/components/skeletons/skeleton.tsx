@@ -26,15 +26,12 @@ export function TableCellSkeleton({
   return (
     <>
       {[1, 2, 3, 4, 5, 6, 7].map((item, pIdx) => (
-        <tr
-          key={pIdx}
-          className="border-b animate-pulse text-sm hover:bg-gray-200"
-        >
+        <tr key={pIdx} className="animate-pulse text-sm">
           {rows.map((item, idx) => (
-            <td key={idx} className="py-4 px-2">
+            <td key={idx} className="px-3 py-4 first:pl-4 last:pr-4">
               <div key={idx} className="flex  flex-col gap-1">
-                <div className="h-[6px] w-10 rounded-lg bg-gray-200  md:w-20" />
-                <div className="h-1 w-5 rounded-lg bg-gray-200 md:w-10" />
+                <div className="h-[6px] w-10 rounded-lg bg-brand-tertiary-50 md:w-20" />
+                <div className="h-1 w-5 rounded-lg bg-brand-tertiary-50 md:w-10" />
               </div>
             </td>
           ))}

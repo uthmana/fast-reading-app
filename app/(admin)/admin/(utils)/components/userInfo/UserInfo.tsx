@@ -1,3 +1,5 @@
+import { MdLock, MdPerson } from "react-icons/md";
+
 type Props = {
   userInfo: {
     name: string;
@@ -6,45 +8,50 @@ type Props = {
   };
 };
 
+/** Initials from a Turkish name, e.g. "ayşe yılmaz" → "AY". */
+const initials = (name?: string) =>
+  (name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toLocaleUpperCase("tr-TR"))
+    .join("") || "?";
+
+/**
+ * Name with login details for the students table. The password is shown on
+ * purpose: admins copy it to share with the student.
+ */
 export default function UserInfo({ userInfo }: Props) {
   return (
-    <span className="flex w-full gap-3 text-sm items-center">
-      <span className="flex items-center justify-center bg-[lightGray] p-2 rounded-full">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="#FFFFFF"
-        >
-          <path d="M12 12a5 5 0 100-10 5 5 0 000 10zm6 2H6a6 6 0 00-6 6v1h24v-1a6 6 0 00-6-6z" />
-        </svg>
+    <span className="flex min-w-0 items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tertiary-50 text-xs font-semibold text-brand-primary-100"
+      >
+        {initials(userInfo?.name)}
       </span>
-      <span>
-        <span className="block capitalize mb-1">{userInfo?.name}</span>
-        <span className="flex items-center gap-1">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="lightGray"
-          >
-            <path d="M12 12a5 5 0 100-10 5 5 0 000 10zm6 2H6a6 6 0 00-6 6v1h24v-1a6 6 0 00-6-6z" />
-          </svg>
-          {userInfo?.username}
+      <span className="min-w-0">
+        <span className="block truncate font-semibold text-brand-primary-200">
+          {userInfo?.name}
         </span>
-        <span className="flex items-center gap-1">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="lightGray"
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500">
+          <span
+            className="inline-flex items-center gap-1"
+            title="Kullanıcı adı"
           >
-            <path d="M17 8V7a5 5 0 0 0-10 0v1H5v14h14V8h-2Zm-8-1a3 3 0 0 1 6 0v1H9V7Zm3 6a2 2 0 1 1-2 2 2 2 0 0 1 2-2Z" />
-          </svg>
-          {userInfo?.password}
+            <MdPerson
+              className="h-3.5 w-3.5 text-gray-400"
+              aria-hidden="true"
+            />
+            <span className="sr-only">Kullanıcı adı:</span>
+            {userInfo?.username}
+          </span>
+          <span className="inline-flex items-center gap-1" title="Şifre">
+            <MdLock className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
+            <span className="sr-only">Şifre:</span>
+            <span className="font-mono">{userInfo?.password}</span>
+          </span>
         </span>
       </span>
     </span>
