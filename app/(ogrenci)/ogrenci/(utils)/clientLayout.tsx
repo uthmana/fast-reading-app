@@ -64,7 +64,7 @@ export default function ClientLayout({
             <Breadcrumb menuItem={currentMenu} />
             <div className="w-full flex h-full">
               <Sidebar pathname={pathname} activeMenu={activeMenu} />
-              <div className="flex-1 min-h-[650px]">{children}</div>
+              <div className="flex-1 min-w-0 min-h-[650px]">{children}</div>
             </div>
             <Footer />
           </div>

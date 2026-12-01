@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import LessonBoard from "../lessonBoard/lessonBoard";
 import { IoMdLock } from "react-icons/io";
+import LessonBoard from "../lessonBoard/lessonBoard";
 import LessonNavClient from "./lessonNavClient";
 import LessonCongrats from "./lessonCongrats";
+import LessonExerciseItem, { LessonExerciseState } from "./lessonExerciseItem";
 import { generateCertificateSerial } from "@/app/(sertifika)/sertifika/helpers";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
 import InfoSideBar from "@/app/(ogrenci)/ogrenci/(utils)/components/sideBar/infoSideBar";
@@ -30,152 +30,120 @@ export default function LessonList({
     ? generateCertificateSerial(student.id, student.startDate)
     : "";
 
+  const isStudent = session?.user?.role === "STUDENT";
+  // Staff preview default lessons: always open, never "done".
+  const unlocked = isStudent ? !currentLesson?.isLocked : true;
+  const exercises: any[] = currentLesson?.LessonExercise ?? [];
+  const doneCount = exercises.filter((e) => isStudent && e?.isDone).length;
+  const total = exercises.length;
+  const percent = total ? Math.round((doneCount / total) * 100) : 0;
+  const order = currentLesson?.order || 1;
+
   return (
-    <div className="w-full px-3 items-start flex flex-col lg:flex-row gap-5">
+    <div className="flex w-full min-w-0 flex-col items-start gap-5 px-3 lg:flex-row">
       <InfoSideBar
         progressSummary={progressSummary}
         videoItems={videoItems}
         pathname={"/ogrenci/dersler"}
       />
 
-      <LessonBoard key={currentLesson}>
+      <LessonBoard>
         {isAllCompleted ? (
           <LessonCongrats serial={serial} />
         ) : (
-          <div className="w-full py-2 lg:pt-3 lg:pb-4">
-            <div className="flex flex-wrap gap-3 justify-between mb-7">
-              <h1 className="font-semibold text-sm lg:text-xl">
-                {currentLesson?.order || 1}. Ders aşağıdaki egzersizleri
-                yapınız.
-              </h1>
-              <LessonNavClient
-                order={currentLesson?.order}
-                maxOrder={maxOrder}
+          <>
+            <header className="relative overflow-hidden rounded-xl bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100 px-4 py-4 text-white shadow-sm sm:px-6 sm:py-5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-primary-50/30 blur-3xl"
               />
-            </div>
-            <ul className="space-y-[2px]">
-              {currentLesson?.LessonExercise?.map(
-                (lesson: any, idx: number) => {
-                  const isStudent = session?.user?.role === "STUDENT";
-                  // Staff preview default lessons: always open, never "done".
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-brand-secondary-300/20 blur-3xl"
+              />
+              <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-secondary-150">
+                    Ders {order} / {maxOrder}
+                    {!unlocked && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] normal-case tracking-normal text-white">
+                        <IoMdLock className="h-3 w-3" aria-hidden="true" />
+                        Kilitli
+                      </span>
+                    )}
+                  </p>
+                  <h1 className="mt-1 font-oswald text-lg font-semibold leading-tight sm:text-2xl">
+                    Aşağıdaki egzersizleri yapınız
+                  </h1>
+                </div>
+                <LessonNavClient order={order} maxOrder={maxOrder} />
+              </div>
+
+              {total > 0 && (
+                <div className="relative mt-4 sm:mt-5">
+                  <div className="mb-1.5 flex justify-between text-xs text-white/75">
+                    <span>
+                      {doneCount}/{total} egzersiz tamamlandı
+                    </span>
+                    <span className="font-semibold text-white">%{percent}</span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label="Ders ilerlemesi"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percent}
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-white/15"
+                  >
+                    <div
+                      className="h-full rounded-full bg-brand-secondary-300 transition-all duration-500"
+                      style={{ width: `${percent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </header>
+
+            {total === 0 ? (
+              <div className="rounded-xl border border-dashed border-brand-tertiary-100 bg-white px-4 py-10 text-center text-sm text-gray-500">
+                Bu derste egzersiz bulunmuyor.
+              </div>
+            ) : (
+              <ol className="flex flex-col gap-2">
+                {exercises.map((lesson: any, idx: number) => {
                   const isDone = isStudent && lesson?.isDone;
                   const linkPath = `/ogrenci${lesson.pathName}?q=${lesson.id}`;
-                  const unlocked = isStudent ? !currentLesson.isLocked : true;
                   const linkAllowed = unlocked && !isDone;
+                  const state: LessonExerciseState = linkAllowed
+                    ? "available"
+                    : !unlocked
+                      ? "locked"
+                      : "done";
 
                   return (
-                    <li
-                      key={lesson.pathName + idx}
-                      className={`group relative overflow-hidden rounded-lg border-current
-                    bg-gradient-to-r from-[#fdfdfd] to-[#f4f4f4]
-                    border-gray-400 shadow-[0_6px_12px_rgba(0,0,0,0.3)]
-                    before:content-[''] before:absolute before:inset-0 
-                    before:bg-gradient-to-b before:from-transparent before:to-black/20
-                    before:opacity-0 before:transition-opacity before:duration-500
-                    hover:before:opacity-30
-                    hover:-translate-y-[3px] hover:shadow-[0_10px_25px_rgba(0,0,0,0.4)]
-                    active:translate-y-[1px]
-                    transition-all duration-300 ease-in-out ${
-                      isDone
-                        ? "!line-through decoration-2 decoration-black opacity-70"
-                        : ""
-                    }`}
-                      style={{
-                        perspective: "1000px",
-                        backgroundImage: `url(/images/linen-texture.jpg)`,
-                        backgroundColor: "#ffffff",
-                        backgroundRepeat: "no-repeat",
-                        backgroundPosition: "center",
-                        backgroundSize: "cover",
-                      }}
-                    >
-                      {linkAllowed ? (
-                        <Link
-                          href={linkPath}
-                          className={`flex justify-between items-center flex-wrap
-                      px-6 py-3 text-gray-800 font-semibold
-                      relative z-10
-                      transition-all duration-300`}
-                        >
-                          <span
-                            className={`flex`}
-                            style={{
-                              textShadow:
-                                "inset 0 1px 1px rgba(0,0,0,0.4), 0 1px 1px rgba(0,0,0,0.3)",
-                            }}
-                          >
-                            {idx + 1}. {lesson?.title}
-                          </span>
-                          <span className="text-sm italic flex">
-                            ( En Az {lesson.minDuration / 60}{" "}
-                            <span className="flex gap-1 whitespace-nowrap pl-1">
-                              <span className="block lg:hidden"> dk.</span>
-                              <span className="lg:block hidden">Dakika</span>
-                            </span>
-                            )
-                          </span>
-                        </Link>
-                      ) : (
-                        <div
-                          role="button"
-                          onClick={() => {
-                            if (!unlocked) {
-                              alert(
-                                "Bu egzersiz kilitli. Önce atanan dersi tamamlayın.",
-                              );
-                            } else if (isDone) {
-                              alert("Bu egzersizi zaten tamamladınız.");
-                            }
-                          }}
-                          className={`flex justify-between items-center flex-wrap
-                      px-6 py-3 text-gray-800 font-semibold
-                      relative z-10
-                      transition-all duration-300 cursor-default`}
-                        >
-                          <span
-                            className={`flex items-center gap-2`}
-                            style={{
-                              textShadow:
-                                "inset 0 1px 1px rgba(0,0,0,0.4), 0 1px 1px rgba(0,0,0,0.3)",
-                            }}
-                          >
-                            {!unlocked && (
-                              <IoMdLock className="text-2xl text-black" />
-                            )}{" "}
-                            {idx + 1}. {lesson.title}
-                          </span>
-                          <span className="text-sm italic flex">
-                            ( En Az {lesson.minDuration / 60}{" "}
-                            <span className="flex gap-1 whitespace-nowrap pl-1">
-                              <span className="block lg:hidden"> dk.</span>
-                              <span className="lg:block hidden">Dakika</span>
-                            </span>
-                            )
-                          </span>
-                        </div>
-                      )}
-
-                      <div
-                        className="
-                      absolute right-0 top-0 w-3 h-full
-                      bg-gradient-to-l from-black/50 via-black/25 to-transparent
-                      pointer-events-none
-                    "
-                      ></div>
-
-                      <div
-                        className="
-                      absolute bottom-0 left-0 w-full h-2
-                      bg-gradient-to-t from-black/40 via-black/20 to-transparent
-                      pointer-events-none
-                    "
-                      ></div>
+                    <li key={lesson.pathName + idx} className="min-w-0">
+                      <LessonExerciseItem
+                        index={idx + 1}
+                        title={lesson?.title}
+                        minutes={lesson.minDuration / 60}
+                        href={linkPath}
+                        state={state}
+                        onBlockedClick={() => {
+                          if (!unlocked) {
+                            alert(
+                              "Bu egzersiz kilitli. Önce atanan dersi tamamlayın.",
+                            );
+                          } else if (isDone) {
+                            alert("Bu egzersizi zaten tamamladınız.");
+                          }
+                        }}
+                      />
                     </li>
                   );
-                },
-              )}
-            </ul>
-          </div>
+                })}
+              </ol>
+            )}
+          </>
         )}
       </LessonBoard>
     </div>

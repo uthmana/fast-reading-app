@@ -17,7 +17,7 @@ export default function VideoLessonClient({
       <InfoSideBar
         progressSummary={progressSummary}
         videoItems={videoItems}
-        pathname="/dersler/videolar"
+        pathname="/ogrenci/dersler/videolar"
       />
       <div className="flex gap-4 flex-wrap">
         {videoItems.map((item, idx) => (
