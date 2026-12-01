@@ -141,7 +141,11 @@ export default function LoginClient({ isAdmin = false }: Props) {
             aria-label="Ana sayfa"
             className="mb-10 w-40 lg:absolute lg:left-12 lg:top-12 lg:z-20 lg:mb-0 lg:w-44 xl:left-16 xl:top-16"
           >
-            <Icon name="logo" logoText="Happy-Brains" className="h-10 w-full" />
+            <Icon
+              name="logo"
+              logoText={companyInfo.logo}
+              className="h-10 w-full text-white"
+            />
           </Link>
 
           <h1 className="font-oswald text-3xl font-semibold text-brand-primary-200">
@@ -183,7 +187,10 @@ export default function LoginClient({ isAdmin = false }: Props) {
             <span aria-hidden="true">·</span>
           ) : null}
           {companyInfo?.email ? (
-            <a href={`mailto:${companyInfo.email}`} className="hover:text-gray-800">
+            <a
+              href={`mailto:${companyInfo.email}`}
+              className="hover:text-gray-800"
+            >
               {companyInfo.email}
             </a>
           ) : null}
