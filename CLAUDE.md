@@ -62,6 +62,25 @@ Each group is a separate app with its own layout and its own `(utils)` folder (c
 - Some GET routes accept a JSON `?where=` param, but only through `parseFilter` (`app/api/(utils)/queryFilter.ts`): each route declares an allow-list of fields with a primitive type (`int`/`string`/`boolean`), and anything else (operators, relations, unknown keys) returns 400. To filter on a new field, add it to that route's allow-list; never pass parsed JSON to Prisma directly.
 - `StudyGroup` enum (ILKOKUL_2_3 … YETISKIN) segments articles, categories, words and lesson configs.
 
+### Student portal design standards
+
+The student portal (`(ogrenci)`) has been redesigned page by page. New or reworked student pages should follow the same patterns. Paths below are under `app/(ogrenci)/ogrenci/(utils)/`.
+
+- **Palette** (`tailwind.config`): navy `brand-primary-200/150/100/50`, orange `brand-secondary-*` for calls to action, light blue `brand-tertiary-100/50/10` for borders, tile and table backgrounds. Headings use `font-oswald` in `text-brand-primary-200`. Use the theme tokens, not raw hex (except chart and gauge colours, see below).
+- **Hero**: `rounded-xl bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100` with white text and two blurred decorative circles (`aria-hidden`). Copy the markup from `homeClient.tsx` or the `StartHero` in `readingScoreClient.tsx`.
+- **Primary CTA**: orange button-style link (`bg-brand-secondary-300 hover:bg-brand-secondary-200`, white text, `MdPlayCircle` icon). Secondary links such as "Gelişimi gör", "Teste başla" or "Derslere git" use `PillLink` from `components/testResults/resultParts.tsx`.
+- **Building blocks** (reuse them; don't restyle them per page):
+  - `Card` from `components/card/card.tsx`: a white rounded card with an oswald title and an optional `action`. Pass `chart` to get the fixed 400px height.
+  - `EmptyChart` from the same file: the empty state for charts, tables and lists. Always pass an `href` to the test or exercise that fills it.
+  - `Widget` from `components/widget/widget.tsx`: a stat tile with an icon, an uppercase label and a value. It shows "—" when the value is null.
+  - `ResultSection`, `ResultTable` and `PercentCell` from `components/testResults/resultParts.tsx`: the layout of the result pages (header with a link, 3 stat tiles, then a chart card and a history table, newest first). `percentColor` colours percentages (<50 red, <75 blue, otherwise green).
+  - `SpeedGauge` from `components/speedGauge/speedGauge.tsx`: the custom SVG gauge. Use `GAUGE_COLORS` for low/mid/high status colours.
+- **Charts**: use `Charts/lineChart.tsx` (an ApexCharts smooth area chart in `companyInfo.chartColor`) for anything over time. Pass a module-level `formatValue` so the options stay memoised. Sort points oldest first, and set `min`/`max` (0–100 for percentages). ApexCharts loads through `next/dynamic` with `ChartSkeleton` as the loading placeholder, so a card is never blank. Don't add new bar or pie charts to the student portal. `barChart.tsx` and `pieChart.tsx` remain only because the admin `studentResult.tsx` still imports them.
+- **Data**: server `page.tsx` loads the data with the Prisma helpers in `(utils)/api/` and passes it to a `*Client.tsx` component. Use `getStudentAttempts(userId, variants)` when only attempts are needed, and `getStudentUser` only when the user record is needed too. Shape result data with the builders in `helpers/readingScore.ts` (`buildReadingScoreData`, `buildLevelUpData`) instead of filtering or mapping in the component. Signed-out users are redirected, and pages export `metadata`.
+- **Accessibility and markup**: the breadcrumb owns the `h1`, so page sections use `h2`. Decorative icons get `aria-hidden`. Don't nest a button inside a link. Use `focus-visible` rings and `aria-current` on active nav items. Use `sr-only` text where an icon or chart carries the meaning. Don't use the `capitalize` class on Turkish text.
+- **Layout**: mobile first. Stat tiles use `grid gap-4 sm:grid-cols-3`, and card pairs use `grid gap-4 lg:grid-cols-2`. Content columns need `min-w-0` so long content can't cause horizontal scrolling.
+- When a block moves out of a page so another page can share it, move it unchanged into `components/` and say so in the commit.
+
 ## rules
 
 - Never edit prisma schema without my permission
