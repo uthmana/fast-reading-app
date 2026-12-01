@@ -29,6 +29,7 @@ export default function ControlBuilder({
   setIsLoading,
   pathName,
   noInitialDataRequest,
+  variant = "light",
 }: {
   fields: any[];
   className?: string;
@@ -38,9 +39,8 @@ export default function ControlBuilder({
   pathName?: string;
   setIsLoading?: (val: boolean) => void;
   noInitialDataRequest?: boolean;
+  variant?: "light" | "dark";
 }) {
-  if (!fields || fields.length === 0) return null;
-
   const [formData, setFormData] = useState<any[]>([]);
 
   //If anlama-testi get article that has questions
@@ -180,6 +180,8 @@ export default function ControlBuilder({
     [setControlData],
   );
 
+  if (!fields || fields.length === 0) return null;
+
   return (
     <div className={`w-full ${className}`}>
       {formData.map((field: any, index: number) => {
@@ -211,6 +213,7 @@ export default function ControlBuilder({
               setIsLoading={setIsLoading}
               disabled={disabled}
               wordList={field?.wordList}
+              variant={variant}
             />
           );
         }
@@ -227,6 +230,8 @@ export default function ControlBuilder({
               required={field.required}
               styleClass={field.styleClass}
               description={field.description}
+              disabled={field.disabled}
+              variant={variant}
             />
           );
         }
@@ -250,6 +255,7 @@ export default function ControlBuilder({
               asyncOptionById={field?.asyncOptionById}
               setIsLoading={setIsLoading}
               hasQuestion={hasQuestion}
+              variant={variant}
             />
           );
         }
@@ -258,6 +264,7 @@ export default function ControlBuilder({
             <ResultInput
               key={field.inputKey + index}
               resultDisplay={controlData.resultDisplay}
+              variant={variant}
             />
           );
         }

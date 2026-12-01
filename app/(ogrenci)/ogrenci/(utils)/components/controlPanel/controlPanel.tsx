@@ -1,12 +1,13 @@
 "use client";
 
+import React from "react";
 import { useParams } from "next/navigation";
+import { MdLockOutline, MdPauseCircle, MdTune } from "react-icons/md";
 import ControlBuilder from "./controlBuilder/controlBuilder";
 import { controlFields } from "./controlBuilder/controlFields";
 import ControlReader from "./controlBuilder/controlReader";
-import { MdPauseCircle } from "react-icons/md";
-import WoodenFrame from "@/app/(ogrenci)/ogrenci/(utils)/components/woodenFrame/woodenFrame";
-import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
+
+export type ControlVariant = "light" | "dark";
 
 interface ControlPanelProps {
   className?: string;
@@ -19,10 +20,16 @@ interface ControlPanelProps {
   showPauseButton?: boolean;
   onPause?: (val: boolean) => void;
   noInitialDataRequest?: boolean;
+  /** light = settings card on the page, dark = compact bar in the fullscreen view. */
+  variant?: ControlVariant;
+  /** Dark variant only: buttons pinned at the start of the bar (timer, pause…). */
+  actions?: React.ReactNode;
+  /** Dark variant only: buttons pinned at the far right of the bar (pause). */
+  endActions?: React.ReactNode;
 }
 
 export default function ControlPanel({
-  className,
+  className = "",
   setIsLoading,
   isfastTest = false,
   readingStatus,
@@ -32,6 +39,9 @@ export default function ControlPanel({
   showPauseButton,
   onPause,
   noInitialDataRequest,
+  variant = "light",
+  actions,
+  endActions,
 }: ControlPanelProps) {
   const queryParams = useParams();
   const pathname = queryParams.slug as any;
@@ -55,58 +65,132 @@ export default function ControlPanel({
         item.inputKey !== "categorySelect",
     ) || [];
 
+  const isLessonLocked = !!lessonData?.id;
+  const isDark = variant === "dark";
+
+  const hasContent =
+    isArticleControl.length > 0 || isControlItems.length > 0 || isfastTest;
+  if (!hasContent && !showPauseButton && !actions && !endActions) return null;
+
+  const pauseButton = showPauseButton ? (
+    <button
+      type="button"
+      onClick={() => onPause?.(true)}
+      className="inline-flex shrink-0 items-center gap-2 self-center rounded-lg bg-red-600 px-4 py-2 font-semibold text-white shadow-lg transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+    >
+      <MdPauseCircle className="h-5 w-5" aria-hidden="true" />
+      Durdur
+    </button>
+  ) : null;
+
+  if (isDark) {
+    // One slim row: actions stay put, the controls scroll sideways.
+    // Groups must not shrink, or their fixed-width inputs spill out of them
+    // and overlap whatever comes next in the scrolling row.
+    const itemClass = "!w-max shrink-0 [&>*]:w-44 [&>*]:shrink-0";
+    return (
+      <div
+        className={`flex w-full flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 bg-brand-primary-200 px-3 py-2 text-white sm:flex-nowrap ${className}`}
+      >
+        {actions || pauseButton ? (
+          <div className="flex shrink-0 items-center gap-2 border-r border-white/10 pr-3 empty:hidden">
+            {actions}
+            {pauseButton}
+          </div>
+        ) : null}
+        <div className="flex min-w-0 flex-1 items-center gap-4 overflow-x-auto py-0.5">
+          {isArticleControl.length > 0 ? (
+            <ControlBuilder
+              controlData={controlData}
+              setControlData={setControlData}
+              className={`flex items-center gap-4 ${itemClass}`}
+              fields={isArticleControl}
+              isTest={false}
+              setIsLoading={setIsLoading}
+              pathName={pathname}
+              variant="dark"
+            />
+          ) : null}
+          {isControlItems.length > 0 ? (
+            <ControlBuilder
+              controlData={controlData}
+              setControlData={setControlData}
+              className={`flex items-center gap-4 ${itemClass}`}
+              fields={isControlItems}
+              isTest={isLessonLocked}
+              setIsLoading={setIsLoading}
+              noInitialDataRequest={noInitialDataRequest}
+              variant="dark"
+            />
+          ) : null}
+        </div>
+        {isfastTest ? (
+          // Own full-width row on mobile so the live stats are never scrolled away.
+          <div className="order-first basis-full sm:order-none sm:basis-auto sm:shrink-0">
+            <ControlReader readingStatus={readingStatus} variant="dark" />
+          </div>
+        ) : null}
+        {endActions ? (
+          <div className="ml-auto flex shrink-0 items-center gap-2 border-l border-white/10 pl-3">
+            {endActions}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
-    <div className={`flex w-full flex-col ${className}`}>
-      {isArticleControl.length > 0 ? (
-        <WoodenFrame
-          innerClassName="flex items-center bg-[#064d49] bg-[url('/images/green-paint.jpg')]"
-          className="!min-h-[78px]"
+    <section
+      aria-labelledby="exercise-settings-title"
+      className={`flex w-full flex-col gap-4 rounded-xl border border-brand-tertiary-100 bg-white p-4 shadow-sm sm:p-5 ${className}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="exercise-settings-title"
+          className="flex items-center gap-2 font-oswald text-lg font-semibold text-brand-primary-200"
         >
-          <ControlBuilder
-            controlData={controlData}
-            setControlData={setControlData}
-            className="flex gap-2 text-black"
-            fields={isArticleControl}
-            isTest={false}
-            setIsLoading={setIsLoading}
-            pathName={pathname}
-          />
-        </WoodenFrame>
+          <MdTune className="h-5 w-5 text-brand-primary-100" aria-hidden="true" />
+          Ayarlar
+        </h2>
+        {isLessonLocked && isControlItems.length > 0 ? (
+          <p className="flex items-center gap-1.5 rounded-full bg-brand-tertiary-50 px-3 py-1 text-xs font-medium text-brand-primary-150">
+            <MdLockOutline className="h-4 w-4" aria-hidden="true" />
+            Bazı ayarlar ders programına göre sabittir
+          </p>
+        ) : null}
+      </div>
+
+      {isArticleControl.length > 0 ? (
+        <ControlBuilder
+          controlData={controlData}
+          setControlData={setControlData}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          fields={isArticleControl}
+          isTest={false}
+          setIsLoading={setIsLoading}
+          pathName={pathname}
+          variant="light"
+        />
       ) : null}
 
       {isControlItems.length > 0 ? (
-        <WoodenFrame
-          className="!min-h-[106px]"
-          innerClassName="flex items-center bg-[#064d49] bg-[url('/images/green-paint.jpg')]"
-        >
-          <ControlBuilder
-            controlData={controlData}
-            setControlData={setControlData}
-            className="flex gap-2 text-white"
-            fields={isControlItems}
-            isTest={lessonData?.id ? true : false}
-            setIsLoading={setIsLoading}
-            noInitialDataRequest={noInitialDataRequest}
-          />
-          {showPauseButton && (
-            <Button
-              icon={<MdPauseCircle className="w-6 h-6 text-white" />}
-              className="!w-fit my-4 ml-3 bg-red-600 hover:bg-red-700 shadow-lg"
-              onClick={() => onPause?.(true)}
-              arial-label="Durdur"
-            />
-          )}
-        </WoodenFrame>
+        <ControlBuilder
+          controlData={controlData}
+          setControlData={setControlData}
+          className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3"
+          fields={isControlItems}
+          isTest={isLessonLocked}
+          setIsLoading={setIsLoading}
+          noInitialDataRequest={noInitialDataRequest}
+          variant="light"
+        />
       ) : null}
 
       {isfastTest ? (
-        <WoodenFrame
-          className="!min-h-[84px]"
-          innerClassName="bg-[#064d49] bg-[url('/images/green-paint.jpg')]"
-        >
-          <ControlReader readingStatus={readingStatus} />
-        </WoodenFrame>
+        <ControlReader readingStatus={readingStatus} variant="light" />
       ) : null}
-    </div>
+
+      {pauseButton}
+    </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
+import { MdExpandMore } from "react-icons/md";
 
 type SelectPropTypes = {
   placeholder?: string;
@@ -25,6 +26,7 @@ type SelectPropTypes = {
   setAsyncOptions?: (data: any) => any;
   setIsLoading?: (val: boolean) => any;
   hasQuestion?: boolean;
+  variant?: "light" | "dark";
 };
 
 function Select({
@@ -45,10 +47,14 @@ function Select({
   setAsyncOptions,
   setIsLoading,
   hasQuestion = false,
+  variant = "light",
   ...rest
 }: SelectPropTypes) {
   const [localOptions, setLocalOptions] = useState(options as any);
   const [isLodingOption, setisLodingOption] = useState(false);
+  // The page and the fullscreen view both render the panel; keep ids unique.
+  const id = `${inputKey}-${useId()}`;
+  const isDark = variant === "dark";
 
   useEffect(() => {
     if (disabled || !asyncOption) return;
@@ -84,67 +90,74 @@ function Select({
   }, [optionId, disabled, asyncOptionById, setAsyncOptions]);
 
   return (
-    <div className={`w-full mb-2 text-sm ${styleClass}`}>
+    <div
+      className={`flex w-full min-w-0 flex-col gap-1.5 text-sm ${styleClass}`}
+    >
       {showLabel ? (
         <label
-          className="text-sm font-medium flex gap-1 items-center"
-          htmlFor={inputKey}
+          className={`font-semibold ${isDark ? "text-white" : "text-brand-primary-200"}`}
+          htmlFor={id}
         >
           {name}
-          {
-            <span
-              className={
-                required && !value?.value ? "text-red-400" : "text-green-400"
-              }
-            >
+          {required ? (
+            <span className="ml-0.5 text-red-500" aria-hidden="true">
               *
             </span>
-          }
+          ) : null}
         </label>
       ) : null}
 
-      <select
-        aria-label={placeholder ?? "Seçiniz"}
-        disabled={disabled}
-        required={required}
-        className={`w-full border h-10 px-2 ${
-          multipleSelect ? "!h-[160px]" : ""
-        }`}
-        id={name}
-        name={name}
-        value={
-          multipleSelect
-            ? Array.isArray(value?.value)
-              ? value.value
-              : []
-            : (value?.value ?? "")
-        }
-        multiple={multipleSelect}
-        onChange={(e) => {
-          const newValue = multipleSelect
-            ? Array.from(e.target.selectedOptions).map((opt) => opt.value)
-            : e.target.value;
-          const selectedData = localOptions?.find(
-            (item: any) => item.value?.toString() === e.target.value,
-          );
-          onChange({ targetValue: newValue, value, inputKey, selectedData });
-        }}
-        {...rest}
-      >
-        <option value=""> {placeholder}</option>
-        {isLodingOption ? <option value=""> Loading... </option> : null}
+      <div className="relative">
+        <select
+          aria-label={showLabel ? undefined : (placeholder ?? "Seçiniz")}
+          aria-busy={isLodingOption || undefined}
+          disabled={disabled}
+          required={required}
+          className={`w-full appearance-none truncate rounded-lg border border-brand-tertiary-100 bg-white pl-3 pr-9 text-gray-800 shadow-sm transition focus:border-brand-primary-50 focus:outline-none focus:ring-2 focus:ring-brand-primary-50/40 disabled:cursor-not-allowed disabled:opacity-60 ${
+            multipleSelect ? "!h-[160px] !pr-3" : isDark ? "h-9 text-xs" : "h-11"
+          }`}
+          id={id}
+          name={name}
+          value={
+            multipleSelect
+              ? Array.isArray(value?.value)
+                ? value.value
+                : []
+              : (value?.value ?? "")
+          }
+          multiple={multipleSelect}
+          onChange={(e) => {
+            const newValue = multipleSelect
+              ? Array.from(e.target.selectedOptions).map((opt) => opt.value)
+              : e.target.value;
+            const selectedData = localOptions?.find(
+              (item: any) => item.value?.toString() === e.target.value,
+            );
+            onChange({ targetValue: newValue, value, inputKey, selectedData });
+          }}
+          {...rest}
+        >
+          <option value="">{placeholder}</option>
+          {isLodingOption ? <option value="">Yükleniyor…</option> : null}
 
-        {!isLodingOption &&
-          localOptions?.map(
-            (item: { name: string; value: string }, idx: number) => {
-              return (
-                <option value={item.value} key={idx}>
-                  {item.name}
-                </option>
-              );
-            },
-          )}
-      </select>
+          {!isLodingOption &&
+            localOptions?.map(
+              (item: { name: string; value: string }, idx: number) => {
+                return (
+                  <option value={item.value} key={idx}>
+                    {item.name}
+                  </option>
+                );
+              },
+            )}
+        </select>
+        {!multipleSelect ? (
+          <MdExpandMore
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-primary-100"
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

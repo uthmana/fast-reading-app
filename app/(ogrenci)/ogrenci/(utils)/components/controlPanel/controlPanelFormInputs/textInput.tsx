@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useId, useRef } from "react";
 
 type InputProps = {
   placeholder?: string;
@@ -29,7 +29,16 @@ type InputProps = {
   asyncList?: any;
   wordList?: string[];
   setIsLoading?: (val: boolean) => void;
+  variant?: "light" | "dark";
 };
+
+// Field configs carry colour classes from the old green bar; colours now
+// come from `variant`.
+const stripColorClasses = (cls: string) =>
+  cls
+    .split(/\s+/)
+    .filter((c) => !/^!?text-(white|black)$/.test(c))
+    .join(" ");
 
 function TextInput(props: InputProps) {
   const {
@@ -57,12 +66,18 @@ function TextInput(props: InputProps) {
     wordList,
     handleAsyncList,
     setIsLoading,
+    variant = "light",
     ...rest
   } = props;
 
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const debounceDelay = 1000; // ms
   const asyncListInputKeys = ["wordsPerFrame", "letterCount"];
+  // The page and the fullscreen view both render the panel; keep ids unique.
+  const id = `${inputKey}-${useId()}`;
+  const descriptionId = `${id}-desc`;
+  const isDark = variant === "dark";
+  const isRange = type === "range";
 
   useEffect(() => {
     if (!asyncList || !asyncListInputKeys.includes(inputKey)) return;
@@ -90,60 +105,73 @@ function TextInput(props: InputProps) {
     return () => clearTimeout(timeoutRef.current!);
   }, [value?.value, inputKey, asyncList, handleAsyncList]);
 
+  const displayValue =
+    valueMap && value?.value ? valueMap[value?.value] : value?.value;
+
   return (
-    <div className={`w-full mb-2 text-sm relative ${styleClass}`}>
+    <div
+      className={`flex w-full min-w-0 flex-col text-sm ${isDark ? "gap-1" : "gap-1.5"} ${stripColorClasses(styleClass)}`}
+      title={isDark ? description : undefined}
+    >
       {showLabel ? (
-        <label
-          className={`font-medium flex gap-1 w-full items-center whitespace-nowrap ${labelClassName}`}
-          htmlFor={inputKey}
-        >
-          {name}
-          {type === "range" ? (
-            <div className="w-full relative flex justify-between items-center">
-              <span className="inline-block">
-                :
-                {valueMap && value?.value
-                  ? valueMap[value?.value]
-                  : value?.value}
+        <div className="flex items-center justify-between gap-2">
+          <label
+            className={`truncate font-semibold ${
+              isDark ? "text-xs text-white" : "text-brand-primary-200"
+            } ${labelClassName}`}
+            htmlFor={id}
+          >
+            {name}
+            {!isRange && required ? (
+              <span className="ml-0.5 text-red-500" aria-hidden="true">
+                *
               </span>
-              {type === "range" && showRangeIcon ? (
-                <span className="absolute rounded-full w-10 h-8 right-1 -top-[5px]">
-                  <img
-                    className="h-full aspect-auto inline-block"
-                    src={`/images/objects/icon${value?.value}.png`}
-                  />
-                </span>
-              ) : null}
-              {type === "range" && showRangeColor ? (
-                <span
-                  className="absolute border border-white right-1 -top-[5px] w-8 h-8 rounded-full"
-                  style={{
-                    backgroundColor: colorList[value?.value ?? "1"],
-                  }}
-                ></span>
-              ) : null}
-            </div>
-          ) : (
+            ) : null}
+          </label>
+
+          {isRange ? (
             <span
-              className={
-                required && !value?.value ? "text-red-400" : "text-green-400"
-              }
+              className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-oswald font-semibold tabular-nums ${
+                isDark
+                  ? "h-6 min-w-[2rem] bg-white/15 px-2 text-xs text-white"
+                  : "h-8 min-w-[2.5rem] bg-brand-tertiary-50 px-2.5 text-sm text-brand-primary-100"
+              }`}
             >
-              *
+              {showRangeIcon ? (
+                <img
+                  className={`object-contain ${isDark ? "h-5 w-5" : "h-6 w-6"}`}
+                  src={`/images/objects/icon${value?.value}.png`}
+                  alt=""
+                />
+              ) : null}
+              {showRangeColor ? (
+                <span
+                  aria-hidden="true"
+                  className={`rounded-full ring-2 ring-white ${isDark ? "h-4 w-4" : "h-5 w-5"}`}
+                  style={{
+                    backgroundColor: colorList?.[value?.value ?? "1"],
+                  }}
+                />
+              ) : null}
+              {showRangeIcon || showRangeColor ? null : displayValue}
             </span>
-          )}
-        </label>
+          ) : null}
+        </div>
       ) : null}
 
       <input
         autoComplete={`new-${type}`}
         maxLength={maxlength}
         required={required}
-        id={inputKey}
+        id={id}
         name={inputKey}
-        className={`w-full border h-10  ${
-          type === "range" ? "cursor-grab !h-auto mt-1" : "px-2"
-        }`}
+        aria-describedby={description ? descriptionId : undefined}
+        aria-valuetext={isRange ? `${displayValue ?? ""}` : undefined}
+        className={
+          isRange
+            ? "h-2 w-full cursor-pointer appearance-auto accent-brand-secondary-300 disabled:cursor-not-allowed disabled:opacity-50"
+            : `h-11 w-full rounded-lg border border-brand-tertiary-100 bg-white px-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-primary-50 disabled:opacity-50`
+        }
         min={min}
         max={max}
         placeholder={placeholder}
@@ -165,10 +193,25 @@ function TextInput(props: InputProps) {
         {...rest}
       />
 
-      {description ? (
-        <div className="text-xs font-medium text-center lg:text-left">
-          {description}
+      {isRange && !isDark && (min || max) ? (
+        <div
+          aria-hidden="true"
+          className={`flex justify-between text-[11px] tabular-nums ${
+            isDark ? "text-white/50" : "text-gray-400"
+          }`}
+        >
+          <span>{min}</span>
+          <span>{max}</span>
         </div>
+      ) : null}
+
+      {description && !isDark ? (
+        <p
+          id={descriptionId}
+          className={`text-xs leading-snug ${isDark ? "text-white/70" : "text-gray-500"}`}
+        >
+          {description}
+        </p>
       ) : null}
     </div>
   );

@@ -13,11 +13,12 @@ import ControlPanelGuide from "@/app/(ogrenci)/ogrenci/(utils)/components/contro
 import ControlPanelGuideSelectNew from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlPanelGuide/controlPanelGuideSelectNew";
 import Whiteboard from "../../whiteboard/whiteboard";
 import { fetchData } from "../../../lib/fetchData/fetchData";
+import type { Session } from "next-auth";
 
 type LessonExerciseClientType = {
   lessonConfigData?: any;
   exerciseControls?: any;
-  session?: any;
+  session?: Session | null;
   pathname?: string;
 };
 
@@ -64,7 +65,7 @@ export default function LessonExerciseClient({
     fullPath?.includes("/metin-egzersizleri") ||
     fullPath?.includes("/okuma-anlama-testleri");
 
-  const isLeveUp = pathname === "seviye-yukselt";
+  const isLevelUp = pathname === "seviye-yukselt";
   const isTextReading = pathname?.includes("-okuma");
 
   // Lesson flow (timers, lesson finish) applies to staff previews too; only
@@ -101,7 +102,7 @@ export default function LessonExerciseClient({
     }
 
     //For Kelime Exercise Seviye Yükselt
-    if (isLeveUp) {
+    if (isLevelUp) {
       if (!canRecord) {
         setPause(true);
         return;
