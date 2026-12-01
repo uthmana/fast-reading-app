@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { playlists } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import { MenuPropsTypes } from "@/app/(ogrenci)/ogrenci/(utils)/types/menu";
@@ -19,25 +19,31 @@ export default function ClientLayout({
   children,
   menuItems,
 }: ClientLayoutProps & { menuItems: MenuPropsTypes[] }) {
-  const [activeMenu, setActiveMenu] = useState("" as string | null);
-  const [currentMenu, setCurrentMenu] = useState([] as any);
   const pathname = usePathname();
 
-  useEffect(() => {
+  // Derived during render (not in an effect) so the server HTML and the first
+  // client paint already have the right breadcrumb and active menu; computing
+  // them after mount made the breadcrumb bar appear/disappear and shift the page.
+  const menuItem = useMemo(() => {
     const firstSegment = pathname?.split("/")[2] || "";
-    const menuItem = menuItems.find(
-      (item) => item.link === `/ogrenci/${firstSegment}`,
-    );
-    if (pathname) {
-      setCurrentMenu(
-        menuItem?.subMenu?.filter(
-          (item: any) => item.link === menuItem?.link || item.link === pathname,
-        ),
-      );
-    }
+    return menuItems.find((item) => item.link === `/ogrenci/${firstSegment}`);
+  }, [menuItems, pathname]);
 
-    setActiveMenu(menuItem?.name ?? null);
-  }, [pathname]);
+  const currentMenu = useMemo(
+    () =>
+      menuItem?.subMenu?.filter(
+        (item: any) => item.link === menuItem?.link || item.link === pathname,
+      ),
+    [menuItem, pathname],
+  );
+
+  // The header can also change the active menu, so it stays state; it is
+  // reset from the route whenever the route changes.
+  const routeMenuName = menuItem?.name ?? null;
+  const [activeMenu, setActiveMenu] = useState<string | null>(routeMenuName);
+  useEffect(() => {
+    setActiveMenu(routeMenuName);
+  }, [routeMenuName, pathname]);
 
   return (
     <MenuProvider menuItems={menuItems}>
