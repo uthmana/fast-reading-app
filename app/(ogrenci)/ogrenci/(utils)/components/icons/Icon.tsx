@@ -524,4 +524,19 @@ function Icon({
   }
 }
 
+const CATEGORY_ICONS = [
+  "eye",
+  "brain",
+  "text",
+  "book",
+  "test",
+  "lesson",
+  "fast-reading",
+] as const satisfies readonly IconProps["name"][];
+
+/** Maps a menu item's DB `icon` string to a category icon, defaulting to "lesson". */
+export function categoryIcon(icon?: string | null): IconProps["name"] {
+  return CATEGORY_ICONS.find((name) => name === icon) ?? "lesson";
+}
+
 export default Icon;
