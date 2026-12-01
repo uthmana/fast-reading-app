@@ -11,8 +11,21 @@ import { GAUGE_COLORS } from "@/app/(ogrenci)/ogrenci/(utils)/components/speedGa
  * history table.
  */
 
-const percentColor = (v: number) =>
+export const percentColor = (v: number) =>
   v < 50 ? GAUGE_COLORS.low : v < 75 ? GAUGE_COLORS.mid : GAUGE_COLORS.high;
+
+/** Small orange pill link, e.g. "Gelişimi gör ›". */
+export function PillLink({ href, text }: { href: string; text: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-0.5 rounded-full bg-brand-secondary-50 py-1 pl-3 pr-1.5 text-sm font-semibold text-brand-secondary-200 transition hover:bg-brand-secondary-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2"
+    >
+      {text}
+      <MdChevronRight className="h-5 w-5" aria-hidden="true" />
+    </Link>
+  );
+}
 
 export function ResultSection({
   id,
@@ -38,13 +51,7 @@ export function ResultSection({
         >
           {title}
         </h2>
-        <Link
-          href={link.href}
-          className="inline-flex items-center gap-0.5 rounded-full bg-brand-secondary-50 py-1 pl-3 pr-1.5 text-sm font-semibold text-brand-secondary-200 transition hover:bg-brand-secondary-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2"
-        >
-          {link.text}
-          <MdChevronRight className="h-5 w-5" aria-hidden="true" />
-        </Link>
+        <PillLink href={link.href} text={link.text} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

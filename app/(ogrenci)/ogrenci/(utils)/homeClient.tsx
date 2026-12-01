@@ -17,14 +17,20 @@ import SpeedGauge, {
   GAUGE_COLORS,
 } from "@/app/(ogrenci)/ogrenci/(utils)/components/speedGauge/speedGauge";
 import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
-import PieChart from "@/app/(ogrenci)/ogrenci/(utils)/components/Charts/pieChart";
+import LineChart from "@/app/(ogrenci)/ogrenci/(utils)/components/Charts/lineChart";
 import Widget from "@/app/(ogrenci)/ogrenci/(utils)/components/widget/widget";
 import {
   Card,
   EmptyChart,
 } from "@/app/(ogrenci)/ogrenci/(utils)/components/card/card";
-import BarChart from "@/app/(ogrenci)/ogrenci/(utils)/components/Charts/barChart";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import {
+  percentColor,
+  PillLink,
+} from "@/app/(ogrenci)/ogrenci/(utils)/components/testResults/resultParts";
+import {
+  buildLevelUpData,
+  buildReadingScoreData,
+} from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingScore";
 import Popup from "./components/popup/popup";
 import { fetchData } from "./lib/fetchData/fetchData";
 
@@ -47,37 +53,12 @@ export default function HomeClient({ user, progressSummary }: any) {
     }
   }, [user?.Student?.termsAgreed, user?.Student?.introTestTaken]);
 
-  const buildData = (
-    key: "wpm" | "correct" | "wpc" | "wpf",
-    variant: string,
-  ) => {
-    const filtered = formatted.filter((i: any) => i.variant === variant);
-    return {
-      data: filtered.map((i: any) => i[key]),
-      categories: filtered.map((i: any) => i.category),
-    };
-  };
-
-  const attempts = user?.Student?.attempts || [];
-  const formatted = attempts?.map(
-    ({ wpm, createdAt, correct, variant, wpf }: any) => ({
-      wpm,
-      wpf,
-      correct,
-      variant,
-      category: formatDateTime(createdAt),
-    }),
+  const attempts = user?.Student?.attempts;
+  const { fastReading, understanding } = useMemo(
+    () => buildReadingScoreData(attempts),
+    [attempts],
   );
-
-  const fastReadingData = useMemo(() => {
-    if (!attempts?.length) return { data: [], categories: [] };
-    return buildData("wpm", "FASTREADING");
-  }, [attempts]);
-
-  const fastVisionData = useMemo(() => {
-    if (!attempts?.length) return { data: [], categories: [] };
-    return buildData("wpf", "FASTVISION");
-  }, [attempts]);
+  const levelUp = useMemo(() => buildLevelUpData(attempts), [attempts]);
 
   const handleUserPolicy = async () => {
     const { Student } = user;
@@ -105,19 +86,9 @@ export default function HomeClient({ user, progressSummary }: any) {
     }
   };
 
-  const readingWpm = progressSummary?.fastReadingProgress?.wpm ?? 0;
   const lessonsPercent = progressSummary?.lessons?.correct || 0;
-  const understandingPercent =
-    progressSummary?.fastUnderstandingProgress?.correct || 0;
   const startDate = formatDateTime(user?.Student?.startDate);
   const endDate = formatDateTime(user?.Student?.endDate);
-
-  const pieOptions = (labels: string[]) => ({
-    chart: { id: "basic-pie", type: "pie" },
-    labels,
-    colors: [companyInfo.chartColor, "#D6E4F0"],
-    legend: { position: "bottom" },
-  });
 
   return (
     <section className="flex w-full flex-col gap-5 p-3 lg:p-5">
@@ -218,55 +189,76 @@ export default function HomeClient({ user, progressSummary }: any) {
         </div>
       </Card>
 
-      {/* Bar charts */}
+      {/* Progress charts */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Seviye Gelişim Durumunuz" chart>
-          {fastVisionData.data.length ? (
-            <BarChart
-              chartData={[
-                {
-                  name: "Görme Alanı (kelime/çerçeve)",
-                  data: fastVisionData.data,
-                },
-              ]}
-              chartOptions={{
-                chart: { id: "basic-bar" },
-                colors: [companyInfo.chartColor],
-                xaxis: { categories: fastVisionData.categories },
-              }}
+        <Card
+          title="Hızlı Okuma Gelişimi"
+          chart
+          action={
+            <PillLink href={ROUTES.fastReadingProgress} text="Gelişimi gör" />
+          }
+        >
+          {fastReading.points.length ? (
+            <LineChart
+              name="Okuma Hızı"
+              data={fastReading.points.map((p) => p.wpm)}
+              categories={fastReading.points.map((p) => p.date)}
+              formatValue={formatWpm}
+              min={0}
             />
           ) : (
-            <EmptyChart />
+            <EmptyChart href={ROUTES.fastReadingTest} />
           )}
         </Card>
-        <Card title="Hızlı Okuma Gelişim Durumunuz" chart>
-          {fastReadingData.data.length ? (
-            <BarChart
-              chartData={[{ name: "Okuma Hızı", data: fastReadingData.data }]}
-              chartOptions={{
-                chart: { id: "basic-bar" },
-                colors: [companyInfo.chartColor],
-                xaxis: { categories: fastReadingData.categories },
-              }}
+        <Card
+          title="Anlama Gelişimi"
+          chart
+          action={
+            <PillLink href={ROUTES.understandingProgress} text="Gelişimi gör" />
+          }
+        >
+          {understanding.points.length ? (
+            <LineChart
+              name="Anlama"
+              data={understanding.points.map((p) => p.correct)}
+              categories={understanding.points.map((p) => p.date)}
+              formatValue={formatPercent}
+              min={0}
+              max={100}
             />
           ) : (
-            <EmptyChart />
+            <EmptyChart href={ROUTES.understandingTest} />
           )}
         </Card>
-      </div>
-
-      {/* Pie charts */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Yapılan Ödev Grafiği" chart>
-          <PieChart
-            chartOptions={pieOptions(["Yapılan Ders", "Yapılmayan Ders"])}
-            chartData={[lessonsPercent, 100 - lessonsPercent]}
-          />
+        <Card
+          title="Seviye Gelişimi"
+          chart
+          action={
+            <PillLink href={ROUTES.levelUpProgress} text="Gelişimi gör" />
+          }
+        >
+          {levelUp.points.length ? (
+            <LineChart
+              name="Seviye Geçme Yüzdesi"
+              data={levelUp.points.map((p) => p.correct)}
+              categories={levelUp.points.map((p) => p.date)}
+              formatValue={formatPercent}
+              min={0}
+              max={100}
+            />
+          ) : (
+            <EmptyChart href={ROUTES.levelUpTest} />
+          )}
         </Card>
-        <Card title="Anlama Oranı" chart>
-          <PieChart
-            chartOptions={pieOptions(["Anlama Oranı", "Anlama Oranı Dışında"])}
-            chartData={[understandingPercent, 100 - understandingPercent]}
+        <Card
+          title="Ders İlerlemesi"
+          chart
+          action={<PillLink href={ROUTES.lessons} text="Derslere git" />}
+        >
+          <LessonProgress
+            percent={lessonsPercent}
+            done={progressSummary?.lessons?.done ?? 0}
+            total={progressSummary?.lessons?.total ?? 0}
           />
         </Card>
       </div>
@@ -354,6 +346,78 @@ export default function HomeClient({ user, progressSummary }: any) {
         </Popup>
       ) : null}
     </section>
+  );
+}
+
+const ROUTES = {
+  fastReadingTest: "/ogrenci/okuma-anlama-testleri/hizli-okuma-testi",
+  fastReadingProgress:
+    "/ogrenci/okuma-anlama-testleri/hizli-okuma-testi-gelisim",
+  understandingTest: "/ogrenci/okuma-anlama-testleri/anlama-testi",
+  understandingProgress: "/ogrenci/okuma-anlama-testleri/anlama-testi-gelisim",
+  levelUpTest: "/ogrenci/kelime-egzersizleri/seviye-yukselt",
+  levelUpProgress: "/ogrenci/kelime-egzersizleri/seviye-gelisim",
+  lessons: "/ogrenci/dersler",
+};
+
+// Module-level so the chart options stay memoised between renders.
+const formatWpm = (v: number) => `${Math.round(v)} kelime/dk`;
+const formatPercent = (v: number) => `%${Math.round(v)}`;
+
+/** Lesson completion: big percentage, exercise count and a progress bar. */
+function LessonProgress({
+  percent,
+  done,
+  total,
+}: {
+  percent: number;
+  done: number;
+  total: number;
+}) {
+  const pct = Math.max(0, Math.min(100, percent));
+
+  if (!total) {
+    return (
+      <EmptyChart
+        text="Henüz size atanmış bir ders yok."
+        href={ROUTES.lessons}
+        linkText="Derslere git →"
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-full flex-col justify-center gap-5 rounded-lg bg-brand-tertiary-10 p-6">
+      <div>
+        <p className="font-oswald text-5xl font-semibold tabular-nums text-brand-primary-200">
+          %{pct}
+        </p>
+        <p className="mt-1 text-sm text-gray-600">
+          <span className="font-semibold text-brand-primary-200">
+            {done} / {total}
+          </span>{" "}
+          egzersiz tamamlandı
+        </p>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Ders ilerlemesi"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-3 w-full overflow-hidden rounded-full bg-brand-tertiary-50"
+      >
+        <div
+          className="h-full rounded-full transition-[width]"
+          style={{ width: `${pct}%`, backgroundColor: percentColor(pct) }}
+        />
+      </div>
+      <p className="text-sm text-gray-500">
+        {done === total
+          ? "Tebrikler, tüm egzersizleri tamamladınız!"
+          : `${total - done} egzersiz kaldı.`}
+      </p>
+    </div>
   );
 }
 
