@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
 import RenderExercise from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises";
 import { ExerciseDescription } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
@@ -32,7 +32,9 @@ export default function LessonExerciseClient({
   const [pause, setPause] = useState(false);
   const [isContinueWithNewExercise, setContinueWithNewExercise] =
     useState(false);
-  const [countDownDuration, setCountDownDuration] = useState(0);
+  // Remaining lesson time, read only when an article finishes. A ref so the
+  // per-second tick doesn't re-render this client and the exercise.
+  const countDownDurationRef = useRef(0);
   const [controlData, setControlData] = useState({
     font: "16",
     level: 1,
@@ -135,7 +137,7 @@ export default function LessonExerciseClient({
         lessonConfigData?.id &&
         val &&
         val?.counter > 0 &&
-        countDownDuration > 0
+        countDownDurationRef.current > 0
       ) {
         setContinueWithNewExercise(true);
       }
@@ -171,7 +173,9 @@ export default function LessonExerciseClient({
       setControlData={setControlData}
       lessonData={{ ...lessonConfigData, pathname }}
       saveProgress={saveProgress}
-      countDownDuration={(v: any) => setCountDownDuration(v)}
+      countDownDuration={(v: number) => {
+        countDownDurationRef.current = v;
+      }}
       isArticleSelectReq={isArticleSelectReq}
       description={
         isContinueWithNewExercise ? (

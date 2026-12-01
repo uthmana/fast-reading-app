@@ -1,6 +1,9 @@
 "use client";
 
-import CountDown from "@/app/(ogrenci)/ogrenci/(utils)/components/countDown/countDown";
+import {
+  LessonTimerPill,
+  type LessonTimer,
+} from "@/app/(ogrenci)/ogrenci/(utils)/components/countDown/lessonTimer";
 import Link from "next/link";
 import { MdArrowBack, MdPauseCircle, MdPlayCircle } from "react-icons/md";
 
@@ -13,11 +16,8 @@ type Props = {
         pathname?: string | undefined;
       }
     | undefined;
-  exerciseTestsPaths: string[];
-  countDownValue: number;
-  setCountDownValue: (value: number) => void;
-  isPlaying: boolean;
-  saveProgress: (() => void) | undefined;
+  /** Lesson countdown to show; omit when the exercise has none. */
+  timer?: LessonTimer;
   handlePlay?: (() => void) | undefined;
   isReadingTest?: {} | undefined;
   setIsReadingTestPause?: (val: boolean) => void;
@@ -33,23 +33,15 @@ const focusRing =
 /** Lesson countdown + header actions for the exercise board. */
 const LessonExerciseTags = ({
   lessonData,
-  exerciseTestsPaths,
-  countDownValue,
-  setCountDownValue,
-  isPlaying,
-  saveProgress,
+  timer,
   handlePlay,
   isReadingTest,
   setIsReadingTestPause,
   extraActions,
   compact = false,
 }: Props) => {
-  const shouldShowCountdown =
-    !!lessonData?.minDuration &&
-    !exerciseTestsPaths.includes(lessonData.pathname ?? "");
-
   if (
-    !shouldShowCountdown &&
+    !timer &&
     !lessonData?.id &&
     !handlePlay &&
     !isReadingTest &&
@@ -62,16 +54,7 @@ const LessonExerciseTags = ({
     <div
       className={`flex items-center gap-2 ${compact ? "flex-nowrap" : "flex-wrap"}`}
     >
-      {shouldShowCountdown && (
-        <CountDown
-          variant="pill"
-          text="sn"
-          initial={countDownValue}
-          start={isPlaying}
-          onTick={(v) => setCountDownValue(v)}
-          onFinish={saveProgress}
-        />
-      )}
+      {timer && <LessonTimerPill timer={timer} />}
 
       {lessonData?.id && (
         <Link

@@ -8,6 +8,7 @@ import ControlPanel from "../controlPanel/controlPanel";
 import LessonExerciseTags from "../lessons/lessonExerciseTags/LessonExerciseTags";
 import WoodenFrame from "../woodenFrame/woodenFrame";
 import Icon, { categoryIcon } from "../icons/Icon";
+import { useLessonTimer } from "../countDown/lessonTimer";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
 
 interface WhiteboardProps {
@@ -57,9 +58,6 @@ export default function Whiteboard({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [playError, setPlayError] = useState("");
-  const [countDownValue, setCountDownValue] = useState(
-    parseInt(lessonData?.minDuration || "0"),
-  );
   const readingContainerRef = useRef<HTMLDivElement>(null);
 
   const pathname = usePathname();
@@ -86,11 +84,18 @@ export default function Whiteboard({
     };
   }, [isPlaying, pause, isfastTest, stopPlaying]);
 
-  useEffect(() => {
-    if (countDownDuration) {
-      countDownDuration(countDownValue);
-    }
-  }, [countDownValue, countDownDuration]);
+  // Lesson countdown. Its value lives outside React state so a tick doesn't
+  // re-render this board and the running exercise every second.
+  const hasLessonTimer =
+    !!lessonData?.minDuration &&
+    !exerciseTestsPaths.includes(lessonData.pathname ?? "");
+  const lessonTimer = useLessonTimer({
+    initialSeconds: parseInt(lessonData?.minDuration || "0"),
+    enabled: hasLessonTimer,
+    running: isPlaying,
+    onTick: countDownDuration,
+    onFinish: saveProgress,
+  });
 
   useEffect(() => {
     setPlayError("");
@@ -180,11 +185,7 @@ export default function Whiteboard({
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <LessonExerciseTags
               lessonData={lessonData}
-              exerciseTestsPaths={exerciseTestsPaths}
-              countDownValue={countDownValue}
-              setCountDownValue={setCountDownValue}
-              isPlaying={isPlaying}
-              saveProgress={saveProgress}
+              timer={hasLessonTimer ? lessonTimer : undefined}
               handlePlay={handlePlay}
             />
             {playError && (
@@ -203,7 +204,6 @@ export default function Whiteboard({
       {/* Board */}
       <WoodenFrame
         className="!min-h-[460px] !rounded-xl"
-        innerClassName={`bg-[url('/images/slate.jpg')] !bg-repeat !bg-auto !top-3 !left-3 !w-[calc(100%-24px)] !h-[calc(100%-24px)] ${isLoading ? "!overflow-hidden" : ""}`}
         font={controlData?.font}
         isLoading={isLoading}
       >
@@ -232,16 +232,12 @@ export default function Whiteboard({
         >
           <WoodenFrame
             className="min-h-0 flex-1 !rounded-none !border-0"
-            innerClassName={`bg-[url('/images/slate.jpg')] !bg-repeat !bg-auto !top-3 !left-3 !w-[calc(100%-24px)] !h-[calc(100%-24px)] !p-0 ${isLoading ? "!overflow-hidden" : ""}`}
+            innerClassName="!p-0"
             font={controlData?.font}
             innerRef={readingContainerRef}
             isLoading={isLoading}
           >
-            {React.isValidElement(children)
-              ? React.cloneElement(children, {
-                  scrollcontainerref: readingContainerRef,
-                } as any)
-              : children}
+            {children}
           </WoodenFrame>
 
           <ControlPanel
@@ -257,11 +253,7 @@ export default function Whiteboard({
               <LessonExerciseTags
                 compact
                 lessonData={lessonData}
-                isPlaying={isPlaying}
-                exerciseTestsPaths={exerciseTestsPaths}
-                countDownValue={countDownValue}
-                setCountDownValue={setCountDownValue}
-                saveProgress={saveProgress}
+                timer={hasLessonTimer ? lessonTimer : undefined}
               />
             }
             endActions={

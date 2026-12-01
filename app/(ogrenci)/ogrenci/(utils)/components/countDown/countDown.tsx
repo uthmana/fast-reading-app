@@ -10,9 +10,7 @@ export default function Countdown({
   text = "sec.",
   showCheckmark = true,
   onTick,
-  variant = "default",
 }: {
-  variant?: "default" | "pill";
   initial: number;
   start: boolean;
   onFinish?: () => void;
@@ -50,30 +48,6 @@ export default function Countdown({
   useEffect(() => {
     onTick && onTick(time);
   }, [time]);
-
-  if (variant === "pill") {
-    const done = time <= 0;
-    return (
-      <div
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold text-white ring-1 ${
-          done
-            ? "bg-emerald-500/20 ring-emerald-300/40"
-            : "bg-white/10 ring-white/20"
-        } ${className}`}
-      >
-        {done && showCheckmark ? (
-          <MdCheck className="h-4 w-4" aria-hidden="true" />
-        ) : (
-          <IoMdClock className="h-4 w-4" aria-hidden="true" />
-        )}
-        <span className="tabular-nums">{done ? 0 : time}</span>
-        {text}
-        <span className="sr-only" aria-live="polite">
-          {done ? "Süre doldu" : ""}
-        </span>
-      </div>
-    );
-  }
 
   return (
     <div

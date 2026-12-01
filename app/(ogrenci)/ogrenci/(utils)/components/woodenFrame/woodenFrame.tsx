@@ -2,13 +2,17 @@ import React, { RefObject } from "react";
 import wood_img from "/public/images/wood.jpg";
 import BookLoader from "@/app/(ogrenci)/ogrenci/(utils)/components/whiteboard/bookLoader";
 
+/**
+ * Wood-bordered slate the exercise guides and exercises render on.
+ * The inner element is the scroll container: it gets the font size and is
+ * handed to the child as `scrollcontainerref` (reading exercises scroll it).
+ */
 export default function WoodenFrame({
   className = "",
   innerClassName = "",
   children,
   font,
   innerRef,
-  lessontags,
   isLoading,
 }: {
   className?: string;
@@ -16,26 +20,31 @@ export default function WoodenFrame({
   children?: React.ReactNode;
   font?: string;
   innerRef?: RefObject<HTMLDivElement>;
-  lessontags?: React.ReactNode;
   isLoading?: boolean;
 }) {
+  const fontSize = font ? parseInt(font) : NaN;
+  const fontStyle = Number.isNaN(fontSize)
+    ? undefined
+    : { fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.5}px` };
+
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-md border border-gray-400 min-h-[84px] bg-[url('/images/green-paint.jpg')]  mx-auto flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.3)] ${className}`}
+      className={`relative mx-auto flex min-h-[84px] w-full items-center justify-center overflow-hidden rounded-md border border-gray-400 bg-[#a87349] shadow-[0_2px_6px_rgba(0,0,0,0.3)] ${className}`}
     >
       <img
         src={wood_img.src}
-        alt="Wood background"
-        className="absolute inset-0 w-full h-full object-cover z-0 bg-[#a87349]"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        className="absolute inset-0 z-0 h-full w-full object-cover"
       />
 
       <div
-        className={`absolute top-2 left-2 w-[calc(100%-16px)] bg-white h-[calc(100%-16px)]  bg-no-repeat bg-cover bg-center px-5 py-1 z-[2] overflow-y-auto text-gray-800 rounded shadow-[inset_0_4px_10px_rgba(0,0,0,0.25)] ${innerClassName}`}
-        style={{
-          fontSize: `${font && parseInt(font)}px`,
-          lineHeight: `${font && parseInt(font) * 1.5}px`,
-        }}
         ref={innerRef}
+        className={`absolute inset-3 z-[2] overflow-y-auto rounded bg-white bg-[url('/images/slate.jpg')] bg-repeat px-5 py-1 text-gray-800 ${
+          isLoading ? "!overflow-hidden" : ""
+        } ${innerClassName}`}
+        style={fontStyle}
       >
         {React.isValidElement(children)
           ? React.cloneElement(children, {
@@ -43,7 +52,13 @@ export default function WoodenFrame({
             } as any)
           : children}
       </div>
-      {lessontags}
+
+      {/* Inner shadow on its own layer so scrolling doesn't repaint it. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-3 z-[3] rounded shadow-[inset_0_4px_10px_rgba(0,0,0,0.25)]"
+      />
+
       {isLoading ? <BookLoader /> : null}
     </div>
   );
