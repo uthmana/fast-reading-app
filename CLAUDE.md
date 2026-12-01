@@ -47,7 +47,7 @@ Each group is a separate app with its own layout and its own `(utils)` folder (c
 
 `admin/<resource>/page.tsx` (server) → `getAuthHandlerServer` + a fetcher from `(utils)/lib/dataRequest.ts` (Prisma queries, role/subscriber scoped) → `<Resource>Client.tsx` (client) rendering `tableBuilder` (TanStack Table) and `formBuilder`. Form field definitions live in `formBuilder/formFields.ts`; client-side mutations go through `fetchData` to `/api/<resource>`; option loaders are in `formBuilder/formRequest.ts`. Sidebar routes are in `(utils)/constants/routes.tsx`.
 
-`tableBuilder` (used by every admin list page) follows the student design standards below: a white `rounded-xl` card with a toolbar (search, record count, Excel, orange Ekle), a light-blue header row, a ⋮ row-actions menu, and pagination in the footer. Add new cell styles as a column `type` in `renderValue` (e.g. `progress` takes a number 0–100, `studyGroup` renders chips) instead of styling per page.
+`tableBuilder` (used by every admin list page) follows the student design standards below: a white `rounded-xl` card with a toolbar (search, record count, Excel, orange Ekle), a light-blue header row, a ⋮ row-actions menu, and pagination in the footer. Add new cell styles as a column `type` in `renderValue` (e.g. `progress` takes a number 0–100, `studyGroup` renders chips) instead of styling per page. The admin `Popup` has the same look: pick a width with `size` (`sm`/`md`/`lg`/`xl`, default `md`) and add an optional `subtitle`; don't pass `bodyClass`/`titleClass` overrides. `formBuilder` inputs share the classes in `formInputs/styles.ts`, and a field's optional `section` starts a titled group (see the `student` form in `formFields.ts`).
 
 ### Student exercises & lessons
 

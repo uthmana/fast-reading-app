@@ -127,7 +127,8 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
     if (actionType === "bulkDelete") {
       const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
       if (!ids.length) return;
-      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
+      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`))
+        return;
       setIsloading(true);
       const { deleted, failed } = await bulkDelete("/api/students", ids);
       setStudents((prev: any) =>
@@ -228,10 +229,13 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
         <Popup
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
-          title="Öğrenci Ekle"
-          bodyClass="flex flex-col gap-3 pb-6 pt-0 !max-w-[700px] !w-[90%] max-h-[80%]"
+          title={data?.id ? "Öğrenci Düzenle" : "Öğrenci Ekle"}
+          subtitle={
+            data?.id
+              ? `${data?.name ?? ""} · ${data?.username ?? ""}`
+              : "Zorunlu alanlar * ile işaretlidir."
+          }
           overlayClass="z-10"
-          titleClass="border-b-2 border-blue-400 pt-6 pb-2 px-8 bg-[#f5f5f5]"
         >
           <FormBuilder
             id={userData?.role !== "ADMIN" ? "student" : "registerStudent"}
@@ -258,13 +262,12 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
         show={isShowStudyResultPopUp}
         onClose={() => setIsShowStudyResultPopUp(false)}
         title={studentResult?.name}
-        bodyClass="flex flex-col gap-3 pb-6 pt-0 !max-w-[90%] !w-[90%] max-h-[80%]"
+        size="xl"
         overlayClass="z-10"
-        titleClass="border-b-2 border-blue-400 pt-6 pb-2 px-8 bg-[#f5f5f5]"
       >
         {loadingResult ? (
           <div className="w-full min-h-[400px] flex justify-center items-center">
-            <Icon name="loading" className="w-10 h-10 text-blue-700" />
+            <Icon name="loading" className="h-10 w-10 text-brand-primary-100" />
           </div>
         ) : (
           <StudentResult key={studentResult.id} data={studentResult} />

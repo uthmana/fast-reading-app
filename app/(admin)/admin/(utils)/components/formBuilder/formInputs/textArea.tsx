@@ -1,4 +1,5 @@
 import React from "react";
+import { controlClass, labelClass } from "./styles";
 
 type TextAreaProps = {
   placeholder?: string;
@@ -35,24 +36,20 @@ function TextArea(props: TextAreaProps) {
   } = props;
 
   return (
-    <div className={`w-full mb-2 text-sm ${styleClass}`}>
-      <label className="font-medium flex gap-1 items-center" htmlFor={inputKey}>
+    <div className={`w-full text-sm ${styleClass}`}>
+      <label className={labelClass} htmlFor={inputKey}>
         {name}
-        {
-          <span
-            className={
-              required && !value?.value ? "text-red-400" : "text-green-400"
-            }
-          >
+        {required ? (
+          <span className="text-red-500" aria-hidden="true">
             *
           </span>
-        }
+        ) : null}
       </label>
       <textarea
         disabled={disabled}
         required={required}
-        className="w-full border p-2"
-        id={name}
+        className={`${controlClass} py-2`}
+        id={inputKey}
         name={name}
         rows={rows}
         maxLength={maxlength}

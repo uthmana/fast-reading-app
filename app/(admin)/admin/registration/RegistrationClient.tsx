@@ -120,9 +120,8 @@ export default function RegistrationClient({
         show={isShowApplicationDetailPopUp}
         onClose={() => setIsShowApplicationDetailPopUp(false)}
         title={selectedRegistration?.name + " - Başvuru Detayı"}
-        bodyClass="flex flex-col gap-3 pb-6 pt-0 !max-w-[90%] !w-[800px] max-h-[80%]"
+        size="lg"
         overlayClass="z-10"
-        titleClass="border-b-2 border-blue-400 pt-6 pb-2 px-8 bg-[#f5f5f5]"
       >
         <div className="mx-auto bg-white p-6 text-left space-y-6">
           {/* Başvuru Bilgileri */}

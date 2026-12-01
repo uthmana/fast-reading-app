@@ -1,4 +1,5 @@
-import React, { use, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
+import { controlClass, labelClass } from "./styles";
 
 type InputProps = {
   placeholder?: string;
@@ -91,10 +92,10 @@ function TextInput(props: InputProps) {
   }, [value?.value, inputKey, asyncList, handleAsyncList]);
 
   return (
-    <div className={`w-full mb-2 text-sm relative ${styleClass}`}>
+    <div className={`relative w-full text-sm ${styleClass}`}>
       {showLabel ? (
         <label
-          className={`font-medium flex gap-1 w-full items-center whitespace-nowrap ${labelClassName}`}
+          className={`${labelClass} w-full whitespace-nowrap ${labelClassName}`}
           htmlFor={inputKey}
         >
           {name}
@@ -123,15 +124,11 @@ function TextInput(props: InputProps) {
                 ></span>
               ) : null}
             </div>
-          ) : (
-            <span
-              className={
-                required && !value?.value ? "text-red-400" : "text-green-400"
-              }
-            >
+          ) : required ? (
+            <span className="text-red-500" aria-hidden="true">
               *
             </span>
-          )}
+          ) : null}
         </label>
       ) : null}
 
@@ -141,9 +138,9 @@ function TextInput(props: InputProps) {
         required={required}
         id={inputKey}
         name={inputKey}
-        className={`w-full border h-10  ${
-          type === "range" ? "cursor-grab !h-auto mt-1" : "px-2"
-        }`}
+        className={
+          type === "range" ? "mt-1 w-full cursor-grab" : `${controlClass} h-10`
+        }
         min={min}
         max={max}
         placeholder={placeholder}
@@ -166,7 +163,7 @@ function TextInput(props: InputProps) {
       />
 
       {description ? (
-        <div className="text-xs font-medium text-center lg:text-left">
+        <div className="mt-1 text-center text-xs text-gray-500 lg:text-left">
           {description}
         </div>
       ) : null}

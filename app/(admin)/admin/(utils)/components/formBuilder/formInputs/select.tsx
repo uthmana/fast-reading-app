@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { controlClass, labelClass } from "./styles";
 
 type SelectPropTypes = {
   placeholder?: string;
@@ -84,32 +85,23 @@ function Select({
   }, [optionId, disabled, asyncOptionById, setAsyncOptions]);
 
   return (
-    <div className={`w-full mb-2 text-sm ${styleClass}`}>
+    <div className={`w-full text-sm ${styleClass}`}>
       {showLabel ? (
-        <label
-          className="text-sm font-medium flex gap-1 items-center"
-          htmlFor={inputKey}
-        >
+        <label className={labelClass} htmlFor={inputKey}>
           {name}
-          {
-            <span
-              className={
-                required && !value?.value ? "text-red-400" : "text-green-400"
-              }
-            >
+          {required ? (
+            <span className="text-red-500" aria-hidden="true">
               *
             </span>
-          }
+          ) : null}
         </label>
       ) : null}
 
       <select
         disabled={disabled}
         required={required}
-        className={`w-full border h-10 px-2 ${
-          multipleSelect ? "!h-[160px]" : ""
-        }`}
-        id={name}
+        className={`${controlClass} ${multipleSelect ? "h-40 py-2" : "h-10"}`}
+        id={inputKey}
         name={name}
         value={
           multipleSelect
@@ -131,7 +123,7 @@ function Select({
         {...rest}
       >
         <option value=""> {placeholder}</option>
-        {isLodingOption ? <option value=""> Loading... </option> : null}
+        {isLodingOption ? <option value="">Yükleniyor...</option> : null}
 
         {!isLodingOption &&
           localOptions?.map(
