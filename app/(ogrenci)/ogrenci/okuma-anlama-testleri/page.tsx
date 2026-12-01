@@ -1,7 +1,7 @@
 import { getStudentUser } from "@/app/(ogrenci)/ogrenci/(utils)/api/getStudentUser";
 import ReadingScoreClient from "@/app/(ogrenci)/ogrenci/(utils)/components/readingScoreClient/readingScoreClient";
 import { authOptions } from "@/app/(auth)/api/auth/authOptions";
-import { formatDateTime } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
+import { buildReadingScoreData } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingScore";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -24,40 +24,7 @@ export default async function page() {
   if (!session?.user?.id) redirect("/ogrenci-giris");
   const resData = await getStudentUser(session.user.id);
 
-  const attempts = resData?.Student?.attempts || [];
+  const data = buildReadingScoreData(resData?.Student?.attempts);
 
-  const formatted = attempts?.map(
-    ({ wpm, createdAt, correct, variant, totalQuiz }: any) => ({
-      wpm,
-      correct,
-      variant,
-      totalQuiz,
-      category: formatDateTime(createdAt),
-    }),
-  );
-
-  const formattedAttempts = formatted;
-
-  const buildData = (key: "wpm" | "correct", variant: string) => {
-    const filtered = formatted.filter((i: any) => i.variant === variant);
-    return {
-      data: filtered.map((i: any) => i[key]),
-      categories: filtered.map((i: any) => i.category),
-    };
-  };
-
-  const fastReadingData = !attempts?.length
-    ? { data: [], categories: [] }
-    : buildData("wpm", "FASTREADING");
-  const understandingData = !attempts?.length
-    ? { data: [], categories: [] }
-    : buildData("correct", "UNDERSTANDING");
-
-  return (
-    <ReadingScoreClient
-      formattedAttempts={formattedAttempts}
-      fastReadingData={fastReadingData}
-      understandingData={understandingData}
-    />
-  );
+  return <ReadingScoreClient data={data} show="all" />;
 }
