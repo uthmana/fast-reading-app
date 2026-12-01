@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { authOptions } from "@/app/(auth)/api/auth/authOptions";
-import { getStudentUser } from "@/app/(ogrenci)/ogrenci/(utils)/api/getStudentUser";
+import { getStudentAttempts } from "@/app/(ogrenci)/ogrenci/(utils)/api/getStudentAttempts";
 import { buildLevelUpData } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingScore";
 import LevelUpProgressClient from "@/app/(ogrenci)/ogrenci/(utils)/components/levelUpProgress/levelUpProgressClient";
 
@@ -15,8 +15,8 @@ export default async function Page() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) redirect("/ogrenci-giris");
 
-  const user = await getStudentUser(session.user.id);
-  const data = buildLevelUpData(user?.Student?.attempts);
+  const attempts = await getStudentAttempts(session.user.id, ["FASTVISION"]);
+  const data = buildLevelUpData(attempts);
 
   return <LevelUpProgressClient data={data} />;
 }

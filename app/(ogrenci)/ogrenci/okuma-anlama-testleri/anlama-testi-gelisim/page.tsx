@@ -1,4 +1,4 @@
-import { getStudentUser } from "@/app/(ogrenci)/ogrenci/(utils)/api/getStudentUser";
+import { getStudentAttempts } from "@/app/(ogrenci)/ogrenci/(utils)/api/getStudentAttempts";
 import ReadingScoreClient from "@/app/(ogrenci)/ogrenci/(utils)/components/readingScoreClient/readingScoreClient";
 import { authOptions } from "@/app/(auth)/api/auth/authOptions";
 import { buildReadingScoreData } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingScore";
@@ -22,9 +22,9 @@ export const metadata = {
 export default async function page() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) redirect("/ogrenci-giris");
-  const resData = await getStudentUser(session.user.id);
+  const attempts = await getStudentAttempts(session.user.id, ["UNDERSTANDING"]);
 
-  const data = buildReadingScoreData(resData?.Student?.attempts);
+  const data = buildReadingScoreData(attempts);
 
   return <ReadingScoreClient data={data} show="understanding" />;
 }
