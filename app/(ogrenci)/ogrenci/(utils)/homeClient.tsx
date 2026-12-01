@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import {
   formatDateTime,
@@ -15,6 +14,9 @@ import {
   MdPlayCircle,
 } from "react-icons/md";
 
+import SpeedGauge, {
+  GAUGE_COLORS,
+} from "@/app/(ogrenci)/ogrenci/(utils)/components/speedGauge/speedGauge";
 import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
 import PieChart from "@/app/(ogrenci)/ogrenci/(utils)/components/Charts/pieChart";
 import Widget from "@/app/(ogrenci)/ogrenci/(utils)/components/widget/widget";
@@ -22,14 +24,6 @@ import BarChart from "@/app/(ogrenci)/ogrenci/(utils)/components/Charts/barChart
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import Popup from "./components/popup/popup";
 import { fetchData } from "./lib/fetchData/fetchData";
-
-const SpeedGauge = dynamic(
-  () =>
-    import("@/app/(ogrenci)/ogrenci/(utils)/components/speedGauge/speedGauge"),
-  {
-    ssr: false,
-  },
-);
 
 export default function HomeClient({ user, progressSummary }: any) {
   const [isShowTermsAgreedPopUp, setIsShowTermsAgreedPopUp] = useState(false);
@@ -196,33 +190,27 @@ export default function HomeClient({ user, progressSummary }: any) {
           </ul>
         }
       >
-        <div className="grid min-h-[180px] gap-4 sm:grid-cols-3">
+        <div className="grid gap-8 sm:grid-cols-3 sm:gap-4">
           <SpeedGauge
-            title="Dersler %${value}"
+            label="Dersler"
+            unit="%"
+            prefixUnit
             max={100}
             value={lessonsPercent}
-            needleColor={companyInfo.chartColor}
           />
           <SpeedGauge
-            title={`Okuma Hızınız ${readingWpm} kl/dk`}
+            label="Okuma Hızınız"
+            unit="kl/dk"
             max={1500}
-            value={readingWpm > 1500 ? 1500 : readingWpm}
-            ranges={{ red: [0, 200], blue: [100, 500], green: [500, 1500] }}
-            segmentsList={[
-              { start: 0, end: 100, color: "#ff1d00" },
-              { start: 100, end: 200, color: "#1c7ff3" },
-              { start: 200, end: 500, color: "#0cc042" },
-              { start: 500, end: 750, color: "#0cc042" },
-              { start: 750, end: 1000, color: "#0cc042" },
-              { start: 1000, end: 1500, color: "#0cc042" },
-            ]}
-            needleColor={companyInfo.chartColor}
+            value={progressSummary?.fastReadingProgress?.wpm}
+            zones={READING_ZONES}
           />
           <SpeedGauge
-            title="Anlama Hızınız %${value}"
+            label="Anlama Oranınız"
+            unit="%"
+            prefixUnit
             max={100}
-            value={understandingPercent}
-            needleColor={companyInfo.chartColor}
+            value={progressSummary?.fastUnderstandingProgress?.correct}
           />
         </div>
       </Card>
@@ -367,9 +355,15 @@ export default function HomeClient({ user, progressSummary }: any) {
 }
 
 const GAUGE_LEGEND = [
-  { color: "#ff1d00", label: "Çok zayıf, geliştirin" },
-  { color: "#1c7ff3", label: "Başarmak için biraz daha gayret" },
-  { color: "#0cc042", label: "Çok güzel, devam et" },
+  { color: GAUGE_COLORS.low, label: "Çok zayıf, geliştirin" },
+  { color: GAUGE_COLORS.mid, label: "Biraz daha gayret" },
+  { color: GAUGE_COLORS.high, label: "Çok güzel, devam et" },
+];
+
+const READING_ZONES = [
+  { to: 100, color: GAUGE_COLORS.low, label: "Çok zayıf, geliştirin" },
+  { to: 200, color: GAUGE_COLORS.mid, label: "Biraz daha gayret" },
+  { to: 1500, color: GAUGE_COLORS.high, label: "Çok güzel, devam et" },
 ];
 
 function Card({

@@ -25,8 +25,15 @@ const config: Config = {
             boxShadow: "0 0 40px 6px rgba(255,255,255,0.15)",
           },
         },
+        // SpeedGauge needle sweeps from 0 to its value on first paint
+        // (--gauge-angle is set inline), without needing client JS.
+        gaugeNeedle: {
+          from: { transform: "rotate(-90deg)" },
+          to: { transform: "rotate(var(--gauge-angle))" },
+        },
       },
       animation: {
+        "gauge-needle": "gaugeNeedle 1.2s cubic-bezier(0.22, 1, 0.36, 1) both",
         reading: "readingFlow 6s ease-in-out infinite",
         focus: "focusPulse 4s ease-in-out infinite",
       },

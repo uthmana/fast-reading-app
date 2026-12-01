@@ -1,14 +1,6 @@
 import Link from "next/link";
 import React from "react";
-import dynamic from "next/dynamic";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
-const SpeedGauge = dynamic(
-  () =>
-    import("@/app/(ogrenci)/ogrenci/(utils)/components/speedGauge/speedGauge"),
-  {
-    ssr: false,
-  },
-);
+import SpeedGauge from "@/app/(ogrenci)/ogrenci/(utils)/components/speedGauge/speedGauge";
 
 export default function InfoSideBar({
   progressSummary,
@@ -21,29 +13,20 @@ export default function InfoSideBar({
 }) {
   return (
     <aside className="min-h-96 mx-auto lg:w-64 w-full">
-      <div className="w-full min-w-[230px] min-h-[160px">
-        <Link className="block  min-h-[160px]" href={"/ogrenci/dersler"}>
-          <SpeedGauge
-            title="%${value}"
-            max={100}
-            width={230}
-            height={160}
-            ticksWidth={"230"}
-            ticksHeight={"136"}
-            valueTextFontSize="22px"
-            className="text-center mx-auto"
-            needleColor={companyInfo.chartColor}
-            value={progressSummary?.lessons?.correct || 0}
-            segmentsList={[
-              { start: 0, end: 20, color: "#052921" },
-              { start: 20, end: 40, color: "#052921" },
-              { start: 40, end: 60, color: "#052921" },
-              { start: 60, end: 80, color: "#052921" },
-              { start: 80, end: 100, color: "#052921" },
-            ]}
-          />
-        </Link>
-      </div>
+      <Link
+        href={"/ogrenci/dersler"}
+        className="mb-3 block rounded-xl border border-brand-tertiary-100 bg-white px-4 pb-3 pt-4 shadow-sm transition hover:shadow-md"
+      >
+        <SpeedGauge
+          size="sm"
+          label="Ders İlerlemesi"
+          unit="%"
+          prefixUnit
+          max={100}
+          value={progressSummary?.lessons?.correct || 0}
+          zones={[{ to: 100, color: "#1D4E89" }]}
+        />
+      </Link>
       <div className="space-y-[1px]">
         <Link
           href={"/ogrenci/dersler/videolar"}
