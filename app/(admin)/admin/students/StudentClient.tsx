@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import StudentResult from "../(utils)/components/studentResult/studentResult";
-import { convertToISO8601, formatDateTime } from "../(utils)/helpers";
+import { convertToISO8601 } from "../(utils)/helpers";
 import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
 import Popup from "../(utils)/components/popup/popup";
@@ -168,48 +168,25 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
         (item) => item.id === currentUser.id,
       );
 
-      const attempts = tempData?.attempts || [];
-      const formatted = attempts?.map(
-        ({ wpm, wpf, createdAt, correct, variant }: any) => ({
-          wpm,
-          wpf,
-          correct,
-          variant,
-          category: formatDateTime(createdAt),
-        }),
-      );
-      const buildData = (
-        key: "wpm" | "correct" | "wpc" | "wpf",
-        variant: string,
-      ) => {
-        const filtered = formatted.filter((i: any) => i.variant === variant);
-        return {
-          data: filtered.map((i: any) => i[key]),
-          categories: filtered.map((i: any) => i.category),
-        };
-      };
-
+      // The charts come from the attempts already loaded; only the lesson
+      // summary is fetched. If that fails, show the charts without it.
+      let lessons = null;
       try {
-        const fastReadingData = buildData("wpm", "FASTREADING");
-        const fastVisionData = buildData("wpf", "FASTVISION");
         const resData = await fetchData({
           apiPath: `/api/progressSummary?studentId=${currentUser.id}`,
         });
+        lessons = resData?.lessons ?? null;
+      } catch (error) {
+        console.error(error);
+      }
 
-        const fastUnderstanding = resData?.fastUnderstandingProgress;
-        const lessons = resData?.lessons;
-
-        setStudentResult({
-          id: tempData.id,
-          name: tempData.user.name,
-          fastReadingData,
-          fastVisionData,
-          fastUnderstanding,
-          lessons,
-        });
-        setLoadingResult(false);
-        setIsShowStudyResultPopUp(true);
-      } catch (error) {}
+      setStudentResult({
+        id: tempData?.id,
+        name: tempData?.user?.name,
+        attempts: tempData?.attempts || [],
+        lessons,
+      });
+      setLoadingResult(false);
     }
   };
 

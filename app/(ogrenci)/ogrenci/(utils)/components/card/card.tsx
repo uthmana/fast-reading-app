@@ -39,7 +39,8 @@ export function EmptyChart({
   linkText = "Teste başla →",
 }: {
   text?: string;
-  href?: string;
+  /** Where the link goes; `null` hides the link (e.g. in the admin panel). */
+  href?: string | null;
   linkText?: string;
 }) {
   return (
@@ -49,12 +50,14 @@ export function EmptyChart({
         aria-hidden="true"
       />
       <p className="text-sm text-gray-600">{text}</p>
-      <Link
-        href={href}
-        className="text-sm font-semibold text-brand-primary-100 hover:underline"
-      >
-        {linkText}
-      </Link>
+      {href ? (
+        <Link
+          href={href}
+          className="text-sm font-semibold text-brand-primary-100 hover:underline"
+        >
+          {linkText}
+        </Link>
+      ) : null}
     </div>
   );
 }
