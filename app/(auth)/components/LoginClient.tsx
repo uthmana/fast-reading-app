@@ -135,7 +135,6 @@ export default function LoginClient({ isAdmin = false }: Props) {
       {/* Form panel */}
       <section className="flex flex-col bg-white px-6 py-10 sm:px-10">
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
-          {/* One logo only: its SVG gradient ids would clash if rendered twice. */}
           <Link
             href="/"
             aria-label="Ana sayfa"
@@ -144,7 +143,7 @@ export default function LoginClient({ isAdmin = false }: Props) {
             <Icon
               name="logo"
               logoText={companyInfo.logo}
-              className="h-10 w-full text-white"
+              className="h-10 w-full text-brand-primary-100 lg:text-white"
             />
           </Link>
 
