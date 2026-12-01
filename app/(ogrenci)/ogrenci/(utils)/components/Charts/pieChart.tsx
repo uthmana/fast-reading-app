@@ -1,7 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
+import ChartSkeleton from "./chartSkeleton";
+
 const Chart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
+  loading: () => <ChartSkeleton variant="pie" />,
 });
 
 const PieChart = (props: any) => {
