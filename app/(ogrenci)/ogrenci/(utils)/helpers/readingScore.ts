@@ -1,4 +1,5 @@
 import { formatDateTime } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
+import { speedMap } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 
 type RawAttempt = {
   wpm?: number | null;
@@ -74,5 +75,63 @@ export function buildReadingScoreData(
         : null,
       count: corrects.length,
     },
+  };
+}
+
+/* ------------------------- Seviye Yükselt (FASTVISION) ------------------------ */
+
+type RawLevelUpAttempt = RawAttempt & {
+  wpf?: number | null;
+  /** levelUp.tsx stores the speed in ms (the speedMap value) here. */
+  durationSec?: number | null;
+};
+
+export type LevelUpPoint = {
+  date: string;
+  wpf: number;
+  speedMs: number | null;
+  /** Speed level 1–27 from speedMap, or null for an unknown speed. */
+  level: number | null;
+  /** Share of words answered correctly, 0–100. */
+  correct: number;
+};
+
+export type LevelUpData = {
+  /** Oldest first. */
+  points: LevelUpPoint[];
+  latest: LevelUpPoint | null;
+  averageCorrect: number | null;
+  count: number;
+};
+
+const levelBySpeed = new Map(
+  Object.entries(speedMap).map(([level, ms]) => [ms, Number(level)]),
+);
+
+/** Seviye Yükselt results for the seviye gelişim page, sorted and summarised. */
+export function buildLevelUpData(
+  attempts: RawLevelUpAttempt[] | null | undefined,
+): LevelUpData {
+  const points: LevelUpPoint[] = [...(attempts ?? [])]
+    .filter((a) => a.variant === "FASTVISION")
+    .sort(byDate)
+    .map((a) => {
+      const speedMs = a.durationSec ?? null;
+      return {
+        date: formatDateTime(a.createdAt) ?? "",
+        wpf: a.wpf ?? 1,
+        speedMs,
+        level: speedMs !== null ? (levelBySpeed.get(speedMs) ?? null) : null,
+        correct: a.correct ?? 0,
+      };
+    });
+
+  return {
+    points,
+    latest: points.length ? points[points.length - 1] : null,
+    averageCorrect: points.length
+      ? Math.round(points.reduce((sum, p) => sum + p.correct, 0) / points.length)
+      : null,
+    count: points.length,
   };
 }
