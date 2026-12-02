@@ -59,7 +59,7 @@ export default function Navigation({
       )}
       {/* Main content: pushed on large screens when sidebar is open */}
       <div
-        className="flex w-full flex-col flex-1 transition-all duration-300 ease-in-out"
+        className="flex w-full min-w-0 flex-col flex-1 transition-all duration-300 ease-in-out"
         style={{
           marginLeft:
             isLargeScreen && isSidebarOpen ? `${sidebarWidth}px` : "0px",
@@ -70,7 +70,7 @@ export default function Navigation({
           userData={userData}
           credit={credit}
         />
-        <main className="flex-1 p-5 overflow-y-auto">
+        <main className="min-w-0 flex-1 p-5 overflow-y-auto">
           <div>
             <Breadcrumb pathname={pathname} />
           </div>
