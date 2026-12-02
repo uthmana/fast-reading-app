@@ -12,201 +12,219 @@
 /*
  * The bundled Oswald and Roboto files are Latin-only subsets (no İ Ş ş Ğ ğ).
  * Those letters fall back to Arial, which matches Roboto but not Oswald, so
- * Oswald is used only for the brand name; anything that can hold Turkish
- * letters (title, names, labels) uses Roboto.
+ * Oswald is only used for text that can't contain them ("Sertifika", the
+ * logo, digits); names, headings and labels use Roboto.
  */
 .cert {
   --ink: #0b2545;
   --muted: #5d6578;
+  --blue: #1d4e89;
   width: 1123px;
   height: 794px;
   position: relative;
   overflow: hidden;
+  display: grid;
+  grid-template-columns: 320px 1fr;
   background: #fff;
-  border: 3px solid var(--ink);
   font-family: var(--font-roboto), Arial, sans-serif;
   color: var(--ink);
   box-shadow: 0 20px 50px rgba(11, 37, 69, 0.16);
 }
-/* Thin orange inner frame */
-.cert::before {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  border: 1px solid var(--accent);
-  opacity: 0.55;
-  pointer-events: none;
-}
-.cert .waves {
-  position: absolute;
-  pointer-events: none;
-}
-.cert .waves.tr {
-  top: -6px;
-  right: -6px;
-  width: 330px;
-  height: 330px;
-}
-.cert .waves.bl {
-  bottom: -6px;
-  left: -6px;
-  width: 330px;
-  height: 330px;
-  transform: rotate(180deg);
-}
 
-.cert .brand {
+/* ---- Navy side panel ---- */
+.cert-side {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 52px 36px 44px;
+  color: #fff;
+  background:
+    radial-gradient(
+      circle at 20% 100%,
+      rgba(255, 122, 0, 0.22),
+      transparent 45%
+    ),
+    linear-gradient(165deg, #0b2545 0%, #13315c 55%, #1d4e89 100%);
+  border-right: 5px solid var(--accent);
+}
+.cert .side-waves {
   position: absolute;
-  top: 48px;
-  left: 54px;
+  left: -20px;
+  bottom: -40px;
+  width: 360px;
+  height: 360px;
+  opacity: 0.12;
+  pointer-events: none;
 }
-.cert .brand-name {
+.cert .side-brand {
+  position: relative;
+  text-align: center;
+}
+.cert .side-logo {
+  height: 46px;
+  width: auto;
+  color: #fff;
+}
+.cert .side-tag {
+  margin-top: 10px;
   font:
-    700 44px/1 var(--font-oswald),
+    500 11px var(--font-roboto),
+    Arial,
     sans-serif;
-  letter-spacing: 0.12em;
-  color: var(--ink);
+  letter-spacing: 0.34em;
+  color: rgba(255, 255, 255, 0.7);
 }
-.cert .brand-tag {
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 2px solid var(--accent);
+.cert .seal {
+  position: relative;
+  width: 168px;
+  height: auto;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.3));
+}
+.cert .side-qr {
+  position: relative;
+  text-align: center;
+}
+.cert .qr-tile {
+  display: inline-block;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+  line-height: 0;
+}
+.cert .qr-label {
+  margin-top: 10px;
+  font:
+    400 12px var(--font-roboto),
+    Arial,
+    sans-serif;
+  color: rgba(255, 255, 255, 0.7);
+}
+.cert .qr-serial {
+  margin-top: 2px;
   font:
     700 13px var(--font-roboto),
+    Arial,
     sans-serif;
-  letter-spacing: 0.32em;
-  color: var(--ink);
-}
-.cert .contact {
-  position: absolute;
-  top: 50px;
-  right: 54px;
-  text-align: right;
-  font:
-    400 13px/1.6 var(--font-roboto),
-    sans-serif;
-  color: var(--muted);
+  letter-spacing: 0.06em;
 }
 
-.cert .title {
+/* ---- Main content ---- */
+.cert-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 64px 72px 52px 76px;
+  min-width: 0;
+}
+.cert .main-waves {
   position: absolute;
-  top: 128px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font:
-    700 80px/1.1 var(--font-roboto),
-    Arial,
-    sans-serif;
-  letter-spacing: 0.16em;
-  /* letter-spacing adds trailing space; pad the left to stay centred */
-  padding-left: 0.16em;
-  color: var(--ink);
+  top: -50px;
+  right: -40px;
+  width: 360px;
+  height: 360px;
+  opacity: 0.35;
+  pointer-events: none;
 }
 .cert .kicker {
-  position: absolute;
-  top: 236px;
-  left: 0;
-  right: 0;
-  text-align: center;
+  position: relative;
   font:
-    700 21px var(--font-roboto),
+    700 15px var(--font-roboto),
     Arial,
     sans-serif;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.3em;
   color: var(--accent);
 }
-.cert .program {
-  position: absolute;
-  top: 276px;
-  left: 0;
-  right: 0;
-  text-align: center;
+.cert .title {
+  position: relative;
+  margin-top: 6px;
   font:
-    500 15px var(--font-roboto),
+    500 92px/1 var(--font-oswald),
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.cert .presented {
+  position: relative;
+  margin: 34px 0 0;
+  font:
+    400 16px var(--font-roboto),
     Arial,
     sans-serif;
-  letter-spacing: 0.1em;
-  color: #1d4e89;
+  color: var(--muted);
 }
 .cert .holder {
-  position: absolute;
-  top: 318px;
-  left: 60px;
-  right: 60px;
-  text-align: center;
+  position: relative;
+  margin-top: 8px;
+  max-width: 100%;
   font:
-    500 54px/1.2 var(--font-roboto),
+    700 54px/1.12 var(--font-roboto),
     Arial,
     sans-serif;
   color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .cert .rule {
-  position: absolute;
-  top: 412px;
-  left: 50%;
-  width: 180px;
-  height: 4px;
-  margin-left: -90px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #ffa94d, var(--accent), #ffa94d);
+  width: 88px;
+  height: 5px;
+  margin-top: 18px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--accent), #ffa94d);
 }
-.cert .desc {
-  position: absolute;
-  top: 440px;
-  left: 50%;
-  width: 700px;
-  margin-left: -350px;
-  text-align: center;
+.cert .program {
+  margin-top: 18px;
   font:
-    400 15.5px/1.85 var(--font-roboto),
-    sans-serif;
-  color: #232a3f;
-}
-.cert .sig {
-  position: absolute;
-  bottom: 70px;
-  width: 340px;
-  text-align: center;
-  font:
-    500 12px var(--font-roboto),
+    700 20px var(--font-roboto),
     Arial,
     sans-serif;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  color: var(--blue);
 }
-.cert .sig .line {
-  border-bottom: 1px solid #9aa0ad;
-  margin: 6px 0 10px;
+.cert .desc {
+  margin: 12px 0 0;
+  max-width: 640px;
+  font:
+    400 15px/1.75 var(--font-roboto),
+    Arial,
+    sans-serif;
+  color: #3a4256;
+}
+
+.cert-footer {
+  margin-top: auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 220px 180px 1fr;
+  gap: 40px;
+  align-items: end;
+}
+.cert .sig {
+  padding-top: 10px;
+  border-top: 1.5px solid #9aa0ad;
 }
 .cert .sig .val {
   font:
-    700 17px var(--font-roboto),
+    700 18px var(--font-roboto),
     Arial,
     sans-serif;
   color: var(--ink);
-  letter-spacing: 0;
 }
-.cert .sig.l {
-  left: 100px;
-}
-/* ends at 820px, clear of the QR code (starts at 907px) */
-.cert .sig.r {
-  left: 480px;
-}
-.cert .qr {
-  position: absolute;
-  right: 66px;
-  bottom: 76px;
-  text-align: center;
-}
-.cert .qr .serial {
-  margin-top: 12px;
+.cert .sig .label {
+  margin-top: 4px;
   font:
-    500 12px var(--font-roboto),
+    500 11px var(--font-roboto),
+    Arial,
+    sans-serif;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.cert .contact {
+  text-align: right;
+  font:
+    400 12px/1.6 var(--font-roboto),
+    Arial,
     sans-serif;
   color: var(--muted);
 }
