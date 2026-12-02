@@ -216,17 +216,13 @@ function TableBuilder({
         />
       );
     }
-    if (type === "list") {
-      return value
-        ?.map(
-          (list: any) =>
-            studyGroupOptions.find((item) => item.value === list.group)?.name,
-        )
-        ?.join(", ");
-    }
     if (type === "studyGroup") {
+      // Articles relate as { studyGroup }, words as { group }.
       const groups = Array.isArray(value)
-        ? value.map((item: { studyGroup: string }) => item.studyGroup)
+        ? value.map(
+            (item: { studyGroup?: string; group?: string }) =>
+              item.studyGroup ?? item.group,
+          )
         : [value];
       const names = studyGroupOptions
         .filter((item) => groups.includes(item.value))
