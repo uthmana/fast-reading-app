@@ -9,6 +9,7 @@ import Quiz from "../../quiz/quiz";
 import {
   IntroTestComplete,
   TestConfirm,
+  TestNotice,
   TestResult,
 } from "./testResultPanel";
 
@@ -82,6 +83,17 @@ export default function FastReadingTest({
     correct: number;
     counter: number;
   } | null>(null);
+  // Why the test can't be scored; closing it ends the test.
+  const [notice, setNotice] = useState<{ title: string; text: string } | null>(
+    null,
+  );
+
+  const showNotice = (title: string, text: string) => {
+    setIsReading(false);
+    setShowResult(false);
+    setIsTesting(true);
+    setNotice({ title, text });
+  };
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -112,22 +124,29 @@ export default function FastReadingTest({
 
   const handlePause = () => {
     if (!article?.description) {
-      alert("Makale bulunamadı, daha sonra tekra edin.");
-      onFinishTest(null);
+      showNotice(
+        "Makale bulunamadı",
+        "Okuma metni yüklenemedi. Lütfen daha sonra tekrar deneyin.",
+      );
       return;
     }
     setIsReading(false);
     setShowResult(false);
 
     if (readingStatus && readingStatus?.wpm >= MAXIMUM_READING_SPEED) {
-      alert("Erken durdurdunuz ölçüm yapılamadı.");
-      onFinishTest(null);
+      showNotice(
+        "Ölçüm yapılamadı",
+        "Testi çok erken durdurdunuz. Metni okuyup bitirdikten sonra durdurun.",
+      );
       return;
     }
 
     if (variant === "UNDERSTANDING") {
       if (!questions?.length) {
-        alert("Test bulunamadı, Diğer okuma metni seçmeniz gerekiyor.");
+        showNotice(
+          "Test bulunamadı",
+          "Bu metnin soruları yok. Lütfen başka bir okuma metni seçin.",
+        );
         return;
       }
       setIsTesting(true);
@@ -222,6 +241,15 @@ export default function FastReadingTest({
         <div className="flex h-full w-full flex-col items-center justify-center gap-4 py-4">
           {introCompleted ? (
             <IntroTestComplete />
+          ) : notice ? (
+            <TestNotice
+              title={notice.title}
+              text={notice.text}
+              onClose={() => {
+                setNotice(null);
+                onFinishTest(null);
+              }}
+            />
           ) : (
             <>
               {isUnderstanding ? (

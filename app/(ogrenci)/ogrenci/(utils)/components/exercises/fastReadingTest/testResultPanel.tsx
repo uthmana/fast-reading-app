@@ -4,6 +4,7 @@ import {
   MdCheckCircle,
   MdClose,
   MdEmojiEvents,
+  MdErrorOutline,
   MdFactCheck,
   MdPlayCircle,
   MdSave,
@@ -159,6 +160,32 @@ export function TestResult({
         </button>
       </div>
     </Panel>
+  );
+}
+
+/** A test that can't be scored (no article, no questions, stopped too early). */
+export function TestNotice({
+  title,
+  text,
+  onClose,
+}: {
+  title: string;
+  text: string;
+  onClose: () => void;
+}) {
+  return (
+    <div role="alert" className="w-full">
+      <Panel
+        icon={<MdErrorOutline className="h-6 w-6" />}
+        title={title}
+        text={text}
+      >
+        <button type="button" onClick={onClose} className={primaryBtn}>
+          <MdClose className="h-5 w-5" aria-hidden="true" />
+          Kapat
+        </button>
+      </Panel>
+    </div>
   );
 }
 
