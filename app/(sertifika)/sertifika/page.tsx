@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { parseCertificateSerial, verifyStudent } from "./helpers";
+import {
+  buildVerifyUrl,
+  parseCertificateSerial,
+  verifyStudent,
+} from "./helpers";
 import CertificateView from "./components/certificateView/CertificateView";
 import NotFound from "./components/notFound/NotFound";
 import "./style.css";
@@ -33,23 +37,7 @@ export default async function CertificatePage({
   const { isVerified, cert } = await verifyStudent(studentId, decodedSerial);
   if (!isVerified) return <NotFound />;
 
-  // const cert = {
-  //   serial: "HB-202610-000001",
-  //   holderName: "Deneme Kullanıcı",
-  //   program: "Test Program",
-  //   completionDate: "2026-10-26T11:59:50.674Z",
-  //   heading: "Başlık",
-  //   description: ";Açıklama",
-  // };
+  const verifyUrl = buildVerifyUrl(await headers(), cert.serial);
 
-  // The QR encodes the absolute URL of this very page, so scanning verifies it.
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (host.startsWith("localhost") ? "http" : "https");
-  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? `${proto}://${host}`;
-  const verifyUrl = `${base}sertifika/${cert?.serial ? encodeURIComponent(cert.serial) : ""}`;
-
-  return <CertificateView cert={cert as any} verifyUrl={verifyUrl} />;
+  return <CertificateView cert={cert} verifyUrl={verifyUrl} />;
 }

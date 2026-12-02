@@ -45,7 +45,7 @@ export default function CertificateView({
   cert,
   verifyUrl,
 }: {
-  cert: Certificate | null;
+  cert: Certificate;
   verifyUrl: string;
 }) {
   const fitRef = useRef<HTMLDivElement>(null);
