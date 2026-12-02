@@ -1,14 +1,6 @@
 import prisma from "@/prisma/prisma";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 
-// export type Certificate = {
-//   serial: string;
-//   holderName: string;
-//   program: string; // e.g. "Anlayarak Hızlı Okuma"
-//   completionDate: string; // ISO date
-//   heading?: string; // default: BAŞARI SERTİFİKASI
-//   description?: string; // overrides the default paragraph
-// };
 export const brand = {
   name: process.env.NEXT_PUBLIC_BRAND_NAME ?? companyInfo.name,
   tagline: process.env.NEXT_PUBLIC_BRAND_TAGLINE ?? "PROFESYONEL EĞİTİM",
@@ -16,10 +8,18 @@ export const brand = {
   phone: process.env.NEXT_PUBLIC_BRAND_PHONE ?? companyInfo.phone,
   email: process.env.NEXT_PUBLIC_BRAND_EMAIL ?? companyInfo.email,
   signerLabel: "Yetkili",
-  accent: "#e8b730",
+  // Certificate artwork colours (exported as an image, so raw hex like the
+  // chart/gauge colours): brand-secondary-300 and brand-primary-200.
+  accent: "#FF7A00",
+  ink: "#0B2545",
 };
 
-export const verifyStudent = async (studentId: number, serial: string) => {
+export const verifyStudent = async (
+  studentId: number,
+  serial: string,
+): Promise<
+  { isVerified: true; cert: Certificate } | { isVerified: false; cert: null }
+> => {
   try {
     const studentData = await prisma.student.findUnique({
       where: {
@@ -69,12 +69,12 @@ export const verifyStudent = async (studentId: number, serial: string) => {
       return { isVerified: false, cert: null };
     }
     return {
-      isVerified,
+      isVerified: true,
       cert: {
         serial: serial,
-        holderName: studentData?.user?.name,
+        holderName: studentData.user?.name ?? "",
         program: "Anlayarak Hızlı Okuma",
-        completionDate: completionDate,
+        completionDate: completionDate?.toISOString() ?? null,
         heading: "BAŞARI SERTİFİKASI",
         description:
           `Yukarıda adı geçen katılımcı, "Anlayarak Hızlı Okuma" Eğitimini başarıyla tamamlamıştır. ` +
@@ -140,4 +140,20 @@ export type Certificate = {
   completionDate: string | null;
   heading?: string;
   description?: string;
-} | null;
+};
+
+/**
+ * Absolute URL for a certificate path (see certificatePath). The QR code and
+ * the "Bağlantıyı kopyala" button share it, so scanning opens this same page.
+ */
+export function buildVerifyUrl(
+  h: { get(name: string): string | null },
+  path: string,
+) {
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto =
+    h.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") ? "http" : "https");
+  const base = process.env.NEXT_PUBLIC_BASE_PATH || `${proto}://${host}`;
+  return new URL(path, base).toString();
+}
