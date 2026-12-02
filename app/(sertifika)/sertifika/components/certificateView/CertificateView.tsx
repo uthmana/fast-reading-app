@@ -19,8 +19,8 @@ import { brand, Certificate, formatDate } from "../../helpers";
 const W = 1123; // A4 landscape @ 96dpi
 const H = 794;
 
-/** Decorative gold line-wave ornament (deterministic, so SSR == client). */
-function Waves({ className }: { className: string }) {
+/** Decorative line-wave ornament (deterministic, so SSR == client). */
+function Waves({ className, color }: { className: string; color: string }) {
   const lines = Array.from({ length: 22 }, (_, i) => {
     const t = i / 21;
     const pts: string[] = [];
@@ -42,7 +42,7 @@ function Waves({ className }: { className: string }) {
           key={i}
           d={l.d}
           fill="none"
-          stroke="#e3c35e"
+          stroke={color}
           strokeWidth="1.2"
           opacity={l.o}
         />
@@ -194,7 +194,7 @@ export default function CertificateView({
             <p className="text-sm uppercase tracking-wider text-white/70">
               {cert.program} Eğitimi
             </p>
-            <h1 className="mt-1 break-words font-oswald text-3xl font-normal sm:text-4xl">
+            <h1 className="mt-1 break-words text-3xl font-bold sm:text-4xl">
               {cert.holderName}
             </h1>
             <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-white/80">
@@ -236,10 +236,7 @@ export default function CertificateView({
             </ActionButton>
           </div>
 
-          <p
-            role="status"
-            className="min-h-5 break-all text-sm text-white/80"
-          >
+          <p role="status" className="min-h-5 break-all text-sm text-white/80">
             {status}
           </p>
         </div>
@@ -260,8 +257,8 @@ export default function CertificateView({
               aria-hidden="true"
               style={{ ["--accent" as string]: brand.accent }}
             >
-              <Waves className="tr" />
-              <Waves className="bl" />
+              <Waves className="tr" color="#3E7CB1" />
+              <Waves className="bl" color="#FFA94D" />
 
               <div className="brand">
                 <div className="brand-name">{brand.name.toUpperCase()}</div>
@@ -297,9 +294,7 @@ export default function CertificateView({
               <div className="sig r">
                 <div>Eğitim Bitiş Tarihi</div>
                 <div className="line" />
-                <div className="val">
-                  {completion ?? ""}
-                </div>
+                <div className="val">{completion ?? ""}</div>
               </div>
 
               <div className="qr">
@@ -308,8 +303,8 @@ export default function CertificateView({
                   size={150}
                   level="M"
                   marginSize={0}
-                  bgColor="#fffef8"
-                  fgColor="#000000"
+                  bgColor="#ffffff"
+                  fgColor={brand.ink}
                 />
                 <div className="serial">Seri No: {cert.serial}</div>
               </div>

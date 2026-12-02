@@ -8,7 +8,10 @@ export const brand = {
   phone: process.env.NEXT_PUBLIC_BRAND_PHONE ?? companyInfo.phone,
   email: process.env.NEXT_PUBLIC_BRAND_EMAIL ?? companyInfo.email,
   signerLabel: "Yetkili",
-  accent: "#e8b730",
+  // Certificate artwork colours (exported as an image, so raw hex like the
+  // chart/gauge colours): brand-secondary-300 and brand-primary-200.
+  accent: "#FF7A00",
+  ink: "#0B2545",
 };
 
 export const verifyStudent = async (
