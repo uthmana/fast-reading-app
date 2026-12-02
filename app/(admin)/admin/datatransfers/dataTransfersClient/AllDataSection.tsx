@@ -139,7 +139,7 @@ export default function AllDataSection() {
       aria-labelledby="all-data-title"
       className="flex min-w-0 flex-col gap-3"
     >
-      <div>
+      {/* <div>
         <h2
           id="all-data-title"
           className="font-oswald text-xl text-brand-primary-200"
@@ -151,7 +151,7 @@ export default function AllDataSection() {
           sayfada indirilir. Aynı dosya tekrar yüklenerek topluca içe
           aktarılabilir.
         </p>
-      </div>
+      </div> */}
 
       <div className={card}>
         <div className="grid divide-y divide-brand-tertiary-100 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
@@ -213,25 +213,34 @@ export default function AllDataSection() {
               file={file}
               onFile={handleFile}
               onClear={clear}
-              onInvalid={(message) =>
-                setImportOp({ status: "error", message })
-              }
+              onInvalid={(message) => setImportOp({ status: "error", message })}
               disabled={reading || importing}
             />
 
             {sheets.length || skipped.length ? (
               <div className="overflow-x-auto rounded-lg border border-brand-tertiary-100">
                 <table className="w-full text-sm">
-                  <caption className="sr-only">Dosyada bulunan sayfalar</caption>
+                  <caption className="sr-only">
+                    Dosyada bulunan sayfalar
+                  </caption>
                   <thead className={tableHead}>
                     <tr>
-                      <th scope="col" className="px-4 py-2.5 text-left font-semibold">
+                      <th
+                        scope="col"
+                        className="px-4 py-2.5 text-left font-semibold"
+                      >
                         Sayfa
                       </th>
-                      <th scope="col" className="px-4 py-2.5 text-right font-semibold">
+                      <th
+                        scope="col"
+                        className="px-4 py-2.5 text-right font-semibold"
+                      >
                         Satır
                       </th>
-                      <th scope="col" className="px-4 py-2.5 text-right font-semibold">
+                      <th
+                        scope="col"
+                        className="px-4 py-2.5 text-right font-semibold"
+                      >
                         Durum
                       </th>
                     </tr>
@@ -241,7 +250,10 @@ export default function AllDataSection() {
                       const ok = DATA_TYPE_META[s.type].importable;
                       return (
                         <tr key={s.type}>
-                          <th scope="row" className="px-4 py-2 text-left font-medium">
+                          <th
+                            scope="row"
+                            className="px-4 py-2 text-left font-medium"
+                          >
                             {DATA_TYPE_META[s.type].label}
                           </th>
                           <td className="px-4 py-2 text-right tabular-nums">
@@ -255,7 +267,9 @@ export default function AllDataSection() {
                                   : "bg-gray-100 text-gray-500"
                               }`}
                             >
-                              {ok ? "İçe aktarılacak" : "Yalnızca dışa aktarılır"}
+                              {ok
+                                ? "İçe aktarılacak"
+                                : "Yalnızca dışa aktarılır"}
                             </span>
                           </td>
                         </tr>
@@ -263,7 +277,10 @@ export default function AllDataSection() {
                     })}
                     {skipped.map((name) => (
                       <tr key={`skipped-${name}`} className="text-gray-400">
-                        <th scope="row" className="break-all px-4 py-2 text-left font-medium">
+                        <th
+                          scope="row"
+                          className="break-all px-4 py-2 text-left font-medium"
+                        >
                           {name}
                         </th>
                         <td className="px-4 py-2 text-right">—</td>
