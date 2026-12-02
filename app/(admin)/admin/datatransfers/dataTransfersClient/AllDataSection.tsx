@@ -139,20 +139,6 @@ export default function AllDataSection() {
       aria-labelledby="all-data-title"
       className="flex min-w-0 flex-col gap-3"
     >
-      {/* <div>
-        <h2
-          id="all-data-title"
-          className="font-oswald text-xl text-brand-primary-200"
-        >
-          Tüm Veriler
-        </h2>
-        <p className="text-sm text-gray-500">
-          Bütün veri türleri tek bir Excel dosyasında, her biri ayrı bir
-          sayfada indirilir. Aynı dosya tekrar yüklenerek topluca içe
-          aktarılabilir.
-        </p>
-      </div> */}
-
       <div className={card}>
         <div className="grid divide-y divide-brand-tertiary-100 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           {/* Export */}
