@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { IoMdLock } from "react-icons/io";
+import { MdClose, MdInfoOutline } from "react-icons/md";
 import LessonBoard from "../lessonBoard/lessonBoard";
 import LessonNavClient from "./lessonNavClient";
 import LessonCongrats from "./lessonCongrats";
@@ -39,6 +41,16 @@ export default function LessonList({
   const total = exercises.length;
   const percent = total ? Math.round((doneCount / total) * 100) : 0;
   const order = currentLesson?.order || 1;
+
+  // Why a locked or finished exercise can't be opened, shown under its card.
+  const [notice, setNotice] = useState<{ idx: number; text: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   return (
     <div className="flex w-full min-w-0 flex-col items-start gap-5 px-3 lg:flex-row">
@@ -131,14 +143,39 @@ export default function LessonList({
                         state={state}
                         onBlockedClick={() => {
                           if (!unlocked) {
-                            alert(
-                              "Bu egzersiz kilitli. Önce atanan dersi tamamlayın.",
-                            );
+                            setNotice({
+                              idx,
+                              text: "Bu egzersiz kilitli. Önce atanan dersi tamamlayın.",
+                            });
                           } else if (isDone) {
-                            alert("Bu egzersizi zaten tamamladınız.");
+                            setNotice({
+                              idx,
+                              text: "Bu egzersizi zaten tamamladınız.",
+                            });
                           }
                         }}
                       />
+                      <div role="status" aria-live="polite">
+                        {notice?.idx === idx ? (
+                          <p className="mt-1.5 flex items-start gap-2 rounded-lg border border-brand-tertiary-100 bg-brand-tertiary-10 px-3 py-2 text-sm text-brand-primary-200">
+                            <MdInfoOutline
+                              className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary-100"
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">
+                              {notice.text}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setNotice(null)}
+                              aria-label="Uyarıyı kapat"
+                              className="-my-0.5 shrink-0 rounded p-0.5 text-gray-500 transition hover:bg-brand-tertiary-50 hover:text-brand-primary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50"
+                            >
+                              <MdClose className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </p>
+                        ) : null}
+                      </div>
                     </li>
                   );
                 })}
