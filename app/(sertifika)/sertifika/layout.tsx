@@ -14,6 +14,8 @@ export const metadata: Metadata = {
     apple: "/favicons/apple-touch-icon.png",
   },
   robots: { index: false, follow: false },
+  // The link's signature is what opens the certificate; don't send it on.
+  referrer: "no-referrer",
 };
 
 export default function CertificateLayout({

@@ -3,7 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { MdWorkspacePremium } from "react-icons/md";
 
-export default function LessonCongrats({ serial }: { serial: string }) {
+export default function LessonCongrats({
+  certificateHref,
+}: {
+  certificateHref?: string | null;
+}) {
   return (
     <div className="flex w-full flex-col items-center rounded-xl border border-brand-tertiary-100 bg-white px-5 py-10 text-center shadow-sm">
       <Image
@@ -20,13 +24,15 @@ export default function LessonCongrats({ serial }: { serial: string }) {
         Eğitimi tamamladınız!
       </p>
 
-      <Link
-        href={`/sertifika?serial=${serial}`}
-        className="mt-7 inline-flex items-center gap-2 rounded-lg bg-brand-secondary-300 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary-150 focus-visible:ring-offset-2"
-      >
-        <MdWorkspacePremium className="h-5 w-5" aria-hidden="true" />
-        Sertifikayı Aç (PDF&apos;si Yazdır)
-      </Link>
+      {certificateHref && (
+        <Link
+          href={certificateHref}
+          className="mt-7 inline-flex items-center gap-2 rounded-lg bg-brand-secondary-300 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary-150 focus-visible:ring-offset-2"
+        >
+          <MdWorkspacePremium className="h-5 w-5" aria-hidden="true" />
+          Sertifikayı Aç (PDF&apos;si Yazdır)
+        </Link>
+      )}
     </div>
   );
 }

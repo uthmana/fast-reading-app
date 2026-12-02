@@ -143,20 +143,17 @@ export type Certificate = {
 };
 
 /**
- * Absolute URL of the verify page for a serial. The QR code and the
- * "Bağlantıyı kopyala" button share it, so scanning opens this same page.
+ * Absolute URL for a certificate path (see certificatePath). The QR code and
+ * the "Bağlantıyı kopyala" button share it, so scanning opens this same page.
  */
 export function buildVerifyUrl(
   h: { get(name: string): string | null },
-  serial: string,
+  path: string,
 ) {
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto =
     h.get("x-forwarded-proto") ??
     (host.startsWith("localhost") ? "http" : "https");
   const base = process.env.NEXT_PUBLIC_BASE_PATH || `${proto}://${host}`;
-  return new URL(
-    `/sertifika?serial=${encodeURIComponent(serial)}`,
-    base,
-  ).toString();
+  return new URL(path, base).toString();
 }

@@ -5,6 +5,7 @@ import NotFound from "../not-found";
 import Lesson from "@/app/(ogrenci)/ogrenci/(utils)/components/lessons/lesson/lessonList";
 import { getStudentLesson } from "@/app/(ogrenci)/ogrenci/(utils)/api/getStudentLesson";
 import { getProgressSummary } from "@/app/(ogrenci)/ogrenci/(utils)/api/getProgressSummary";
+import { getStudentCertificatePath } from "@/app/(sertifika)/sertifika/certificateLink";
 
 const MAXIMUM_LESSON_COUNT = 40;
 
@@ -55,11 +56,18 @@ export default async function LessonContent({
     return <NotFound />;
   }
 
+  // Signed on the server: the certificate page only opens with this link.
+  const certificateHref =
+    currentLesson.isAllCompleted && studentId
+      ? await getStudentCertificatePath(studentId)
+      : null;
+
   return (
     <Lesson
       id={studentLesson}
       session={session as any}
       lessonData={currentLesson}
+      certificateHref={certificateHref}
       progressSummary={progressSummary}
     />
   );
