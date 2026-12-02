@@ -8,8 +8,9 @@ import {
   getTeacherOptions,
   getTeacherOptionsById,
 } from "./formRequest";
+import type { FormField } from "./types";
 
-export default {
+const formFields = {
   user: [
     {
       key: "name",
@@ -19,7 +20,7 @@ export default {
       value: { key: "name", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "username",
@@ -29,7 +30,7 @@ export default {
       value: { key: "username", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "tcId",
@@ -39,7 +40,7 @@ export default {
       value: { key: "tcId", type: "string", value: "" },
       required: false,
       maxlength: 11,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "email",
@@ -49,7 +50,7 @@ export default {
       value: { key: "email", type: "string", value: "" },
       required: false,
       maxlength: 50,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "password",
@@ -58,7 +59,7 @@ export default {
       type: "password",
       value: { key: "password", type: "string", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "role",
@@ -77,7 +78,7 @@ export default {
       ],
       value: { key: "role", type: "string", value: "SUBSCRIBER" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "active",
@@ -96,7 +97,6 @@ export default {
       ],
       value: { key: "active", type: "boolean", value: "true" },
       required: true,
-      styleClass: "",
     },
     {
       key: "credit",
@@ -127,7 +127,7 @@ export default {
       value: { key: "name", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "tcId",
@@ -138,7 +138,7 @@ export default {
       value: { key: "tcId", type: "string", value: "" },
       required: true,
       maxlength: 11,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "gender",
@@ -152,7 +152,7 @@ export default {
       ],
       value: { key: "gender", type: "string", value: "" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "email",
@@ -163,7 +163,7 @@ export default {
       value: { key: "email", type: "string", value: "" },
       required: false,
       maxlength: 50,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "username",
@@ -174,7 +174,7 @@ export default {
       value: { key: "username", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "password",
@@ -184,7 +184,7 @@ export default {
       type: "text",
       value: { key: "text", type: "string", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "role",
@@ -201,7 +201,7 @@ export default {
       value: { key: "role", type: "string", value: "STUDENT" },
       required: true,
       disabled: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "classId",
@@ -213,7 +213,7 @@ export default {
       asyncOption: getClassOptions,
       value: { key: "classId", type: "select", value: [] },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "studyGroup",
@@ -224,7 +224,7 @@ export default {
       options: studyGroupOptions,
       value: { key: "studyGroup", type: "string", value: "" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "startDate",
@@ -234,7 +234,7 @@ export default {
       type: "date",
       value: { key: "startDate", type: "date", value: "" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "endDate",
@@ -244,7 +244,7 @@ export default {
       type: "date",
       value: { key: "endDate", type: "date", value: "" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "introTestTaken",
@@ -258,7 +258,7 @@ export default {
       ],
       value: { key: "introTestTaken", type: "number", value: "3" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "active",
@@ -278,7 +278,7 @@ export default {
       ],
       value: { key: "active", type: "boolean", value: "true" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "fee",
@@ -289,7 +289,7 @@ export default {
       value: { key: "fee", type: "number", value: "" },
       required: false,
       min: "0",
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
   ],
   registerStudent: [
@@ -302,7 +302,7 @@ export default {
       value: { key: "name", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "tcId",
@@ -313,7 +313,7 @@ export default {
       value: { key: "tcId", type: "string", value: "" },
       required: true,
       maxlength: 11,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "gender",
@@ -327,7 +327,7 @@ export default {
       ],
       value: { key: "gender", type: "string", value: "" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "email",
@@ -338,7 +338,7 @@ export default {
       value: { key: "email", type: "string", value: "" },
       required: false,
       maxlength: 50,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "username",
@@ -349,7 +349,7 @@ export default {
       value: { key: "username", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "password",
@@ -359,7 +359,7 @@ export default {
       type: "text",
       value: { key: "text", type: "string", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "role",
@@ -376,7 +376,7 @@ export default {
       value: { key: "role", type: "string", value: "STUDENT" },
       required: true,
       disabled: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "subscriberId",
@@ -389,7 +389,7 @@ export default {
       dependentKey: "classId",
       value: { key: "subscriberId", type: "number", value: [] },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "classId",
@@ -402,7 +402,7 @@ export default {
       optionId: null,
       value: { key: "classId", type: "number", value: [] },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "studyGroup",
@@ -413,7 +413,7 @@ export default {
       options: studyGroupOptions,
       value: { key: "studyGroup", type: "string", value: "" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "startDate",
@@ -423,7 +423,7 @@ export default {
       type: "date",
       value: { key: "startDate", type: "date", value: "" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "endDate",
@@ -433,7 +433,7 @@ export default {
       type: "date",
       value: { key: "endDate", type: "date", value: "" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "introTestTaken",
@@ -447,7 +447,7 @@ export default {
       ],
       value: { key: "introTestTaken", type: "number", value: "3" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "active",
@@ -467,7 +467,7 @@ export default {
       ],
       value: { key: "active", type: "boolean", value: "true" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "fee",
@@ -478,7 +478,7 @@ export default {
       value: { key: "fee", type: "number", value: "" },
       required: false,
       min: "0",
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
   ],
   article: [
@@ -491,7 +491,7 @@ export default {
       multipleSelect: true,
       value: { key: "studyGroups", type: "multipleSelect", value: [] },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "categoryId",
@@ -502,7 +502,7 @@ export default {
       asyncOption: getCategoryOptions,
       value: { key: "categoryId", type: "string", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "hasQuestion",
@@ -521,7 +521,7 @@ export default {
       ],
       value: { key: "hasQuestion", type: "boolean", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "active",
@@ -540,7 +540,7 @@ export default {
       ],
       value: { key: "active", type: "boolean", value: "true" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "title",
@@ -762,7 +762,7 @@ export default {
       dependentKey: "teacherId",
       value: { key: "subscriberId", type: "number", value: [] },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "teacherId",
@@ -774,7 +774,7 @@ export default {
       optionId: null,
       value: { key: "teacherId", type: "number", value: [] },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "active",
@@ -804,7 +804,7 @@ export default {
       value: { key: "name", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "username",
@@ -814,7 +814,7 @@ export default {
       value: { key: "username", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "email",
@@ -824,7 +824,7 @@ export default {
       value: { key: "email", type: "string", value: "" },
       required: false,
       maxlength: 50,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "password",
@@ -833,7 +833,7 @@ export default {
       type: "text",
       value: { key: "password", type: "string", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "role",
@@ -861,7 +861,7 @@ export default {
       value: { key: "role", type: "string", value: "TEACHER" },
       required: true,
       disabled: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "active",
@@ -880,7 +880,7 @@ export default {
       ],
       value: { key: "active", type: "boolean", value: "true" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "address",
@@ -901,7 +901,7 @@ export default {
       value: { key: "name", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "username",
@@ -911,7 +911,7 @@ export default {
       value: { key: "username", type: "string", value: "" },
       required: true,
       maxlength: 40,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "email",
@@ -921,7 +921,7 @@ export default {
       value: { key: "email", type: "string", value: "" },
       required: false,
       maxlength: 50,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "password",
@@ -930,7 +930,7 @@ export default {
       type: "text",
       value: { key: "password", type: "string", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "subscriberId",
@@ -941,7 +941,7 @@ export default {
       asyncOption: getSubscriberOptions,
       value: { key: "subscriberId", type: "number", value: [] },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "role",
@@ -969,7 +969,7 @@ export default {
       value: { key: "role", type: "string", value: "TEACHER" },
       required: true,
       disabled: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "active",
@@ -988,7 +988,7 @@ export default {
       ],
       value: { key: "active", type: "boolean", value: "true" },
       required: true,
-      styleClass: "!w-[calc(50%-6px)]",
+      span: "halfAlways",
     },
     {
       key: "address",
@@ -1008,7 +1008,7 @@ export default {
       type: "text",
       value: { key: "word", type: "string", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "similarWord",
@@ -1017,7 +1017,7 @@ export default {
       type: "text",
       value: { key: "similarWord", type: "string", value: "" },
       required: true,
-      styleClass: "md:!w-[calc(50%-6px)]",
+      span: "half",
     },
     {
       key: "studyGroups",
@@ -1030,4 +1030,6 @@ export default {
       required: true,
     },
   ],
-};
+} satisfies Record<string, FormField[]>;
+
+export default formFields;

@@ -16,36 +16,6 @@ export const getCategoryOptions = async () => {
     return;
   }
 };
-export const getArticleOptionsByCategoryId = async (
-  id: string,
-  hasQuestion: boolean | null,
-) => {
-  try {
-    const resData = await fetchData({
-      apiPath: `/api/articles?categoryId=${id}&hasQuestion=${hasQuestion}`,
-    });
-    const res = resData
-      ?.map((item: { title: string; id: string }) => {
-        return { name: item.title, value: item.id, data: JSON.stringify(item) };
-      })
-      ?.sort((a: any, b: any) => a.name.localeCompare(b.name, "tr"));
-    return res;
-  } catch (error) {
-    console.error(error);
-    return;
-  }
-};
-export const getArticleByCategoryId = async (id: string) => {
-  try {
-    const resData = await fetchData({
-      apiPath: `/api/articles?categoryId=${id}`,
-    });
-    return resData;
-  } catch (error) {
-    console.error(error);
-    return;
-  }
-};
 export const getExerciseOptions = async () => {
   try {
     const resData = await fetchData({ apiPath: "/api/exercises" });
@@ -74,7 +44,7 @@ export const getTeacherOptions = async () => {
     return;
   }
 };
-export const getTeacherOptionsById = async (id: string) => {
+export const getTeacherOptionsById = async (id: number) => {
   try {
     const query = encodeURIComponent(
       JSON.stringify({
@@ -107,7 +77,7 @@ export const getClassOptions = async () => {
     return;
   }
 };
-export const getClassOptionsById = async (id: string) => {
+export const getClassOptionsById = async (id: number) => {
   try {
     const query = encodeURIComponent(
       JSON.stringify({
@@ -135,77 +105,6 @@ export const getSubscriberOptions = async () => {
       return { name: item.users?.[0].name, value: item.id };
     });
     return res;
-  } catch (error) {
-    console.error(error);
-  }
-};
-export const getArticleByStudyGroup = async ({
-  studyGroups,
-  hasQuestion,
-}: {
-  studyGroups: {};
-  hasQuestion: boolean;
-}) => {
-  const query = encodeURIComponent(
-    JSON.stringify({
-      studyGroups,
-      hasQuestion,
-    }),
-  );
-  try {
-    const resData = await fetchData({
-      apiPath: `/api/articles?where=${query}&random=true`,
-    });
-    return resData;
-  } catch (error) {
-    console.error(error);
-  }
-};
-export const getWordListByLetterCount = async (
-  letterCount: number,
-  wpc: number,
-) => {
-  const query = encodeURIComponent(
-    JSON.stringify({
-      lpw: letterCount,
-      wpc: wpc || 1,
-    }),
-  );
-  try {
-    const wordData = await fetchData({
-      apiPath: `/api/words?where=${query}&onlywords=true`,
-    });
-    return wordData;
-  } catch (error) {
-    console.error(error);
-  }
-};
-export const getWordListPerCountWithLimit = async (letterCount: number) => {
-  const query = encodeURIComponent(
-    JSON.stringify({
-      wpc: letterCount || 1,
-    }),
-  );
-  try {
-    const wordData = await fetchData({
-      apiPath: `/api/words?where=${query}&onlywords=true&limit=20`,
-    });
-    return wordData;
-  } catch (error) {
-    console.error(error);
-  }
-};
-export const getWordListPerCount = async (letterCount: number) => {
-  const query = encodeURIComponent(
-    JSON.stringify({
-      wpc: letterCount || 1,
-    }),
-  );
-  try {
-    const wordData = await fetchData({
-      apiPath: `/api/words?where=${query}&onlywords=true`,
-    });
-    return wordData;
   } catch (error) {
     console.error(error);
   }

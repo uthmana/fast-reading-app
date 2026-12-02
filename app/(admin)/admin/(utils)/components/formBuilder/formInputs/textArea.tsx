@@ -1,67 +1,56 @@
-import React from "react";
-import { controlClass, labelClass } from "./styles";
+import React, { memo } from "react";
+import type { FieldChange, TextAreaField } from "../types";
+import FieldShell, { describedBy, hasValue } from "./fieldShell";
+import { controlClass } from "./styles";
 
 type TextAreaProps = {
-  placeholder?: string;
-  value: { value: string | number; key: string; type: string };
-  name?: string;
-  type?: string;
-  required?: boolean;
-  onChange: (args: {
-    targetValue: string;
-    value: any;
-    inputKey: string;
-  }) => void;
-  inputKey: string;
-  disabled?: boolean;
-  rows?: number;
-  maxlength?: number;
-
-  styleClass: string;
+  field: TextAreaField;
+  value: any;
+  error?: string;
+  onChange: (change: FieldChange) => void;
 };
 
-function TextArea(props: TextAreaProps) {
+function TextArea({ field, value, error, onChange }: TextAreaProps) {
   const {
-    placeholder,
-    value,
-    required = false,
+    key,
     name,
-    onChange,
-    inputKey,
+    placeholder,
+    required,
     disabled,
     rows = 4,
     maxlength,
-    styleClass = "",
-    ...rest
-  } = props;
+  } = field;
+  const invalid = Boolean(error);
+  const length = value?.toString().length ?? 0;
 
   return (
-    <div className={`w-full text-sm ${styleClass}`}>
-      <label className={labelClass} htmlFor={inputKey}>
-        {name}
-        {required ? (
-          <span className="text-red-500" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-      </label>
+    <FieldShell
+      inputKey={key}
+      label={name}
+      required={required}
+      filled={hasValue(value)}
+      error={error}
+      hint={maxlength ? `${length}/${maxlength}` : undefined}
+      hintAlign="right"
+    >
       <textarea
         disabled={disabled}
         required={required}
-        className={`${controlClass} py-2`}
-        id={inputKey}
+        className={`${controlClass(invalid)} py-2`}
+        id={key}
         name={name}
         rows={rows}
         maxLength={maxlength}
         placeholder={placeholder}
-        value={value?.value}
+        value={value ?? ""}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy(key, invalid, Boolean(maxlength))}
         onChange={(e) =>
-          onChange({ targetValue: e.target.value, value, inputKey })
+          onChange({ targetValue: e.target.value, inputKey: key })
         }
-        {...rest}
       />
-    </div>
+    </FieldShell>
   );
 }
 
-export default TextArea;
+export default memo(TextArea);
