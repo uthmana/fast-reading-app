@@ -53,15 +53,12 @@ function Waves({ className, color }: { className: string; color: string }) {
 
 /** Shrinks long names so they fit in two lines instead of being cut off. */
 function holderFontSize(name: string) {
-  if (name.length > 40) return 38;
-  if (name.length > 26) return 46;
-  return 54;
+  if (name.length > 40) return 46;
+  if (name.length > 28) return 54;
+  return 62;
 }
 
-/**
- * Orange rosette with ribbon tails. Text is drawn in Roboto: the bundled
- * Oswald has no Turkish letters (see style.css).
- */
+/** Orange rosette with ribbon tails. */
 function Seal({ year }: { year: number | null }) {
   const points = Array.from({ length: 48 }, (_, i) => {
     const r = i % 2 === 0 ? 78 : 71;
@@ -263,7 +260,7 @@ export default function CertificateView({
             <p className="text-sm uppercase tracking-wider text-white/70">
               {cert.program} Eğitimi
             </p>
-            <h1 className="mt-1 break-words text-3xl font-bold sm:text-4xl">
+            <h1 className="mt-1 break-words font-oswald text-3xl font-normal sm:text-4xl">
               {cert.holderName}
             </h1>
             <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-white/80">
