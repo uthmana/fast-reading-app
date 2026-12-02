@@ -36,7 +36,6 @@ const routes = [
     path: "/admin/category",
     icon: <MdOutlineArticle />,
     children: [
-      //{ name: "Dersler", path: "/admin/lessons" },
       { name: "Kategoriler", path: "/admin/category" },
       { name: "Makaleler", path: "/admin/articles" },
       { name: "Kelimeler", path: "/admin/words" },

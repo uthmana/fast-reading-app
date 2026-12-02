@@ -11,7 +11,6 @@ export type ColumnType =
   | "length"
   | "category"
   | "json"
-  | "exercisesJson"
   | "progress"
   | "studyGroup"
   | "userInfo";
@@ -102,11 +101,6 @@ export const columnsData = {
     { id: "title", name: "Kategori Adı", type: "string" },
     { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroups", name: "Eğitim Grubu", type: "studyGroup" },
-  ],
-  lessonColumn: [
-    { id: "id", name: "#", type: "string" },
-    { id: "title", name: "Başlık", type: "string" },
-    { id: "lessons", name: "Dersler", type: "exercisesJson" },
   ],
   classColumn: [
     { id: "id", name: "#", type: "string" },

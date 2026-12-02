@@ -33,7 +33,7 @@ function Chip({ children }: { children: ReactNode }) {
   );
 }
 
-/** Small square icon button used inside cells (quiz, exercises). */
+/** Small square icon button used inside cells (article test). */
 function CellIconButton({
   label,
   onClick,
@@ -134,12 +134,6 @@ const RENDERERS: Partial<Record<ColumnType, Renderer>> = {
   category: (value) => value?.title,
   json: (_value, _column, info, onAction) => (
     <CellIconButton label="Test" onClick={() => onAction("quiz", info)} />
-  ),
-  exercisesJson: (_value, _column, info, onAction) => (
-    <CellIconButton
-      label="Egzersizler"
-      onClick={() => onAction("exercises", info)}
-    />
   ),
   progress: (value) => <ProgressCell value={value} />,
   studyGroup: (value) => {
