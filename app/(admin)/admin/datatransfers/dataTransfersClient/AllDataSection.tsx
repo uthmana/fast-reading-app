@@ -136,7 +136,7 @@ export default function AllDataSection() {
 
   return (
     <section
-      aria-labelledby="all-data-title"
+      aria-label="Tüm Veriler"
       className="flex min-w-0 flex-col gap-3"
     >
       <div className={card}>
