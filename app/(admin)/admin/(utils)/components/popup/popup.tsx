@@ -66,7 +66,7 @@ export default function Popup({
 
   return (
     <div
-      className={`fixed inset-0 z-10 flex h-full w-full items-center justify-center bg-brand-primary-200/50 p-3 backdrop-blur-sm sm:p-6 ${overlayClass}`}
+      className={`fixed inset-0 z-50 flex h-full w-full items-center justify-center bg-brand-primary-200/50 p-3 backdrop-blur-sm sm:p-6 ${overlayClass}`}
     >
       <div
         role="dialog"
@@ -104,7 +104,7 @@ export default function Popup({
           </div>
         ) : null}
 
-        <div className="flex min-h-0 flex-1 flex-col py-5">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-5">{children}</div>
       </div>
     </div>
   );
