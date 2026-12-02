@@ -291,7 +291,8 @@ function TableBuilder({
             <div
               className="line-clamp-4 flex min-h-8 items-center"
               title={
-                typeof raw === "string" || typeof raw === "number"
+                item.type !== "userInfo" &&
+                (typeof raw === "string" || typeof raw === "number")
                   ? String(raw)
                   : undefined
               }
