@@ -3,6 +3,7 @@ type FetchDataParams = {
   method?: string;
   payload?: any;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 };
 
 export const fetchData = async ({
@@ -10,10 +11,12 @@ export const fetchData = async ({
   method = "GET",
   payload,
   headers = { "Content-Type": "application/json" },
+  signal,
 }: FetchDataParams) => {
   const options: RequestInit = {
     method,
     headers,
+    signal,
   };
 
   if (payload) {

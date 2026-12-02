@@ -11,6 +11,7 @@ import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
 import { fetchData } from "@/app/(ogrenci)/ogrenci/(utils)/lib/fetchData/fetchData";
 import LoginForm, { LoginValues } from "./LoginForm";
 import { loginContent } from "./loginContent";
+import { LOGIN_ERRORS } from "../api/auth/loginErrors";
 
 type Props = {
   isAdmin?: boolean;
@@ -18,6 +19,22 @@ type Props = {
 
 const EXPIRED_MSG =
   "Kursunuzun süresi dolmuştur. Lütfen sistem yöneticisi ile görüşünüz.";
+const WRONG_CREDENTIALS_MSG =
+  "Kullanıcı adı, e-posta, TC kimlik no veya parola hatalı.";
+
+/** Message for the code `authorize` threw (see LOGIN_ERRORS). */
+const signInErrorMessage = (error?: string | null) => {
+  switch (error) {
+    case LOGIN_ERRORS.expired:
+      return EXPIRED_MSG;
+    case LOGIN_ERRORS.tooManyAttempts:
+      return "Çok fazla hatalı giriş denemesi yapıldı. Lütfen 15 dakika sonra tekrar deneyin.";
+    case LOGIN_ERRORS.server:
+      return "Giriş şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.";
+    default:
+      return WRONG_CREDENTIALS_MSG;
+  }
+};
 
 export default function LoginClient({ isAdmin = false }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -75,7 +92,7 @@ export default function LoginClient({ isAdmin = false }: Props) {
           }
         }
       } else {
-        setResError("Kullanıcı adı, e-posta, TC kimlik no veya parola hatalı.");
+        setResError(signInErrorMessage(res?.error));
         setIsSubmitting(false);
       }
     } catch (error: any) {
@@ -135,13 +152,16 @@ export default function LoginClient({ isAdmin = false }: Props) {
       {/* Form panel */}
       <section className="flex flex-col bg-white px-6 py-10 sm:px-10">
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
-          {/* One logo only: its SVG gradient ids would clash if rendered twice. */}
           <Link
             href="/"
             aria-label="Ana sayfa"
             className="mb-10 w-40 lg:absolute lg:left-12 lg:top-12 lg:z-20 lg:mb-0 lg:w-44 xl:left-16 xl:top-16"
           >
-            <Icon name="logo" logoText="Happy-Brains" className="h-10 w-full" />
+            <Icon
+              name="logo"
+              logoText={companyInfo.logo}
+              className="h-10 w-full text-brand-primary-100 lg:text-white"
+            />
           </Link>
 
           <h1 className="font-oswald text-3xl font-semibold text-brand-primary-200">
@@ -183,7 +203,10 @@ export default function LoginClient({ isAdmin = false }: Props) {
             <span aria-hidden="true">·</span>
           ) : null}
           {companyInfo?.email ? (
-            <a href={`mailto:${companyInfo.email}`} className="hover:text-gray-800">
+            <a
+              href={`mailto:${companyInfo.email}`}
+              className="hover:text-gray-800"
+            >
               {companyInfo.email}
             </a>
           ) : null}

@@ -1,35 +1,10 @@
-"use client";
-
-import React, { useState } from "react";
-import { useFormHandler } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useFormHandler";
+import LandingForm from "@/app/(landing)/(utils)/components/form";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
-import FormBuilder from "@/app/(ogrenci)/ogrenci/(utils)/components/form/formBuilder";
 import { franchiseFields } from "./franchiseFields";
 
+const EXTRA_DATA = { type: "FRANCHISE" };
+
 export default function FranchisePage() {
-  const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
-  const [data, setData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    companyInfo: "",
-    message: "",
-    type: "FRANCHISE",
-  } as any);
-
-  const handleFormResponse = (response: Response) => {
-    if (response.ok) {
-      setData({
-        name: "",
-        email: "",
-        phone: "",
-        companyInfo: "",
-        message: "",
-      });
-      alert("Başvurunuz alınmıştır. Sizi en kısa sürede bilgilendireceğiz.");
-    }
-  };
-
   return (
     <section className="bg-brand-tertiary-10 py-16 text-black">
       <div className="container text-center mb-12 px-6">
@@ -89,26 +64,12 @@ export default function FranchisePage() {
             kaçırmayın
           </h3>
 
-          <FormBuilder
-            key={isSubmitting ? "form-submitting" : "form-not-submitting"}
-            id={"franchise"}
+          <LandingForm
             fields={franchiseFields}
-            className="bg-white p-8 rounded-lg shadow-md text-gray-700"
-            data={data}
-            onSubmit={(values) =>
-              handleFormSubmit({
-                values,
-                method: "POST",
-                apiPath: "/api/registration",
-                callback: (res: Response) => handleFormResponse(res),
-              })
-            }
-            isSubmitting={isSubmitting}
-            resError={resError}
-            submitBtnProps={{
-              text: "GÖNDER",
-              type: "submit",
-            }}
+            extraData={EXTRA_DATA}
+            apiPath="/api/registration"
+            submitText="Gönder"
+            className="rounded-lg bg-white p-8 text-gray-700 shadow-md"
           />
         </div>
       </div>

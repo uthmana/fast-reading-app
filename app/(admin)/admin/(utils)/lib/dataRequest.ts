@@ -7,6 +7,7 @@ import {
   DashboardStats,
   TeacherTypes,
 } from "./dataModel";
+import { VIDEO_LOCKED_MENU_LINKS } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/menuVideos";
 
 type Props = {
   role: string;
@@ -74,69 +75,67 @@ export const getArticles = async ({ role, subscriberId }: Props) => {
     return [];
   }
 };
+// ADMIN: one row per kurum (credit, price). SUBSCRIBER: their students'
+// fees. TEACHER: fees of students in their own classes (same scope as
+// getStudents). Only the billing columns are selected: no user record, so
+// no passwords.
 export const getBillings = async ({
   role,
   subscriberId,
-}: Props): Promise<BillingTypes[]> => {
+  userId,
+}: Props & { userId?: number }): Promise<BillingTypes[]> => {
   try {
-    const where: any = {
-      subscriberId,
-    };
-
     if (role === "ADMIN") {
       const subscribers = await prisma.subscriber.findMany({
         orderBy: { createdAt: "desc" },
-        include: {
-          users: true,
+        select: {
+          id: true,
+          credit: true,
+          price: true,
+          createdAt: true,
+          users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
         },
       });
 
-      const data = subscribers.map((dVal: any) => {
-        return {
-          id: dVal.id,
-          name: dVal?.users.find((item: any) => item.subscriberId === dVal.id)
-            ?.name,
-          credit: dVal.credit,
-          price: dVal.price ?? 0,
-          currency: "TL",
-          startDate: dVal.createdAt,
-        };
-      });
+      return subscribers.map((sub) => ({
+        id: sub.id,
+        name: sub.users?.[0]?.name,
+        credit: sub.credit,
+        price: sub.price ?? 0,
+        currency: "TL",
+        startDate: sub.createdAt,
+      }));
+    }
 
-      return data;
+    // Without a subscriber the filter would be dropped and match everyone.
+    if (typeof subscriberId !== "number") return [];
+
+    let where: Prisma.StudentWhereInput;
+    if (role === "SUBSCRIBER") {
+      where = { subscriberId };
+    } else if (role === "TEACHER" && userId) {
+      where = { subscriberId, class: { teacher: { userId } } };
+    } else {
+      return [];
     }
 
     const students = await prisma.student.findMany({
       where,
-      include: {
-        user: true,
-        class: true,
-        attempts: true,
-        Subscriber: true,
-        lessons: {
-          include: { LessonExercise: true },
-        },
+      select: {
+        id: true,
+        fee: true,
+        user: { select: { username: true, createdAt: true } },
       },
-      orderBy: {
-        user: {
-          createdAt: "desc",
-        },
-      },
-    });
-    const data = students.map((dVal: any) => {
-      const { user, ...rest } = dVal;
-      const { id, ...userRest } = user;
-      return {
-        ...userRest,
-        id: rest.id,
-        name: userRest.username,
-        fee: rest.fee,
-        currency: "TL",
-        startDate: user.createdAt,
-      };
+      orderBy: { user: { createdAt: "desc" } },
     });
 
-    return data;
+    return students.map((student) => ({
+      id: student.id,
+      name: student.user.username,
+      fee: student.fee,
+      currency: "TL",
+      startDate: student.user.createdAt,
+    }));
   } catch (error) {
     console.error("Error fetching billings:", error);
     return [];
@@ -224,6 +223,25 @@ export const getRegistrations = async () => {
     return registrations;
   } catch (error) {
     console.error("Error fetching test registrations:", error);
+    return [];
+  }
+};
+// Intro video and description of each student menu section (global, ADMIN).
+export const getMenuVideos = async () => {
+  try {
+    return await prisma.menuItem.findMany({
+      where: { isActive: true, link: { notIn: VIDEO_LOCKED_MENU_LINKS } },
+      orderBy: { order: "asc" },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        icon: true,
+        youtubeId: true,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching menu videos:", error);
     return [];
   }
 };

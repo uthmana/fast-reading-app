@@ -1,12 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
-import TextInput from "./formInputs/textInput";
-import Select from "./formInputs/select";
-import TextArea from "./formInputs/textArea";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { MdErrorOutline } from "react-icons/md";
 import Button from "./button/button";
+import FieldRenderer from "./fieldRenderer";
 import formFields from "./formFields";
-import { convertToISO8601 } from "../../helpers";
+import {
+  buildInitialOptionIds,
+  buildInitialValues,
+  buildPayload,
+  isFieldValid,
+} from "./helpers";
+import type { FieldChange, FieldValues, FormField, OptionIds } from "./types";
 
 type FormId = keyof typeof formFields;
 
@@ -28,6 +39,24 @@ type FormBuilderProps = {
   };
 };
 
+const REQUIRED_MESSAGE = "Bu alan zorunludur.";
+
+type Group = { section?: string; fields: FormField[] };
+
+/** Splits fields into runs that share a `section`, for the headings. */
+function groupBySection(fields: readonly FormField[]): Group[] {
+  const groups: Group[] = [];
+  for (const field of fields) {
+    const last = groups[groups.length - 1];
+    if (last && (!field.section || field.section === last.section)) {
+      last.fields.push(field);
+    } else {
+      groups.push({ section: field.section, fields: [field] });
+    }
+  }
+  return groups;
+}
+
 export default function FormBuilder({
   onSubmit,
   data,
@@ -35,245 +64,171 @@ export default function FormBuilder({
   formTitle,
   isSubmitting,
   resError,
-  className,
+  className = "",
   submitBtnProps,
 }: FormBuilderProps) {
-  let fieldsData = formFields[id] || undefined;
+  const fields: readonly FormField[] = formFields[id];
+  const formRef = useRef<HTMLFormElement>(null);
 
-  if (!fieldsData && !data) {
-    return null;
-  }
-
-  if (fieldsData && data) {
-    fieldsData = [...formFields[id]].map((fd: any) => {
-      const value = data[fd.key];
-
-      if (value !== undefined) {
-        return {
-          ...fd,
-          value: {
-            ...fd.value,
-            value: fd?.multipleSelect ? value : value?.toString(),
-          },
-        };
-      }
-      return fd;
-    });
-  }
-
-  fieldsData = [...fieldsData].map((fd: any) => {
-    // check for dependentKey and update its optionId if exists
-    if (fd.type === "select" && fd.optionId !== undefined) {
-      const value = [...fieldsData].find(
-        (d: any) => fd.key === d.dependentKey,
-      )?.value;
-      const optionId =
-        fd.value.type === "number" && value?.value
-          ? parseInt(value?.value?.toString())
-          : null;
-      return { ...fd, optionId };
-    }
-    return fd;
-  });
-
-  const [formData, setFormData] = useState(fieldsData as any);
-  const [newData, setNewData] = useState(data);
-  const [isFormValid, setIsFormValid] = useState(true);
+  const [values, setValues] = useState<FieldValues>(() =>
+    buildInitialValues(fields, data),
+  );
+  const [optionIds, setOptionIds] = useState<OptionIds>(() =>
+    buildInitialOptionIds(fields, buildInitialValues(fields, data)),
+  );
   const [isFormTouched, setIsFormTouched] = useState(false);
+  const [isFormValid, setIsFormValid] = useState(true);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleChange = ({
-    targetValue,
-    inputKey,
-  }: {
-    targetValue: any; // can be string, number, object, etc.
-    inputKey: string;
-  }) => {
-    setIsFormTouched(true);
-    // update formData
-    let newValues = formData.map((d: any) => {
-      if (d.key === inputKey) {
-        return { ...d, value: { ...d.value, value: targetValue } };
-      }
-      return d;
-    });
+  const groups = useMemo(() => groupBySection(fields), [fields]);
 
-    // check for dependentKey and update its optionId if exists
-    const dependentKey = newValues.find(
-      (d: any) => d.key === inputKey,
-    )?.dependentKey;
-    if (dependentKey) {
-      newValues = [...newValues].map((d: any) => {
-        if (d.key === dependentKey) {
-          return { ...d, optionId: parseInt(targetValue) };
-        }
-        return d;
-      });
+  /** Select key → name of the select it depends on, for the placeholder. */
+  const parentNames = useMemo(() => {
+    const names: Record<string, string> = {};
+    for (const f of fields) {
+      if (f.type === "select" && f.dependentKey) names[f.dependentKey] = f.name;
     }
-    setFormData(newValues);
-    // build newData for submission
-    const newDataObj = newValues.reduce(
-      (acc: any, newVal: any) => {
-        let val: any = newVal.value.value;
+    return names;
+  }, [fields]);
 
-        switch (newVal.value.type) {
-          case "number":
-            val = Number(val);
-            break;
-          case "boolean":
-            val = val === "true" || val === true;
-            break;
-          case "date":
-            val = convertToISO8601(val);
-            break;
-          case "multipleSelect":
-            val = Array.isArray(val) ? val : [];
-            break;
+  // Stable identity, so the memoised fields don't re-render on each keystroke.
+  const handleChange = useCallback(
+    ({ targetValue, inputKey }: FieldChange) => {
+      setIsFormTouched(true);
+      setIsFormValid(true);
+      setValues((prev) => ({ ...prev, [inputKey]: targetValue }));
+      setErrors((prev) => {
+        if (!(inputKey in prev)) return prev;
+        const { [inputKey]: _, ...rest } = prev;
+        return rest;
+      });
 
-          default:
-            val = Array.isArray(val) ? val : val?.toString()?.trim();
-        }
+      const field = fields.find((f) => f.key === inputKey);
+      const dependentKey =
+        field?.type === "select" ? field.dependentKey : undefined;
+      if (dependentKey) {
+        setOptionIds((prev) => ({
+          ...prev,
+          [dependentKey]: parseInt(targetValue),
+        }));
+      }
+    },
+    [fields],
+  );
 
-        acc[newVal.key] = val;
-        return acc;
-      },
-      {} as Record<string, any>,
-    );
-
-    setNewData(newDataObj);
-    setIsFormValid(true);
-  };
+  // The browser validates first (required, email, min) and fires `invalid`
+  // on each failing control; mark those fields too. `invalid` doesn't bubble,
+  // so listen in the capture phase.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const onInvalid = (e: Event) => {
+      const el = e.target as HTMLInputElement | null;
+      if (!el?.id) return;
+      const message = el.validity.valueMissing
+        ? REQUIRED_MESSAGE
+        : el.validationMessage;
+      setErrors((prev) =>
+        prev[el.id] === message ? prev : { ...prev, [el.id]: message },
+      );
+    };
+    form.addEventListener("invalid", onInvalid, true);
+    return () => form.removeEventListener("invalid", onInvalid, true);
+  }, []);
 
   const handleFormSubmit = (e: React.FormEvent) => {
-    const isValid = formData.every((fd: any) => {
-      if (!fd.required) return true;
+    const invalid = fields.filter((f) => !isFieldValid(f, values[f.key]));
+    const isValid = invalid.length === 0;
 
-      if (fd.multipleSelect) {
-        return Array.isArray(fd.value?.value) && fd.value.value.length > 0;
-      }
-
-      return Boolean(fd.value?.value);
-    });
     onSubmit({
       isValid,
-      formData: { ...(data ? data : {}), ...newData },
+      formData: {
+        ...(data ? data : {}),
+        ...(isFormTouched ? buildPayload(fields, values) : data),
+      },
       event: e,
     });
+
     setIsFormValid(isValid);
+    setErrors(
+      Object.fromEntries(invalid.map((f) => [f.key, REQUIRED_MESSAGE])),
+    );
+    if (!isValid) {
+      formRef.current
+        ?.querySelector<HTMLElement>(`#${CSS.escape(invalid[0].key)}`)
+        ?.focus();
+    }
   };
 
   return (
     <form
+      ref={formRef}
       autoComplete="off"
       className={`w-full overflow-y-auto ${className}`}
       onSubmit={handleFormSubmit}
     >
       {formTitle ? (
-        <h2 className="text-xl font-bold mb-5"> {formTitle} </h2>
+        <h2 className="mb-5 font-oswald text-xl font-semibold text-brand-primary-200">
+          {formTitle}
+        </h2>
       ) : null}
 
-      <div className="w-full flex flex-wrap gap-3">
-        {formData.map(
-          (
-            v: {
-              type: string;
-              placeholder: string;
-              options: any;
-              value: any;
-              key: string;
-              name: string;
-              required: boolean;
-              disabled: boolean;
-              rows: number;
-              maxlength: number;
-              styleClass: string;
-              asyncOption: () => any;
-              multipleSelect: boolean;
-              min: string;
-              max: string;
-              optionId: any;
-              asyncOptionById: any;
-            },
-            idx: number,
-          ) => {
-            if (v.type === "select") {
-              return (
-                <Select
-                  key={idx + v.type}
-                  asyncOption={v?.asyncOption}
-                  placeholder={v?.placeholder}
-                  options={v.options}
-                  value={v.value}
-                  optionId={v?.optionId}
-                  asyncOptionById={v?.asyncOptionById}
-                  onChange={handleChange}
-                  inputKey={v.key}
-                  name={v.name}
-                  required={v.required}
-                  disabled={v.disabled}
-                  styleClass={v.styleClass}
-                  multipleSelect={v.multipleSelect}
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+        {groups.map((group, groupIdx) => (
+          <React.Fragment key={`group-${groupIdx}`}>
+            {group.section ? (
+              <h3
+                className={`col-span-2 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-brand-primary-100 ${
+                  groupIdx > 0 ? "mt-3" : ""
+                }`}
+              >
+                {group.section}
+                <span
+                  aria-hidden="true"
+                  className="h-px flex-1 bg-brand-tertiary-100"
                 />
-              );
-            }
-
-            if (v.type === "textarea") {
-              return (
-                <TextArea
-                  key={idx + v.type}
-                  placeholder={v.placeholder}
-                  type={v.type}
-                  value={v.value}
-                  onChange={handleChange}
-                  inputKey={v.key}
-                  name={v.name}
-                  required={v.required}
-                  disabled={v.disabled}
-                  rows={v.rows}
-                  maxlength={v?.maxlength}
-                  styleClass={v?.styleClass}
-                />
-              );
-            }
-
-            return (
-              <TextInput
-                placeholder={v.placeholder}
-                type={v.type}
-                value={v.value}
-                key={idx + v.type}
-                inputKey={v.key}
-                name={v.name}
+              </h3>
+            ) : null}
+            {group.fields.map((field) => (
+              <FieldRenderer
+                key={field.key}
+                field={field}
+                value={values[field.key]}
+                optionId={optionIds[field.key]}
+                dependsOn={parentNames[field.key]}
+                error={errors[field.key]}
                 onChange={handleChange}
-                required={v.required}
-                disabled={v?.disabled}
-                maxlength={v?.maxlength}
-                styleClass={v?.styleClass}
-                min={v?.min}
-                max={v?.max}
               />
-            );
-          },
-        )}
+            ))}
+          </React.Fragment>
+        ))}
       </div>
-      {!isFormValid ? (
-        <div className="text-xs text-left text-red-500 font-semibold mt-2">
-          Please fill all required value
+
+      {!isFormValid || resError ? (
+        <div
+          role="alert"
+          className="mt-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          <MdErrorOutline
+            className="mt-0.5 h-4 w-4 shrink-0"
+            aria-hidden="true"
+          />
+          <div className="space-y-0.5">
+            {!isFormValid ? <p>Lütfen zorunlu (*) alanları doldurun.</p> : null}
+            {resError ? <p>{resError}</p> : null}
+          </div>
         </div>
       ) : null}
 
-      {resError ? (
-        <div className="text-xs text-left bg-[#eaeaea] py-1 px-2 text-red-500 drop-shadow font-semibold mt-2">
-          {resError}
-        </div>
-      ) : null}
-
-      <Button
-        text={submitBtnProps?.text || "Submit"}
-        type={submitBtnProps?.type || "button"}
-        className="mt-5 bg-brand-primary-50 hover:bg-brand-primary-100 transition uppercase"
-        isSubmiting={isSubmitting}
-        disabled={isSubmitting || !isFormTouched}
-      />
+      <div className="sticky bottom-0 mt-6 flex justify-end border-t border-brand-tertiary-50 bg-white py-4">
+        <Button
+          text={submitBtnProps?.text || "Kaydet"}
+          type={submitBtnProps?.type || "button"}
+          className="!w-full !rounded-lg !bg-brand-secondary-300 !px-6 font-semibold shadow-sm transition hover:!bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2 sm:!w-auto sm:min-w-40"
+          isSubmiting={isSubmitting}
+          disabled={isSubmitting || !isFormTouched}
+        />
+      </div>
     </form>
   );
 }

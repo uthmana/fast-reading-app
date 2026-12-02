@@ -54,7 +54,7 @@ export default async function Page({
     <LessonExerciseClient
       session={session}
       pathname={params.slug}
-      lessonConfigData={{ ...lessonConfigData, pahtname: params.slug, session }}
+      lessonConfigData={{ ...lessonConfigData, pathname: params.slug, session }}
       exerciseControls={exerciseControls}
     />
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 
-// The page is a client component, so its metadata lives here.
+// Metadata for the page.
 export const metadata: Metadata = {
   title: "Bayilik",
   description: `${companyInfo.name} hızlı okuma platformu bayilik başvurusu: bölgenizde ${companyInfo.name} eğitimlerini sunun.`,

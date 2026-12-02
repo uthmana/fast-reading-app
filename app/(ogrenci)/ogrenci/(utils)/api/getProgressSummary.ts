@@ -1,13 +1,13 @@
 import prisma from "@/prisma/prisma";
 
 export const EMPTY_PROGRESS_SUMMARY = {
-  lessons: { correct: 0 },
+  lessons: { correct: 0, done: 0, total: 0 },
   levelUp: null,
   fastReadingProgress: null,
   fastUnderstandingProgress: null,
 };
 
-/** Lesson completion % and latest attempt per test variant for one student. */
+/** Lesson completion (%, done and total exercises) and latest attempt per test variant for one student. */
 export const getProgressSummary = async (studentId: number | null) => {
   if (!studentId) return EMPTY_PROGRESS_SUMMARY;
 
@@ -50,7 +50,11 @@ export const getProgressSummary = async (studentId: number | null) => {
       : 0;
 
   return {
-    lessons: { correct: lessonsPercent },
+    lessons: {
+      correct: lessonsPercent,
+      done: completedCount,
+      total: totalLessonExercises.length,
+    },
     levelUp,
     fastReadingProgress,
     fastUnderstandingProgress,

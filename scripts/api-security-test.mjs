@@ -29,6 +29,12 @@ const T = {
   SUBSCRIBER: await mint("SUBSCRIBER", FAKE),
   TEACHER: await mint("TEACHER", FAKE),
   STUDENT: await mint("STUDENT", FAKE),
+  // Teacher whose Teacher row has no subscriber: authorize() leaves
+  // subscriberId undefined, so the key is missing from the token.
+  TEACHER_NOSUB: await encode({
+    secret,
+    token: { id: String(FAKE), role: "TEACHER", name: "t", username: "zz-test-nonexistent", student: null },
+  }),
 };
 
 async function call(role, method, path, body) {
@@ -82,6 +88,16 @@ await expect("login filter without session", "NONE", "GET", `/api/users?where=${
 await expect("public form: empty body is validated, not 401", "NONE", "POST", "/api/registration", 400, {});
 await expect("public form cannot update an existing registration", "NONE", "POST", "/api/registration",
   [401, 403], { id: FAKE, name: "x", email: "x@x.x" });
+// Invalid public submissions are rejected before anything is written.
+for (const [why, body] of [
+  ["bad email", { name: "x", email: "not-an-email" }],
+  ["unknown type", { name: "x", email: "x@x.x", type: "ADMIN" }],
+  ["unknown study group", { name: "x", email: "x@x.x", studyGroup: "HACK" }],
+  ["oversized message", { name: "x", email: "x@x.x", message: "a".repeat(2001) }],
+  ["non-string name", { name: { contains: "a" }, email: "x@x.x" }],
+]) {
+  await expect(`public form: ${why} → 400`, "NONE", "POST", "/api/registration", 400, body);
+}
 
 // ---------------------------------------------------------------- 2. roles
 section("2. Role checks → 403");
@@ -203,6 +219,45 @@ for (const p of ["/api/users", "/api/students", "/api/teachers", "/api/subscribe
   "/api/dashboard", `/api/users?where=${q({ username: "admin" })}`]) {
   await expect("no password key", "ADMIN", "GET", p,
     (r) => (r.status < 500 && !/"password"\s*:/.test(r.text)) || `status ${r.status}, password key present=${/"password"\s*:/.test(r.text)}`);
+}
+
+// ---------------------------------------------------------------- 8. admin pages
+// Server pages serialise their data into the HTML, so a page a role may not
+// view must redirect before loading anything.
+section("8. Admin pages don't leak data");
+const PASSWORD_IN_PAGE = /password\\?"\s*:/;
+for (const role of ["SUBSCRIBER", "TEACHER"]) {
+  await expect("registrations page redirects without view permission", role, "GET", "/admin/registration",
+    (r) => (r.status >= 300 && r.status < 400 && !/isProcessed\\?"\s*:/.test(r.text)) || `status ${r.status}, registration rows present=${/isProcessed\\?"\s*:/.test(r.text)}`);
+}
+await expect("billing without a subscriber shows no students", "TEACHER_NOSUB", "GET", "/admin/billing",
+  (r) => (r.status === 200 && !PASSWORD_IN_PAGE.test(r.text)) || `status ${r.status}, password key present=${PASSWORD_IN_PAGE.test(r.text)}`);
+for (const role of ["SUBSCRIBER", "TEACHER"]) {
+  await expect("billing page carries no passwords", role, "GET", "/admin/billing",
+    (r) => (r.status === 200 && !PASSWORD_IN_PAGE.test(r.text)) || `status ${r.status}, password key present=${PASSWORD_IN_PAGE.test(r.text)}`);
+}
+
+// ---------------------------------------------------------------- 9. login
+// Wrong guesses for a made-up (valid-format) username: 5 are allowed, then
+// the account is locked. Nothing is written; the lock lives in server memory.
+section("9. Login guessing limit");
+{
+  const csrfRes = await fetch(BASE + "/api/auth/csrf");
+  const { csrfToken } = await csrfRes.json();
+  const cookie = csrfRes.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const name = `zzlock${Date.now() % 1e9}`;
+  const errors = [];
+  for (let i = 1; i <= 6; i++) {
+    const res = await fetch(BASE + "/api/auth/callback/credentials", {
+      method: "POST", redirect: "manual",
+      headers: { "content-type": "application/x-www-form-urlencoded", cookie },
+      body: new URLSearchParams({ csrfToken, name, password: `wrong-${i}`, json: "true" }),
+    });
+    const loc = res.headers.get("location") ?? (await res.json().catch(() => ({}))).url ?? "";
+    errors.push(new URL(loc, BASE).searchParams.get("error"));
+  }
+  const ok = errors.slice(0, 5).every((e) => e === "CredentialsSignin") && errors[5] === "TOO_MANY_ATTEMPTS";
+  results.push({ ok, label: "[NONE] POST /api/auth/callback/credentials — 6th wrong guess is locked", why: errors.join(",") });
 }
 
 // ---------------------------------------------------------------- report

@@ -5,7 +5,7 @@ import LessonBoard from "../lessonBoard/lessonBoard";
 
 export default function LessonLoader() {
   return (
-    <div className="w-full px-3 items-start flex flex-col lg:flex-row gap-5">
+    <div className="flex w-full min-w-0 flex-col items-start gap-5 px-3 lg:flex-row">
       <InfoSideBar
         progressSummary={{}}
         videoItems={[]}
@@ -13,56 +13,40 @@ export default function LessonLoader() {
       />
 
       <LessonBoard>
-        <div className="w-full py-2 lg:pt-3 lg:pb-4">
-          <div className="flex flex-wrap gap-3 items-center animate-pulse justify-between mb-7">
-            <h1 className="font-semibold text-sm lg:text-xl  bg-gray-200 h-2 rounded w-52"></h1>
-            <div className="flex gap-8 items-center whitespace-nowrap ml-auto justify-start font-medium pr-3">
-              <button className="border p-3 rounded bg-gray-200"></button>
-              -----
-              <button className="border p-3 rounded bg-gray-200"></button>
+        <div
+          role="status"
+          aria-label="Ders yükleniyor"
+          className="flex flex-col gap-4"
+        >
+          <div className="animate-pulse rounded-xl bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100 px-4 py-4 shadow-sm sm:px-6 sm:py-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-3">
+                <div className="h-2.5 w-24 rounded bg-white/20" />
+                <div className="h-5 w-56 max-w-full rounded bg-white/25" />
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-9 w-9 rounded-full bg-white/15" />
+                <div className="h-3 w-10 rounded bg-white/20" />
+                <div className="h-9 w-9 rounded-full bg-white/15" />
+              </div>
             </div>
+            <div className="mt-6 h-1.5 w-full rounded-full bg-white/15" />
           </div>
-          <ul className="space-y-[2px]">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((idx: number) => {
-              return (
-                <li
-                  key={idx}
-                  className={`group relative overflow-hidden rounded-lg border-current
-                    animate-pulse
-                    bg-gray-200
-                    transition-all duration-300 ease-in-out`}
-                >
-                  <div
-                    role="button"
-                    className={`flex justify-between items-center flex-wrap
-                      px-6 py-3 font-semibold
-                      relative z-10
-                      transition-all duration-300 cursor-default h-12`}
-                  >
-                    <span
-                      className={`flex items-center gap-2 h-2 rounded w-40 bg-gray-400 `}
-                    ></span>
-                    <span className="text-sm italic  h-2 rounded w-20 bg-gray-400"></span>
-                  </div>
 
-                  <div
-                    className="
-                      absolute right-0 top-0 w-3 h-full
-                      bg-gradient-to-l from-black/50 via-black/25 to-transparent
-                      pointer-events-none
-                    "
-                  ></div>
-
-                  <div
-                    className="
-                      absolute bottom-0 left-0 w-full h-2
-                      bg-gradient-to-t from-black/40 via-black/20 to-transparent
-                      pointer-events-none
-                    "
-                  ></div>
-                </li>
-              );
-            })}
+          <ul className="flex flex-col gap-2">
+            {Array.from({ length: 8 }, (_, idx) => (
+              <li
+                key={idx}
+                className="flex animate-pulse items-center gap-3 rounded-xl border border-brand-tertiary-100 bg-white px-3 py-3 shadow-sm sm:gap-4 sm:px-4"
+              >
+                <div className="h-10 w-10 shrink-0 rounded-lg bg-brand-tertiary-50" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3 w-2/5 rounded bg-gray-200" />
+                  <div className="h-2.5 w-20 rounded bg-gray-100" />
+                </div>
+                <div className="h-6 w-16 rounded-full bg-gray-100" />
+              </li>
+            ))}
           </ul>
         </div>
       </LessonBoard>

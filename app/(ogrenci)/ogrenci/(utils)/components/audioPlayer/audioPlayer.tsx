@@ -63,24 +63,24 @@ export default function AudioPlayer({
   };
 
   return (
-    <div className="fixed flex items-center -right-[150px] transition-all hover:right-0 bottom-5 z-50">
-      <div className="h-9  w-9 flex justify-center items-center bg-brand-primary-200 border-2  shadow-xl rounded-tl-xl rounded-bl-xl">
+    <div className="fixed bottom-5 -right-[150px] z-50 flex items-center transition-all hover:right-0 focus-within:right-0">
+      <div className="flex h-9 w-9 items-center justify-center rounded-l-xl border-2 border-white bg-brand-primary-200 shadow-xl">
         <MdMusicNote
+          aria-hidden="true"
           className={`w-5 h-5 text-brand-secondary-50 ${
             isPlaying ? "animate-pulse" : ""
           }`}
         />
       </div>
       <div
-        className="flex h-9
-                 shadow-xl overflow-hidden rounded-xl bg-white border-2 rounded-tl-xl rounded-bl-xl rounded-tr-xl rounded-br-xl"
+        className="flex h-9 overflow-hidden rounded-xl border-2 border-brand-tertiary-100 bg-white shadow-xl"
       >
         {/* Prev */}
         <button
           onClick={() => handleSrc("prev")}
-          className="h-full px-3  bg-gray-100/50 hover:bg-gray-300/70 
-                   text-gray-700 transition border-r-0 flex items-center justify-center"
-          title="Previous"
+          className="flex h-full items-center justify-center bg-brand-tertiary-10 px-3 text-brand-primary-200 transition hover:bg-brand-tertiary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary-50"
+          title="Önceki"
+          aria-label="Önceki parça"
         >
           <Icon name="prev" className="w-6 h-5" />
         </button>
@@ -88,9 +88,9 @@ export default function AudioPlayer({
         {/* Play / Pause */}
         <button
           onClick={isPlaying ? stopSound : playSound}
-          className="px-3
-                   text-blue-600 bg-gray-100/50 hover:bg-gray-300/70  border-l border-r transition flex items-center justify-center"
-          title={isPlaying ? "Pause" : "Play"}
+          className="flex items-center justify-center border-x border-brand-tertiary-100 bg-brand-tertiary-10 px-3 text-brand-primary-100 transition hover:bg-brand-tertiary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary-50"
+          title={isPlaying ? "Durdur" : "Çal"}
+          aria-label={isPlaying ? "Müziği durdur" : "Müziği çal"}
         >
           {isPlaying ? (
             <Icon name="stop" className="w-6 h-6" />
@@ -102,9 +102,9 @@ export default function AudioPlayer({
         {/* Next */}
         <button
           onClick={() => handleSrc("next")}
-          className="px-3 bg-gray-100/50  hover:bg-gray-300/70 
-                   text-gray-700 transition flex items-center justify-center"
-          title="Next"
+          className="flex items-center justify-center bg-brand-tertiary-10 px-3 text-brand-primary-200 transition hover:bg-brand-tertiary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary-50"
+          title="Sonraki"
+          aria-label="Sonraki parça"
         >
           <Icon name="next" className="w-6 h-5" />
         </button>

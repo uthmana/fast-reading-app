@@ -39,3 +39,10 @@ export const authPermissions: Record<string, Record<string, string[]>> = {
     registration: [],
   },
 };
+
+/** Whether `role` may view the admin page at `path` (e.g. "/admin/students"). */
+export const canViewPage = (role: string | undefined, path?: string) => {
+  if (!path || !role) return false;
+  const page = path.split("/")[2] || "dashboard";
+  return authPermissions[role]?.[page]?.includes("view") ?? false;
+};

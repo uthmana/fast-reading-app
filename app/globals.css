@@ -340,3 +340,22 @@
     animation: none;
   }
 }
+
+/* Faint white square grid for navy surfaces (student header band). */
+@layer utilities {
+  .bg-square-grid {
+    background-image: linear-gradient(
+        to right,
+        rgb(255 255 255 / 0.07) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: center top;
+  }
+  @media (min-width: 1024px) {
+    .bg-square-grid {
+      background-size: 58px 58px;
+    }
+  }
+}

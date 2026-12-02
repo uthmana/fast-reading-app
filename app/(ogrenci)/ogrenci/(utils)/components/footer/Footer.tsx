@@ -1,39 +1,108 @@
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+"use client";
+
+import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { MdLogout } from "react-icons/md";
+import { MdAccessTime, MdEmail, MdLogout, MdPhone } from "react-icons/md";
+import Icon from "../icons/Icon";
+import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import {
+  contact,
+  isFilled,
+} from "@/app/(landing)/(utils)/constants/landingContent";
+
+// Public pages that exist under (landing)/kurumsal. They open in a new tab so
+// the student doesn't lose their place in an exercise.
+const legalLinks = [
+  { href: "/kurumsal/gizlilik-politikasi", label: "Gizlilik Politikası" },
+  { href: "/kurumsal/kullanim-sartlari", label: "Kullanım Şartları" },
+  { href: "/kurumsal/iletisim", label: "İletişim" },
+];
+
+const linkClass =
+  "rounded transition-colors hover:text-brand-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50";
 
 export default function Footer() {
-  return (
-    <div className="w-full flex flex-wrap justify-between text-xs px-3 py-4 items-center border-t border-dotted border-black pb-3">
-      <button
-        title="Çıkış"
-        className={`items-center rounded  flex  w-fit sm:w-full mx-auto sm:ml-auto text-sm px-0 border-0 !py-0  md:flex-1 font-normal opacity-75 hover:opacity-100  hover:text-red-500 gap-1 group`}
-        onClick={() => signOut({ callbackUrl: "/ogrenci-giris" })}
-      >
-        <MdLogout className={`transition group-hover:scale-110 w-4 h-4`} />
-        Çıkış Yap
-      </button>
+  const year = new Date().getFullYear();
 
-      <div className="text-center w-full md:flex-1">
-        ©2025 {companyInfo?.name}. Tüm Hakları saklıdır.
-      </div>
-      <div className="flex gap-2 md:justify-end justify-center whitespace-nowrap items-center w-full md:flex-1 font-normal">
-        <a href="/" className="hover:underline hover:text-blue-700">
-          {companyInfo?.name}
-        </a>
-        <a
-          href={`tel:${companyInfo?.phone?.replaceAll(" ", "")}`}
-          className="hover:underline hover:text-blue-700"
+  return (
+    <footer className="mt-6 w-full border-t border-brand-tertiary-100 px-4 py-5 text-sm text-slate-500 lg:px-0">
+      <div className="flex flex-col items-center gap-3 md:flex-row md:justify-between">
+        <Link
+          href="/ogrenci"
+          aria-label={`${companyInfo.name} ana sayfa`}
+          className={`flex shrink-0 text-brand-primary-200 ${linkClass}`}
         >
-          {companyInfo?.phone}
-        </a>
-        <a
-          href={`mailto:${companyInfo?.email}`}
-          className="hover:underline hover:text-blue-700"
+          <Icon name="logo" logoText={companyInfo.logo} className="h-8" />
+        </Link>
+
+        <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 md:ml-auto">
+          {contact.email ? (
+            <li>
+              <a
+                href={`mailto:${contact.email}`}
+                className={`flex items-center gap-1.5 ${linkClass}`}
+              >
+                <MdEmail aria-hidden className="h-4 w-4 text-brand-primary-100" />
+                {contact.email}
+              </a>
+            </li>
+          ) : null}
+          {/* Shown even while it is a placeholder; the real number goes in
+              companyInfo.phone. */}
+          {companyInfo.phone ? (
+            <li>
+              <a
+                href={`tel:${companyInfo.phone.replace(/\s/g, "")}`}
+                className={`flex items-center gap-1.5 ${linkClass}`}
+              >
+                <MdPhone aria-hidden className="h-4 w-4 text-brand-primary-100" />
+                {companyInfo.phone}
+              </a>
+            </li>
+          ) : null}
+          {isFilled(companyInfo.workingHours) ? (
+            <li className="flex items-center gap-1.5">
+              <MdAccessTime
+                aria-hidden
+                className="h-4 w-4 text-brand-primary-100"
+              />
+              {companyInfo.workingHours}
+            </li>
+          ) : null}
+        </ul>
+
+        {/* Desktop logout; on mobile it lives in the header drawer. */}
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/ogrenci-giris" })}
+          className="hidden lg:flex items-center gap-2 rounded-xl border border-brand-tertiary-100 px-4 py-2 font-semibold text-brand-primary-200 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"
         >
-          {companyInfo?.email}
-        </a>
+          <MdLogout aria-hidden className="h-4 w-4" />
+          Çıkış Yap
+        </button>
       </div>
-    </div>
+
+      <div className="mt-4 flex flex-col items-center gap-2 border-t border-dashed border-brand-tertiary-100 pt-4 text-xs md:flex-row md:justify-between">
+        <p>
+          © {year} {companyInfo.name}. Tüm hakları saklıdır.
+        </p>
+        <nav aria-label="Yasal bağlantılar">
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+            {legalLinks.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </footer>
   );
 }

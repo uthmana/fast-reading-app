@@ -45,7 +45,11 @@ Each group is a separate app with its own layout and its own `(utils)` folder (c
 
 ### Admin page pattern
 
+The admin shell (`navigation/Navigation.tsx`) is a navy `sideBar` (an off-canvas drawer below `lg`; from `lg` pinned, either full width or an icon rail whose state is kept in the `admin-sidebar` cookie that `admin/layout.tsx` reads, so there's no flash), a sticky white `navBar` (credit pill, `profile` menu) and `breadcrumb`, which owns the page `h1`. Layout uses Tailwind breakpoints, not JS screen checks.
+
 `admin/<resource>/page.tsx` (server) → `getAuthHandlerServer` + a fetcher from `(utils)/lib/dataRequest.ts` (Prisma queries, role/subscriber scoped) → `<Resource>Client.tsx` (client) rendering `tableBuilder` (TanStack Table) and `formBuilder`. Form field definitions live in `formBuilder/formFields.ts`; client-side mutations go through `fetchData` to `/api/<resource>`; option loaders are in `formBuilder/formRequest.ts`. Sidebar routes are in `(utils)/constants/routes.tsx`.
+
+`tableBuilder` (used by every admin list page) follows the student design standards below: a white `rounded-xl` card with a toolbar (search, record count, Excel, orange Ekle), a light-blue header row, a ⋮ row-actions menu, and pagination in the footer. Add new cell styles as a column `type`: add it to `ColumnType` in `columnsData.ts` and a renderer to `RENDERERS` in `tableBuilder/cellRenderers.tsx` (e.g. `progress` takes a number 0–100, `studyGroup` renders chips) instead of styling per page. Cells get `onAction` from the table `meta`, so the memoised columns never hold a stale handler. The admin `Popup` has the same look: pick a width with `size` (`sm`/`md`/`lg`/`xl`, default `md`) and add an optional `subtitle`. It is a native `<dialog>` opened with `showModal()`, so it sits in the browser's top layer above the navbar and sidebar: never give it or its callers a z-index. Children mount only while it's open, and `PopupProvider` locks page scrolling while any popup is open. `formBuilder` fields are typed by `formBuilder/types.ts` (`formFields` uses `satisfies`), and the form lays them out on a 2-column grid: set a field's width with `span` (`full` by default, `half` from md up, `halfAlways`), not with classes. A field's optional `section` starts a titled group (see the `student` form in `formFields.ts`). Inputs share `FieldShell` (label, required marker, error, hint) and the classes in `formInputs/styles.ts`, and they are memoised: `handleChange` is stable and values live in a `key → value` map, so keep it that way. The payload conversion and validation are pure functions in `formBuilder/helpers.ts`.
 
 ### Student exercises & lessons
 
@@ -61,6 +65,26 @@ Each group is a separate app with its own layout and its own `(utils)` folder (c
 - API routes convert Prisma errors with `extractPrismaErrMsg` (`prisma/prismaExtractErrMsg`) and return `{ error, details }`.
 - Some GET routes accept a JSON `?where=` param, but only through `parseFilter` (`app/api/(utils)/queryFilter.ts`): each route declares an allow-list of fields with a primitive type (`int`/`string`/`boolean`), and anything else (operators, relations, unknown keys) returns 400. To filter on a new field, add it to that route's allow-list; never pass parsed JSON to Prisma directly.
 - `StudyGroup` enum (ILKOKUL_2_3 … YETISKIN) segments articles, categories, words and lesson configs.
+
+### Student portal design standards
+
+The student portal (`(ogrenci)`) has been redesigned page by page. New or reworked student pages should follow the same patterns. Paths below are under `app/(ogrenci)/ogrenci/(utils)/`.
+
+- **Palette** (`tailwind.config`): navy `brand-primary-200/150/100/50`, orange `brand-secondary-*` for calls to action, light blue `brand-tertiary-100/50/10` for borders, tile and table backgrounds. Headings use `font-oswald` in `text-brand-primary-200`. Use the theme tokens, not raw hex (except chart and gauge colours, see below).
+- **Hero**: `rounded-xl bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100` with white text and two blurred decorative circles (`aria-hidden`). Copy the markup from `homeClient.tsx` or the `StartHero` in `readingScoreClient.tsx`.
+- **Primary CTA**: orange button-style link (`bg-brand-secondary-300 hover:bg-brand-secondary-200`, white text, `MdPlayCircle` icon). Secondary links such as "Gelişimi gör", "Teste başla" or "Derslere git" use `PillLink` from `components/testResults/resultParts.tsx`.
+- **Building blocks** (reuse them; don't restyle them per page):
+  - `Card` from `components/card/card.tsx`: a white rounded card with an oswald title and an optional `action`. Pass `chart` to get the fixed 400px height.
+  - `EmptyChart` from the same file: the empty state for charts, tables and lists. Always pass an `href` to the test or exercise that fills it.
+  - `Widget` from `components/widget/widget.tsx`: a stat tile with an icon, an uppercase label and a value. It shows "—" when the value is null.
+  - `ResultSection`, `ResultTable` and `PercentCell` from `components/testResults/resultParts.tsx`: the layout of the result pages (header with a link, 3 stat tiles, then a chart card and a history table, newest first). `percentColor` colours percentages (<50 red, <75 blue, otherwise green).
+  - `SpeedGauge` from `components/speedGauge/speedGauge.tsx`: the custom SVG gauge. Use `GAUGE_COLORS` for low/mid/high status colours.
+- **Charts**: use `Charts/lineChart.tsx` (an ApexCharts smooth area chart in `companyInfo.chartColor`) for anything over time. Pass a module-level `formatValue` so the options stay memoised. Sort points oldest first, and set `min`/`max` (0–100 for percentages). ApexCharts loads through `next/dynamic` with `ChartSkeleton` as the loading placeholder, so a card is never blank. Don't add bar or pie charts to the student portal.
+- **Progress grid**: `components/progressCharts/progressCharts.tsx` (`ProgressCharts`) draws the Hızlı Okuma, Anlama and Seviye line charts and the Ders İlerlemesi card from raw attempts plus `progressSummary.lessons`. The student home uses it, and so does the admin "Eğitim Sonuçları" popup (`admin/(utils)/components/studentResult`) with `readOnly`, which hides links to student pages and uses neutral wording. Change it there, not per page.
+- **Data**: server `page.tsx` loads the data with the Prisma helpers in `(utils)/api/` and passes it to a `*Client.tsx` component. Use `getStudentAttempts(userId, variants)` when only attempts are needed, and `getStudentUser` only when the user record is needed too. Shape result data with the builders in `helpers/readingScore.ts` (`buildReadingScoreData`, `buildLevelUpData`) instead of filtering or mapping in the component. Signed-out users are redirected, and pages export `metadata`.
+- **Accessibility and markup**: the breadcrumb owns the `h1`, so page sections use `h2`. Decorative icons get `aria-hidden`. Don't nest a button inside a link. Use `focus-visible` rings and `aria-current` on active nav items. Use `sr-only` text where an icon or chart carries the meaning. Don't use the `capitalize` class on Turkish text.
+- **Layout**: mobile first. Stat tiles use `grid gap-4 sm:grid-cols-3`, and card pairs use `grid gap-4 lg:grid-cols-2`. Content columns need `min-w-0` so long content can't cause horizontal scrolling.
+- When a block moves out of a page so another page can share it, move it unchanged into `components/` and say so in the commit.
 
 ## rules
 

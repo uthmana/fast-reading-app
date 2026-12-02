@@ -5,9 +5,7 @@ import {
   MdOutlineDelete,
   MdAdd,
   MdFileDownload,
-  MdChecklist,
-  MdSettings,
-  MdMenu,
+  MdMoreVert,
   MdUnfoldMore,
   MdArrowUpward,
   MdArrowDownward,
@@ -26,21 +24,14 @@ import {
 
 import TablePagination from "./tablePagination";
 import TableEmpty from "./tableEmpty";
-import { columnsData, ColumnsKey } from "./columnsData";
-import Link from "next/link";
-import Button from "../formBuilder/button/button";
+import { columnsData, ColumnsKey, TableColumn } from "./columnsData";
+import { cellTitle, renderCell, TableMeta } from "./cellRenderers";
 import Search from "../search/search";
 import Dropdown from "../dropdown/dropdown";
 
-import {
-  exportToExcel,
-  formatDateTime,
-  formatNumberLocale,
-} from "../../helpers";
+import { exportToExcel } from "../../helpers";
 import { TableCellSkeleton } from "../skeletons/skeleton";
 import Icon from "../icons/Icon";
-import UserInfo from "../userInfo/UserInfo";
-import { studyGroupOptions } from "../../constants/constant";
 
 function IndeterminateCheckbox({
   indeterminate = false,
@@ -54,7 +45,7 @@ function IndeterminateCheckbox({
     <input
       type="checkbox"
       ref={ref}
-      className="w-4 h-4 cursor-pointer accent-blue-500"
+      className="h-4 w-4 cursor-pointer rounded accent-brand-primary-100"
       onClick={(e) => e.stopPropagation()}
       {...rest}
     />
@@ -62,11 +53,17 @@ function IndeterminateCheckbox({
 }
 
 function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
-  if (dir === "asc") return <MdArrowUpward className="w-4 h-4 text-blue-500" />;
+  if (dir === "asc")
+    return <MdArrowUpward className="h-4 w-4 text-brand-primary-100" />;
   if (dir === "desc")
-    return <MdArrowDownward className="w-4 h-4 text-blue-500" />;
-  return <MdUnfoldMore className="w-4 h-4 text-gray-400" />;
+    return <MdArrowDownward className="h-4 w-4 text-brand-primary-100" />;
+  return <MdUnfoldMore className="h-4 w-4 text-gray-300" />;
 }
+
+const columnHelper = createColumnHelper<any>();
+
+const toolbarButton =
+  "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2";
 
 function TableBuilder({
   tableData,
@@ -85,120 +82,17 @@ function TableBuilder({
   additionalActions = [],
   enableBulkDelete = false,
 }: any) {
-  const columnData = columnsData[columnKey as ColumnsKey];
-  if (!columnData || !columnData.length) return null;
-  let defaultData = tableData;
+  const columnData: readonly TableColumn[] | undefined =
+    columnsData[columnKey as ColumnsKey];
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [rowSelection, setRowSelection] = React.useState({});
 
-  const columnHelper = createColumnHelper<any>();
-
-  const renderValue = (
-    item: { type: string; lengthName: string; link: string; objectMap?: any },
-    info: any,
-  ) => {
-    const { type, lengthName, link, objectMap } = item;
-    const value = info.getValue();
-    const id = info.row.original.id;
-    if (type === "date") {
-      return formatDateTime(value);
-    }
-    if (type === "fullDate") {
-      return formatDateTime(value, true);
-    }
-    if (type === "boolean") {
-      return (
-        <span
-          className={`px-2 py-1 whitespace-nowrap rounded-full text-xs font-semibold ${
-            value
-              ? "bg-green-100 text-green-700"
-              : "bg-yellow-100 text-yellow-700"
-          }`}
-        >
-          {objectMap ? objectMap[value] : value ? "Aktif" : "Pasif"}
-        </span>
-      );
-    }
-    if (type === "subscriber") {
-      return value?.credit;
-    }
-    if (type === "currency") {
-      return formatNumberLocale(value);
-    }
-    if (type === "length") {
-      return (
-        <Link
-          className="text-blue-600 hover:underline"
-          href={`${link}${id}`}
-        >{`${lengthName} (${value.length})`}</Link>
-      );
-    }
-    if (type === "category") {
-      return value.title;
-    }
-    if (type === "json") {
-      return (
-        <Button
-          className="!p-1 !max-w-fit !bg-black/0 !text-black border hover:!bg-blue-500 hover:!text-white"
-          text=""
-          onClick={() => onAction("quiz", info)}
-          icon={<MdChecklist className="w-6 h-6" />}
-        />
-      );
-    }
-    if (type === "exercisesJson") {
-      return (
-        <Button
-          className="!p-1 !max-w-fit !bg-black/0 !text-black border hover:!bg-blue-500 hover:!text-white"
-          text=""
-          onClick={() => onAction("exercises", info)}
-          icon={<MdChecklist className="w-6 h-6" />}
-        />
-      );
-    }
-    if (type === "html") {
-      return (
-        <span
-          className="w-full block text-md space-y-1"
-          dangerouslySetInnerHTML={{ __html: value }}
-        />
-      );
-    }
-    if (type === "list") {
-      return value
-        ?.map(
-          (list: any) =>
-            studyGroupOptions.find((item) => item.value === list.group)?.name,
-        )
-        ?.join(", ");
-    }
-    if (type === "studyGroup") {
-      if (!Array.isArray(value)) {
-        return studyGroupOptions.find((item) => item.value === value)?.name;
-      }
-
-      const groups = value.map(
-        (item: { studyGroup: string }) => item.studyGroup,
-      );
-
-      return studyGroupOptions
-        .filter((item) => groups.includes(item.value))
-        .map((item) => item.name)
-        .join(", ");
-    }
-    if (type === "userInfo") {
-      return <UserInfo userInfo={info.row.original} />;
-    }
-    if (objectMap) {
-      return objectMap[value] || value;
-    }
-
-    return value;
-  };
-
+  // Built once per table shape. Anything that changes between renders
+  // (onAction, additionalActions) is read from `table.options.meta` inside
+  // the cells, so memoised columns never call a stale handler.
   const columns = useMemo(() => {
-    const col: any = [];
+    const col: any[] = [];
     if (enableBulkDelete) {
       col.push(
         columnHelper.display({
@@ -210,6 +104,7 @@ function TableBuilder({
               indeterminate={table.getIsSomePageRowsSelected()}
               onChange={table.getToggleAllPageRowsSelectedHandler()}
               title="Sayfadakileri seç"
+              aria-label="Sayfadakileri seç"
             />
           ),
           cell: ({ row }) => (
@@ -217,105 +112,138 @@ function TableBuilder({
               checked={row.getIsSelected()}
               disabled={!row.getCanSelect()}
               onChange={row.getToggleSelectedHandler()}
+              aria-label="Satırı seç"
             />
           ),
         }),
       );
     }
-    columnData.map((item: any) => {
-      let temp: any = columnHelper.accessor(item.id, {
-        header: () => (
-          <p className="font-bold px-1 text-black whitespace-nowrap">
-            {item.name}
-            {item.totalCount ? ` ${"("}${tableData?.length}${")"}` : null}
-          </p>
-        ),
-        cell: (info) => (
-          <p
-            className="line-clamp-4 px-1 flex items-center min-h-8"
-            title={renderValue(item.type, info)?.toString()}
-          >
-            {renderValue(item, info)}
-          </p>
-        ),
-      });
-      col.push(temp);
-    });
+    for (const column of columnData ?? []) {
+      col.push(
+        columnHelper.accessor(column.id, {
+          header: ({ table }) => (
+            <span className="whitespace-nowrap">
+              {column.name}
+              {column.totalCount
+                ? ` (${table.getCoreRowModel().rows.length})`
+                : null}
+            </span>
+          ),
+          cell: (info) => {
+            const { onAction } = info.table.options.meta as TableMeta;
+            const content = renderCell(column, info, onAction);
+            return (
+              <div
+                className={`flex min-h-8 items-center ${
+                  column.nowrap ? "max-w-[10rem]" : "line-clamp-4"
+                }`}
+                title={cellTitle(column, info.getValue())}
+              >
+                {column.nowrap ? (
+                  <span className="truncate">{content}</span>
+                ) : (
+                  content
+                )}
+              </div>
+            );
+          },
+        }),
+      );
+    }
 
     if (showEditColumn) {
       col.push(
         columnHelper.display({
-          header: () => (
-            <p className="font-bold text-black">
-              {"("}
-              {tableData?.length}
-              {")"}
-            </p>
-          ),
+          header: () => <span className="sr-only">İşlemler</span>,
           id: "edit",
-          cell: (info) => (
-            <Dropdown
-              key={info?.row.id}
-              button={
-                <MdSettings className="w-6 h-6 cursor-pointer text-gray-600" />
-              }
-              classNames={"absolute py-2 z-[1] top-8 w-max border bg-white"}
-            >
-              <div className="flex border min-w-14 shadow rounded-lg gap-2 absolute top-0 right-[-20px] px-3  bg-white">
-                <ul className="w-full pt-1">
-                  {additionalActions?.map((item: any) => {
-                    return (
-                      <li
-                        key={item.actionName}
-                        className="py-1 w-full border-b"
-                      >
+          cell: (info) => {
+            const { onAction, additionalActions } = info.table.options
+              .meta as TableMeta;
+            // Open the menu upwards on the last rows so the table's scroll
+            // container doesn't clip it.
+            const pageRows = info.table.getRowModel().rows;
+            const pos = pageRows.findIndex((r) => r.id === info.row.id);
+            const openUp = pageRows.length > 3 && pos >= pageRows.length - 2;
+            return (
+              <div className="flex justify-end">
+                <Dropdown
+                  key={info?.row.id}
+                  button={
+                    <span
+                      title="İşlemler"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition hover:bg-brand-tertiary-50 hover:text-brand-primary-200"
+                    >
+                      <MdMoreVert className="h-5 w-5" aria-hidden="true" />
+                      <span className="sr-only">İşlemler</span>
+                    </span>
+                  }
+                  classNames={`right-0 w-max ${openUp ? "bottom-9" : "top-9"}`}
+                >
+                  <ul className="min-w-40 overflow-hidden rounded-lg border border-brand-tertiary-100 bg-white py-1 text-sm shadow-lg">
+                    {additionalActions?.map((item: any) => (
+                      <li key={item.actionName}>
                         <button
-                          className="flex whitespace-nowrap w-full gap-2 hover:text-blue-500"
+                          type="button"
+                          className="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-gray-700 hover:bg-brand-tertiary-10 hover:text-brand-primary-100"
                           onClick={() => onAction(item.action, info)}
                         >
-                          <Icon name={item.icon} className="w-5 h-5" />
+                          <Icon name={item.icon} className="h-5 w-5" />
                           {item.actionName}
                         </button>
                       </li>
-                    );
-                  })}
+                    ))}
 
-                  {showEditRow ? (
-                    <li className="py-1 border-b w-full">
-                      <button
-                        className="flex h-full gap-2 hover:text-blue-500"
-                        onClick={() => onAction("edit", info)}
-                      >
-                        <MdModeEdit className="w-5 h-5 " /> Düzenle
-                      </button>
-                    </li>
-                  ) : null}
-                  {showDeleteRow ? (
-                    <li className="py-1 w-full">
-                      <button
-                        className="flex w-full gap-2 hover:text-red-500"
-                        onClick={() => onAction("delete", info)}
-                      >
-                        <MdOutlineDelete className="w-5 h-5 " />
-                        Sil
-                      </button>
-                    </li>
-                  ) : null}
-                </ul>
+                    {showEditRow ? (
+                      <li>
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-brand-tertiary-10 hover:text-brand-primary-100"
+                          onClick={() => onAction("edit", info)}
+                        >
+                          <MdModeEdit className="h-5 w-5" aria-hidden="true" />
+                          Düzenle
+                        </button>
+                      </li>
+                    ) : null}
+                    {showDeleteRow ? (
+                      <li className="mt-1 border-t border-brand-tertiary-50 pt-1">
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-red-600 hover:bg-red-50"
+                          onClick={() => onAction("delete", info)}
+                        >
+                          <MdOutlineDelete
+                            className="h-5 w-5"
+                            aria-hidden="true"
+                          />
+                          Sil
+                        </button>
+                      </li>
+                    ) : null}
+                  </ul>
+                </Dropdown>
               </div>
-            </Dropdown>
-          ),
+            );
+          },
         }),
       );
     }
 
     return col;
-  }, []);
+  }, [
+    columnData,
+    enableBulkDelete,
+    showEditColumn,
+    showEditRow,
+    showDeleteRow,
+  ]);
 
-  const [data, setData] = useState(() => [...defaultData]);
+  const [data] = useState(() => [...(tableData ?? [])]);
+  const meta: TableMeta = { onAction, additionalActions };
   const table = useReactTable({
     data,
     columns,
+    meta,
     initialState: {
       pagination: {
         pageSize: 10,
@@ -336,16 +264,25 @@ function TableBuilder({
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
-  const selectedRows = enableBulkDelete
-    ? table.getSelectedRowModel().rows
-    : [];
+  if (!columnData?.length) return null;
+
+  const selectedRows = enableBulkDelete ? table.getSelectedRowModel().rows : [];
+  const filteredCount = table.getFilteredRowModel().rows.length;
 
   return (
-    <div className={`w-full ${className}`}>
-      {showHeader ? (
-        <header className="w-full relative mb-7 flex flex-wrap items-center justify-between gap-4">
-          {showSearchbar ? (
-            <div className="text-md w-full border-b lg:w-[40%] font-medium">
+    <div
+      className={`w-full overflow-hidden rounded-xl border border-brand-tertiary-100 bg-white shadow-sm ${className}`}
+    >
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-tertiary-50 px-4 py-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+          {title ? (
+            <h2 className="font-oswald text-lg text-brand-primary-200">
+              {title}
+            </h2>
+          ) : null}
+          {showHeader && showSearchbar ? (
+            <div className="w-full rounded-lg border border-brand-tertiary-100 bg-brand-tertiary-10 transition focus-within:border-brand-primary-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-tertiary-50 sm:w-80 [&_form]:h-10">
               <Search
                 className="w-full"
                 onSubmit={(val) => setGlobalFilter(val)}
@@ -353,131 +290,142 @@ function TableBuilder({
               />
             </div>
           ) : null}
-
-          <div className="flex gap-2">
-            {selectedRows.length > 0 ? (
-              <Button
-                text={`SEÇİLENLERİ SİL (${selectedRows.length})`}
-                className="!w-max px-4 h-[38px] font-bold mb-3 !bg-red-500 hover:!bg-red-600"
-                onClick={() =>
-                  onAction("bulkDelete", {
-                    rows: selectedRows.map((row) => row.original),
-                  })
-                }
-                icon={<MdOutlineDelete className="ml-1 h-5 w-5" />}
-              />
-            ) : null}
-            {showAddButton ? (
-              <Button
-                text="EKLE"
-                className="!w-[140px] h-[38px] font-bold mb-3"
-                onClick={() => onAction("add")}
-                icon={<MdAdd className="ml-1 h-6 w-6" />}
-              />
-            ) : null}
-          </div>
-        </header>
-      ) : null}
-
-      <div className="lg:w-full h-full px-5 w-full sm:overflow-auto pt-5 border bg-white rounded-lg">
-        <div className="flex justify-between mb-2">
-          {title ? <h2 className="text-lg font-semibold">{title}</h2> : null}
-          <Dropdown
-            button={
-              <MdMenu className="w-5 h-5 cursor-pointer text-gray-400 hover:text-gray-600" />
-            }
-            classNames={"absolute py-2 z-[1] top-7 w-max border bg-white"}
-          >
-            <div className="flex border min-w-20 shadow rounded-md gap-2 absolute top-0 left-[0px] bg-white">
-              <ul className="w-full">
-                <li className="py-1 border-b w-full">
-                  <Button
-                    text="Excel"
-                    className={`hover:!bg-blue-400  hover:!text-white text-sm !bg-black/0 border-b h-full !text-black -w-full ${
-                      title ? "ml-auto" : ""
-                    }`}
-                    onClick={() => exportToExcel(data, `liste.xlsx`)}
-                    icon={<MdFileDownload className="w-4 h-4" />}
-                  />
-                </li>
-              </ul>
-            </div>
-          </Dropdown>
+          {showHeader && !isLoading ? (
+            <span className="whitespace-nowrap rounded-full bg-brand-tertiary-50 px-2.5 py-1 text-xs font-semibold text-brand-primary-100">
+              {filteredCount} kayıt
+            </span>
+          ) : null}
         </div>
 
-        <div className="w-full overflow-x-auto min-h-[220px]">
-          <table className="w-full mb-10 h-full">
-            <thead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr
-                  key={headerGroup.id}
-                  className="border-b border-gray-400 text-sm"
-                >
-                  {headerGroup.headers.map((header, idx) => {
-                    const canSort = header.column.getCanSort();
-                    return (
-                      <th
-                        key={header.id + idx}
-                        colSpan={header.colSpan}
-                        onClick={
-                          canSort
-                            ? header.column.getToggleSortingHandler()
-                            : undefined
-                        }
-                        className={`${
-                          canSort ? "cursor-pointer select-none" : ""
-                        } px-1 text-start text-xs whitespace-nowrap py-2`}
-                      >
-                        <div className="flex items-center gap-1">
-                          {flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                          {canSort ? (
-                            <SortIcon dir={header.column.getIsSorted()} />
-                          ) : null}
-                        </div>
-                      </th>
-                    );
-                  })}
-                </tr>
-              ))}
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <TableCellSkeleton
-                  columnLength={columnData.length + (enableBulkDelete ? 1 : 0)}
-                />
-              ) : null}
-              {!isLoading &&
-                table
-                  .getRowModel()
-                  .rows.slice()
-                  .map((row) => {
-                    return (
-                      <tr
-                        key={row.id}
-                        className="border-b text-sm hover:bg-gray-200"
-                      >
-                        {row.getVisibleCells().map((cell, indx) => {
-                          return (
-                            <td key={cell.id + indx} className="py-1 pr-2">
-                              {flexRender(
-                                cell.column.columnDef.cell,
-                                cell.getContext(),
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-            </tbody>
-          </table>
-          {!isLoading && data.length === 0 ? <TableEmpty /> : null}
-          {showPagination ? <TablePagination table={table} /> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedRows.length > 0 ? (
+            <button
+              type="button"
+              className={`${toolbarButton} border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white`}
+              onClick={() =>
+                onAction("bulkDelete", {
+                  rows: selectedRows.map((row) => row.original),
+                })
+              }
+            >
+              <MdOutlineDelete className="h-5 w-5" aria-hidden="true" />
+              Seçilenleri Sil ({selectedRows.length})
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={`${toolbarButton} border border-brand-tertiary-100 bg-white text-brand-primary-200 hover:bg-brand-tertiary-10`}
+            onClick={() => exportToExcel(data, `liste.xlsx`)}
+          >
+            <MdFileDownload className="h-5 w-5" aria-hidden="true" />
+            Excel
+          </button>
+          {showHeader && showAddButton ? (
+            <button
+              type="button"
+              className={`${toolbarButton} bg-brand-secondary-300 text-white shadow-sm hover:bg-brand-secondary-200`}
+              onClick={() => onAction("add")}
+            >
+              <MdAdd className="h-5 w-5" aria-hidden="true" />
+              Ekle
+            </button>
+          ) : null}
         </div>
       </div>
+
+      {/* Table. `relative` makes this the containing block of absolutely
+          positioned cell content (sr-only labels, menus); otherwise they
+          escape the scroll clip and widen the page on mobile. */}
+      <div className="relative min-h-[220px] w-full overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-brand-tertiary-10 text-xs uppercase tracking-wide text-gray-500">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr
+                key={headerGroup.id}
+                className="border-b border-brand-tertiary-100"
+              >
+                {headerGroup.headers.map((header, idx) => {
+                  const canSort = header.column.getCanSort();
+                  const sorted = header.column.getIsSorted();
+                  return (
+                    <th
+                      key={header.id + idx}
+                      colSpan={header.colSpan}
+                      scope="col"
+                      aria-sort={
+                        sorted === "asc"
+                          ? "ascending"
+                          : sorted === "desc"
+                            ? "descending"
+                            : undefined
+                      }
+                      onClick={
+                        canSort
+                          ? header.column.getToggleSortingHandler()
+                          : undefined
+                      }
+                      className={`${
+                        canSort
+                          ? "cursor-pointer select-none hover:text-brand-primary-200"
+                          : ""
+                      } whitespace-nowrap px-3 py-3 font-semibold first:pl-4 last:pr-4`}
+                    >
+                      <div className="flex items-center gap-1">
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                        {canSort ? <SortIcon dir={sorted} /> : null}
+                      </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody className="divide-y divide-brand-tertiary-50">
+            {isLoading ? (
+              <TableCellSkeleton
+                columnLength={columnData.length + (enableBulkDelete ? 1 : 0)}
+              />
+            ) : null}
+            {!isLoading &&
+              table.getRowModel().rows.map((row) => (
+                <tr
+                  key={row.id}
+                  className={`text-gray-700 transition-colors hover:bg-brand-tertiary-10 ${
+                    row.getIsSelected() ? "bg-brand-tertiary-10" : ""
+                  }`}
+                >
+                  {row.getVisibleCells().map((cell, indx) => (
+                    <td
+                      key={cell.id + indx}
+                      className="px-3 py-2 first:pl-4 last:pr-4"
+                    >
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+        {!isLoading && filteredCount === 0 ? (
+          <TableEmpty
+            text={
+              data.length && globalFilter
+                ? "Aramanızla eşleşen kayıt bulunamadı."
+                : undefined
+            }
+          />
+        ) : null}
+      </div>
+
+      {showPagination && filteredCount > 0 ? (
+        <TablePagination table={table} />
+      ) : null}
     </div>
   );
 }

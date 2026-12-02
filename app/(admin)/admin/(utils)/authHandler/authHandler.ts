@@ -1,7 +1,7 @@
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
-import { authPermissions } from "./authPermissions";
+import { authPermissions, canViewPage } from "./authPermissions";
 
 export const useAuthHandler = () => {
   const { data: session, status } = useSession();
@@ -32,12 +32,7 @@ export const useAuthHandler = () => {
       canDelete: permissions.includes("delete"),
       userData: session?.user,
 
-      canViewMenu: (page: string) => {
-        if (!page) return false;
-        const pName = page.split("/")?.[2] || "dashboard";
-        const pPerms = authPermissions[role]?.[pName];
-        return pPerms?.includes("view") ?? false;
-      },
+      canViewMenu: (page: string) => canViewPage(role, page),
     };
   }, [session, status, pathname]);
 

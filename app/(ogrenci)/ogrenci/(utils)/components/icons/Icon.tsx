@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 type IconProps = {
   name:
     | "play"
@@ -29,6 +31,76 @@ type IconProps = {
   stroke?: string;
   logoText?: string; // for future use if we want to add text-based icons
 };
+
+/**
+ * HappyBrains mark drawn on a 40×40 grid: blue tile, white "H", orange "B",
+ * a smile underneath and a spark in the corner. Gradient ids come from useId
+ * so several logos on one page don't share (and break) each other's defs.
+ */
+function LogoMark() {
+  const uid = useId().replace(/:/g, "");
+  const tile = `hb-tile-${uid}`;
+  const orange = `hb-orange-${uid}`;
+  const gloss = `hb-gloss-${uid}`;
+
+  return (
+    <g>
+      <defs>
+        <linearGradient id={tile} x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#1A8CFF" />
+          <stop offset="1" stopColor="#0040C0" />
+        </linearGradient>
+        <linearGradient id={orange} x1="0" y1="8" x2="0" y2="26" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFC233" />
+          <stop offset="1" stopColor="#FF7A00" />
+        </linearGradient>
+        <linearGradient id={gloss} x1="0" y1="0" x2="0" y2="20" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.22" />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      {/* Tile with a soft top gloss and a hairline inner edge */}
+      <rect width="40" height="40" rx="10" fill={`url(#${tile})`} />
+      <rect width="40" height="40" rx="10" fill={`url(#${gloss})`} />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="39"
+        height="39"
+        rx="9.5"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeOpacity="0.18"
+      />
+
+      <g fill="none" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+        {/* H */}
+        <path d="M8.75 9.5V24.5M16.25 9.5V24.5M8.75 17H16.25" stroke="#FFFFFF" />
+        {/* B */}
+        <path
+          d="M22.5 9.5V24.5M22.5 9.5H26.5A3.5 3.5 0 0 1 26.5 16.5H22.5M22.5 16.5H27.5A4 4 0 0 1 27.5 24.5H22.5"
+          stroke={`url(#${orange})`}
+        />
+      </g>
+
+      {/* Smile */}
+      <path
+        d="M10 29.5Q20 35 30 29.5"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+
+      {/* Spark */}
+      <path
+        d="M33.5 4.25Q33.9 6.6 36.25 7Q33.9 7.4 33.5 9.75Q33.1 7.4 30.75 7Q33.1 6.6 33.5 4.25Z"
+        fill="#FFD84D"
+      />
+    </g>
+  );
+}
 
 function Icon({
   name,
@@ -385,143 +457,51 @@ function Icon({
           <path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm-9 9v-1c0-3.309 2.691-6 6-6h2a1 1 0 011 1v1c0 3.309-2.691 6-6 6H3zm16-6v3h3v2h-3v3h-2v-3h-3v-2h3v-3h2z" />
         </svg>
       );
-    case "logo":
+    case "logo": {
+      const [first = "", second = ""] = (logoText || "").split("-");
       return (
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 160 40"
+          viewBox="0 0 172 40"
           preserveAspectRatio="xMinYMid meet"
+          overflow="visible"
           role="img"
-          aria-label="HappyBrains"
+          aria-label={`${first}${second}` || "HappyBrains"}
           className={className}
           {...rest}
         >
-          <title>HappyBrains</title>
-
-          {/* HappyBrains icon */}
-          <g transform="translate(0 7) scale(0.65)">
-            <defs>
-              <linearGradient id="hb-background" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#087BFA" />
-                <stop offset="100%" stopColor="#0045C9" />
-              </linearGradient>
-
-              <linearGradient id="hb-orange" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FFB900" />
-                <stop offset="100%" stopColor="#FF7900" />
-              </linearGradient>
-            </defs>
-
-            {/* Blue rounded background */}
-            <rect width="48" height="48" rx="9" fill="url(#hb-background)" />
-
-            {/* H */}
-            <path
-              d="M7 15 Q7 13 9 13 H13 Q15 13 15 15 V21 H21 V15 Q21 13 23 13 H27 Q29 13 29 15 V32 Q29 35 26 35 H23 Q21 35 21 33 V27 H15 V33 Q15 35 13 35 H10 Q7 35 7 32 Z"
-              fill="#FFFFFF"
-            />
-
-            {/* B */}
-            <path
-              d="M27 15 Q27 13 30 13 H39 Q44 13 44 19 Q44 22 41 24 Q45 25 45 29 Q45 35 39 35 H29 Q27 35 27 33 Z
-             M33 18 V22 H38 Q40 22 40 20 Q40 18 38 18 Z
-             M33 27 V31 H38 Q41 31 41 29 Q41 27 38 27 Z"
-              fill="url(#hb-orange)"
-              fillRule="evenodd"
-            />
-
-            {/* Accent rays */}
-            <g stroke="#FFD500" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M40 8 L41 5" />
-              <path d="M44 11 L47 8" />
-              <path d="M47 16 L49 16" />
-            </g>
-
-            {/* Underline */}
-            <path
-              d="M7 41 Q21 33 43 38"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
+          <title>{`${first}${second}` || "HappyBrains"}</title>
+          <g transform="translate(0 2) scale(0.9)">
+            <LogoMark />
           </g>
-
-          {/* Logo text */}
           <text
-            x="36"
-            y="32"
+            x="45"
+            y="29.5"
             fontFamily="var(--font-oswald), 'Arial Narrow', 'Roboto Condensed', 'Liberation Sans Narrow', sans-serif"
-            fontSize="26"
-            fontWeight="400"
-            letterSpacing="0"
+            fontSize="25"
+            fontWeight="500"
+            letterSpacing="0.3"
           >
-            <tspan fill="#03A7EB">{logoText?.split("-")[0]}</tspan>
-            <tspan fill="#FF7900">{logoText?.split("-")[1]}</tspan>
+            {/* First word follows the surrounding text colour so the logo
+                works on both dark and light backgrounds. */}
+            <tspan fill="currentColor">{first}</tspan>
+            <tspan fill="#FF8A1F">{second}</tspan>
           </text>
         </svg>
       );
+    }
     case "logo-without-text":
       return (
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 58 40"
-          preserveAspectRatio="xMinYMid meet"
+          viewBox="0 0 40 40"
           role="img"
           aria-label="HappyBrains"
           className={className}
           {...rest}
         >
           <title>HappyBrains</title>
-
-          {/* HappyBrains icon */}
-          <g>
-            <defs>
-              <linearGradient id="hb-background" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#087BFA" />
-                <stop offset="100%" stopColor="#0045C9" />
-              </linearGradient>
-
-              <linearGradient id="hb-orange" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FFB900" />
-                <stop offset="100%" stopColor="#FF7900" />
-              </linearGradient>
-            </defs>
-
-            {/* Blue rounded background */}
-            <rect width="48" height="48" rx="9" fill="url(#hb-background)" />
-
-            {/* H */}
-            <path
-              d="M7 15 Q7 13 9 13 H13 Q15 13 15 15 V21 H21 V15 Q21 13 23 13 H27 Q29 13 29 15 V32 Q29 35 26 35 H23 Q21 35 21 33 V27 H15 V33 Q15 35 13 35 H10 Q7 35 7 32 Z"
-              fill="#FFFFFF"
-            />
-
-            {/* B */}
-            <path
-              d="M27 15 Q27 13 30 13 H39 Q44 13 44 19 Q44 22 41 24 Q45 25 45 29 Q45 35 39 35 H29 Q27 35 27 33 Z
-             M33 18 V22 H38 Q40 22 40 20 Q40 18 38 18 Z
-             M33 27 V31 H38 Q41 31 41 29 Q41 27 38 27 Z"
-              fill="url(#hb-orange)"
-              fillRule="evenodd"
-            />
-
-            {/* Accent rays */}
-            <g stroke="#FFD500" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M40 8 L41 5" />
-              <path d="M44 11 L47 8" />
-              <path d="M47 16 L49 16" />
-            </g>
-
-            {/* Underline */}
-            <path
-              d="M7 41 Q21 33 43 38"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </g>
+          <LogoMark />
         </svg>
       );
     case "edit":
@@ -542,6 +522,21 @@ function Icon({
     default:
       return null;
   }
+}
+
+const CATEGORY_ICONS = [
+  "eye",
+  "brain",
+  "text",
+  "book",
+  "test",
+  "lesson",
+  "fast-reading",
+] as const satisfies readonly IconProps["name"][];
+
+/** Maps a menu item's DB `icon` string to a category icon, defaulting to "lesson". */
+export function categoryIcon(icon?: string | null): IconProps["name"] {
+  return CATEGORY_ICONS.find((name) => name === icon) ?? "lesson";
 }
 
 export default Icon;

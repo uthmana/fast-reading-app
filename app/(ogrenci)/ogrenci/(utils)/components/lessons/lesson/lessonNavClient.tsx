@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Button from "../../button/button";
 import Icon from "../../icons/Icon";
 
 interface Props {
   order: number;
   maxOrder: number;
 }
+
+const navBtn =
+  "flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white/10";
 
 export default function LessonNavClient({ order, maxOrder }: Props) {
   const router = useRouter();
@@ -16,38 +18,35 @@ export default function LessonNavClient({ order, maxOrder }: Props) {
   const next = order + 1;
 
   return (
-    <div className="flex gap-3 items-center whitespace-nowrap ml-auto justify-start font-medium">
-      <Button
+    <nav
+      aria-label="Ders gezinme"
+      className="ml-auto flex items-center gap-2 whitespace-nowrap"
+    >
+      <button
+        type="button"
         aria-label="Önceki Ders"
-        text=""
-        className="border !p-1 rounded !bg-black/0 hover:!bg-brand-primary-50"
-        icon={
-          <Icon
-            name="chevron-left"
-            aria-hidden="true"
-            className="w-6 h-6 text-white"
-          />
-        }
+        className={navBtn}
+        disabled={(order || 1) <= 1}
         onClick={() => router.push(`/ogrenci/dersler/${Math.max(prev, 1)}`)}
-      />
-      {order || 1}. Ders
-      <Button
+      >
+        <Icon name="chevron-left" aria-hidden="true" className="h-5 w-5" />
+      </button>
+      <span className="min-w-[3.5rem] text-center text-sm font-semibold tabular-nums">
+        {order || 1} / {maxOrder}
+      </span>
+      <button
+        type="button"
         aria-label="Sonraki Ders"
-        text=""
-        icon={
-          <Icon
-            name="chevron-right"
-            aria-hidden="true"
-            className="w-6 h-6 text-white"
-          />
-        }
-        className="border !p-1 rounded !bg-black/0 hover:!bg-brand-primary-50"
+        className={navBtn}
+        disabled={next > maxOrder}
         onClick={() => {
           if (next <= maxOrder) {
             router.push(`/ogrenci/dersler/${next}`);
           }
         }}
-      />
-    </div>
+      >
+        <Icon name="chevron-right" aria-hidden="true" className="h-5 w-5" />
+      </button>
+    </nav>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   formatDateTime,
   mapStudyGroup,
@@ -14,21 +13,15 @@ import {
   MdPlayCircle,
 } from "react-icons/md";
 
+import SpeedGauge, {
+  GAUGE_COLORS,
+} from "@/app/(ogrenci)/ogrenci/(utils)/components/speedGauge/speedGauge";
 import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
-import PieChart from "@/app/(ogrenci)/ogrenci/(utils)/components/Charts/pieChart";
+import ProgressCharts from "@/app/(ogrenci)/ogrenci/(utils)/components/progressCharts/progressCharts";
 import Widget from "@/app/(ogrenci)/ogrenci/(utils)/components/widget/widget";
-import BarChart from "@/app/(ogrenci)/ogrenci/(utils)/components/Charts/barChart";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { Card } from "@/app/(ogrenci)/ogrenci/(utils)/components/card/card";
 import Popup from "./components/popup/popup";
 import { fetchData } from "./lib/fetchData/fetchData";
-
-const SpeedGauge = dynamic(
-  () =>
-    import("@/app/(ogrenci)/ogrenci/(utils)/components/speedGauge/speedGauge"),
-  {
-    ssr: false,
-  },
-);
 
 export default function HomeClient({ user, progressSummary }: any) {
   const [isShowTermsAgreedPopUp, setIsShowTermsAgreedPopUp] = useState(false);
@@ -48,38 +41,6 @@ export default function HomeClient({ user, progressSummary }: any) {
       setIsShowIntroTestPopUp(true);
     }
   }, [user?.Student?.termsAgreed, user?.Student?.introTestTaken]);
-
-  const buildData = (
-    key: "wpm" | "correct" | "wpc" | "wpf",
-    variant: string,
-  ) => {
-    const filtered = formatted.filter((i: any) => i.variant === variant);
-    return {
-      data: filtered.map((i: any) => i[key]),
-      categories: filtered.map((i: any) => i.category),
-    };
-  };
-
-  const attempts = user?.Student?.attempts || [];
-  const formatted = attempts?.map(
-    ({ wpm, createdAt, correct, variant, wpf }: any) => ({
-      wpm,
-      wpf,
-      correct,
-      variant,
-      category: formatDateTime(createdAt),
-    }),
-  );
-
-  const fastReadingData = useMemo(() => {
-    if (!attempts?.length) return { data: [], categories: [] };
-    return buildData("wpm", "FASTREADING");
-  }, [attempts]);
-
-  const fastVisionData = useMemo(() => {
-    if (!attempts?.length) return { data: [], categories: [] };
-    return buildData("wpf", "FASTVISION");
-  }, [attempts]);
 
   const handleUserPolicy = async () => {
     const { Student } = user;
@@ -107,276 +68,192 @@ export default function HomeClient({ user, progressSummary }: any) {
     }
   };
 
+  const lessonsPercent = progressSummary?.lessons?.correct || 0;
+  const startDate = formatDateTime(user?.Student?.startDate);
+  const endDate = formatDateTime(user?.Student?.endDate);
+
   return (
-    <section className="flex w-full flex-col items-center justify-center  p-3">
-      <div className="pb-3 pt-2 mb-2 flex justify-start  border-b border-dotted border-black  w-full">
-        <h1 className="flex items-center font-oswald text-2xl">
-          <span className="mr-2 font-light">Hoşgeldin,</span>
-          <span className="whitespace-nowrap ">{user?.name}</span>
-        </h1>
+    <section className="flex w-full flex-col gap-5 p-3 lg:p-5">
+      {/* Hero */}
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100 px-5 py-6 text-white shadow-sm sm:px-8 sm:py-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-primary-50/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-brand-secondary-300/20 blur-3xl"
+        />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-oswald text-2xl leading-tight sm:text-3xl">
+              <span className="font-light text-white/80">Hoş geldin, </span>
+              <span className="font-semibold">{user?.name}</span>
+            </h1>
+            <p className="mt-2 text-sm text-white/70">
+              Bugün okuma hızını bir adım daha ileri taşımaya hazır mısın?
+            </p>
+          </div>
+          <Link
+            href="/ogrenci/dersler"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-secondary-300 px-5 py-3 font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-brand-secondary-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <MdPlayCircle className="h-6 w-6" aria-hidden="true" />
+            Eğitime Başla
+          </Link>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-4 w-full mb-5 mt-3">
+      {/* Info cards */}
+      <div className="grid gap-4 sm:grid-cols-3">
         <Widget
-          icon={
-            <MdGroups className="w-10 h-10 text-brand-primary-50 transition-transform group-hover:scale-110" />
-          }
+          icon={<MdGroups className="h-7 w-7" aria-hidden="true" />}
           description="Eğitim Grubunuz"
-          title={user?.Student ? mapStudyGroup(user?.Student?.studyGroup) : " "}
-          className="flex-1 !capitalizes bg-white shadow-sm border-brand-tertiary-50"
+          title={
+            user?.Student ? mapStudyGroup(user?.Student?.studyGroup) : null
+          }
         />
         <Widget
-          icon={
-            <MdHourglassTop className="w-10 h-10 text-brand-primary-50 transition-transform group-hover:scale-110" />
-          }
+          icon={<MdHourglassTop className="h-7 w-7" aria-hidden="true" />}
           description="Eğitim Başlangıç"
-          title={formatDateTime(user?.Student?.startDate)}
-          className="flex-1 bg-white shadow-sm border-brand-tertiary-50"
+          title={startDate}
         />
         <Widget
-          icon={
-            <MdHourglassBottom className="w-10 h-10 text-brand-primary-50 transition-transform group-hover:scale-110" />
-          }
+          icon={<MdHourglassBottom className="h-7 w-7" aria-hidden="true" />}
           description="Eğitim Bitiş"
-          title={formatDateTime(user?.Student?.endDate)}
-          className="flex-1 bg-white shadow-sm border-brand-tertiary-50"
+          title={endDate}
         />
-        <Link
-          className="inline-block flex-1 lg:max-w-[32.3%]"
-          href={"/ogrenci/dersler"}
-        >
-          <Widget
-            icon={
-              <MdPlayCircle className="w-10 h-10 transition-transform text-white group-hover:scale-110" />
-            }
-            title="Eğitime Başla"
-            className="flex-1 border-brand-tertiary-50 bg-gradient-to-r from-brand-primary-50 to-brand-primary-200 hover:!bg-blue-700 text-white"
-          />
-        </Link>
       </div>
 
-      <div className="flex  bg-white flex-col w-full mb-5 rounded shadow-sm py-10 border border-brand-tertiary-50">
-        <div className="flex min-h-[180px] flex-wrap gap-4">
+      {/* Gauges */}
+      <Card
+        title="Genel Durumunuz"
+        action={
+          <ul
+            aria-label="Renk açıklaması"
+            className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500"
+          >
+            {GAUGE_LEGEND.map(({ color, label }) => (
+              <li key={label} className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
+                />
+                {label}
+              </li>
+            ))}
+          </ul>
+        }
+      >
+        <div className="grid gap-8 sm:grid-cols-3 sm:gap-4">
           <SpeedGauge
-            className="flex-1"
-            title="Dersler %${value}"
+            label="Dersler"
+            unit="%"
+            prefixUnit
             max={100}
-            value={progressSummary?.lessons?.correct}
-            needleColor={companyInfo.chartColor}
+            value={lessonsPercent}
           />
           <SpeedGauge
-            className="flex-1"
-            title={`Okuma Hızınız ${progressSummary?.fastReadingProgress?.wpm} kl/dk`}
+            label="Okuma Hızınız"
+            unit="kl/dk"
             max={1500}
-            value={
-              (progressSummary?.fastReadingProgress &&
-              progressSummary?.fastReadingProgress?.wpm > 1500
-                ? 1500
-                : progressSummary?.fastReadingProgress?.wpm) ?? 0
-            }
-            ranges={{ red: [0, 200], blue: [100, 500], green: [500, 1500] }}
-            segmentsList={[
-              { start: 0, end: 100, color: "#ff1d00" },
-              { start: 100, end: 200, color: "#1c7ff3" },
-              { start: 200, end: 500, color: "#0cc042" },
-              { start: 500, end: 750, color: "#0cc042" },
-              { start: 750, end: 1000, color: "#0cc042" },
-              { start: 1000, end: 1500, color: "#0cc042" },
-            ]}
-            needleColor={companyInfo.chartColor}
+            value={progressSummary?.fastReadingProgress?.wpm}
+            zones={READING_ZONES}
           />
           <SpeedGauge
-            className="flex-1"
-            title="Anlama Hızınız %${value}"
+            label="Anlama Oranınız"
+            unit="%"
+            prefixUnit
             max={100}
             value={progressSummary?.fastUnderstandingProgress?.correct}
-            needleColor={companyInfo.chartColor}
           />
         </div>
-        <div className="flex flex-wrap gap-1 w-full justify-center font-medium items-center text-xs">
-          <span className="text-[#ff1d00]">- Çok zayıf, geliştirin</span>
-          <span className="text-[#1c7ff3]">
-            - Başarmak için biraz daha gayret
-          </span>
-          <span className="text-[#0cc042]">- Çok güzel, devam et</span>
-        </div>
-      </div>
+      </Card>
 
-      <div className="flex w-full flex-wrap mb-5 gap-4">
-        <div className="flex-1 bg-white h-[400px] border border-brand-tertiary-50 pb-16 py-5 px-4 rounded shadow-sm">
-          <h2 className="mb-4 font-oswald font-normal text-lg">
-            Seviye Gelişim Durumunuz
-          </h2>
-          <BarChart
-            chartData={[
-              {
-                name: "Anlama",
-                data: fastVisionData.data || [],
-              },
-            ]}
-            chartOptions={{
-              chart: {
-                id: "basic-bar",
-              },
-              colors: [companyInfo.chartColor],
-              xaxis: {
-                categories: fastVisionData.categories || [],
-              },
-            }}
+      <ProgressCharts
+        attempts={user?.Student?.attempts}
+        lessons={progressSummary?.lessons}
+      />
+
+      <Popup
+        title="Kullanım Sözleşmesi"
+        showCloseIcon={false}
+        show={isShowTermsAgreedPopUp}
+        onClose={() => setIsShowTermsAgreedPopUp(false)}
+      >
+        <div className="space-y-5 text-justify text-sm leading-relaxed text-gray-700">
+          <p>
+            HappyBrains Etkin Hızlı Okuma (MY&EHO) yazılımına ilişkin telif
+            hakkı ve bu yazılımda yer alan bilgilerin ve yazılımların telif
+            hakları HappyBrains'a aittir. Tüm hakları saklıdır. Bu yazılımda
+            yer alan bilgi ve yazılım yeniden üretilemez, çoğaltılamaz,
+            kopyalanamaz, aktarılamaz, dağıtılamaz, depolanamaz,
+            değiştirilemez, indirilemez veya HappyBrains önceden yazılı bir
+            onay vermeden herhangi bir ticari amaçla, başka şekillerde
+            kullanılamaz.
+          </p>
+          <p>
+            Bu bilgi veya yazılım hiçbir koşulda üçüncü şahıslara tedarik
+            edilemez. Aksi takdirde Telif Hakları kanunu gereğince hukuki
+            işlem başlatıcaktır. Bu yazılım eğitim amaçlı hazırlanmış olup,
+            kullanıcılara hediye edilmiştir.
+          </p>
+          <Button
+            isSubmiting={isTermsPolicy}
+            loading={isTermsPolicy}
+            text="Okudum Onayladım"
+            onClick={handleUserPolicy}
+            className="!bg-brand-primary-100 font-semibold transition-colors hover:!bg-brand-primary-150"
           />
         </div>
-        <div className="flex-1 bg-white h-[400px] border border-brand-tertiary-50 pb-16 py-5 px-4 rounded shadow-sm">
-          <h2 className="mb-4 font-oswald font-normal text-lg">
-            Hızlı Okuma Gelişim Durumunuz
-          </h2>
-          <BarChart
-            chartData={[
-              {
-                name: "Okuma Hızı",
-                data: fastReadingData.data || [],
-              },
-            ]}
-            chartOptions={{
-              chart: {
-                id: "basic-bar",
-              },
-              colors: [companyInfo.chartColor],
-              xaxis: {
-                categories: fastReadingData.categories || [],
-              },
-            }}
-          />
+      </Popup>
+
+      <Popup
+        title="Seviye Belirleme Testi"
+        showCloseIcon={false}
+        show={isShowIntroTestPopUp}
+        onClose={() => setIsShowIntroTestPopUp(false)}
+      >
+        <div className="space-y-5 text-justify text-sm leading-relaxed text-gray-700">
+          <p>
+            Hızlı Okuma uygulamasına hoş geldiniz! Eğitim programımıza
+            başlamadan önce, okuma hızınızı ve anlama becerilerinizi
+            değerlendirmek için kısa bir seviye belirleme testi yapmanızı
+            öneriyoruz. Bu test, mevcut okuma seviyenizi anlamamıza ve size en
+            uygun eğitim materyallerini sunmamıza yardımcı olacaktır.
+          </p>
+          <p>
+            Üç farklı test (test1, test2, test3), okuma hızınızı ve anlama
+            becerilerinizi ölçmek için tasarlanmıştır. Testi tamamladıktan
+            sonra sonuçlarınızı analiz edecek ve eğitim programınızı
+            kişiselleştireceğiz. Bu sayede öğrenme deneyiminizi optimize ederek
+            hedeflerinize daha hızlı ulaşmanıza yardımcı olacağız.
+          </p>
+          <p>Hazırsanız, Teste başla butonuna basarak hemen başlayabilirsiniz.</p>
+          <Link
+            href={`/ogrenci/okuma-anlama-testleri/anlama-testi?introtest=${(
+              (user?.Student?.introTestTaken ?? 0) + 1
+            ).toString()}`}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-secondary-300 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2"
+          >
+            <MdPlayCircle className="h-5 w-5" aria-hidden="true" />
+            Teste başla
+          </Link>
         </div>
-      </div>
-
-      <div className="flex w-full mb-5 flex-wrap gap-4">
-        <div className="flex-1 bg-white h-[400px] border border-brand-tertiary-50 pb-16 py-5 px-4 rounded shadow-sm">
-          <h2 className="mb-4 font-oswald font-normal text-lg">
-            Yapılan Ödev Grafiği
-          </h2>
-          <PieChart
-            chartOptions={{
-              chart: {
-                id: "basic-pie",
-                type: "pie",
-              },
-              labels: ["Yapılan Ders", "Yapılmayan Ders"],
-              colors: [companyInfo.chartColor, "#dc3912"],
-
-              legend: {
-                position: "bottom",
-              },
-            }}
-            chartData={[
-              progressSummary?.lessons?.correct || 0,
-              100 - (progressSummary?.lessons?.correct || 0),
-            ]}
-          />
-        </div>
-        <div className="flex-1 bg-white h-[400px] border border-brand-tertiary-50 pb-16 py-5 px-4  rounded shadow-sm">
-          <h2 className="mb-4 font-oswald font-normal text-lg">Anlama Oranı</h2>
-          <PieChart
-            chartOptions={{
-              chart: {
-                id: "basic-pie",
-                type: "pie",
-              },
-              labels: ["Anlama Oranı", "Anlama Oranı Dışında"],
-              colors: [companyInfo.chartColor, "#dc3912"],
-              legend: {
-                position: "bottom",
-              },
-            }}
-            chartData={[
-              progressSummary?.fastUnderstandingProgress?.correct || 0,
-              100 - (progressSummary?.fastUnderstandingProgress?.correct || 0),
-            ]}
-          />
-        </div>
-      </div>
-
-      {isShowTermsAgreedPopUp ? (
-        <Popup
-          overlayClass="z-[51]"
-          showCloseIcon={false}
-          show={isShowTermsAgreedPopUp}
-          onClose={() => setIsShowTermsAgreedPopUp(false)}
-          bodyClass="!py-0"
-        >
-          <h1 className="text-xl font-bold mb-5 py-4 border-b-2 border-blue-400 px-8 bg-[#f5f5f5]">
-            KULLANIM SÖZLEŞMESİ
-          </h1>
-          <div className="text-justify text-sm space-y-5 pb-8 px-8">
-            <p>
-              HappyBrains Etkin Hızlı Okuma (MY&EHO) yazılımına ilişkin telif
-              hakkı ve bu yazılımda yer alan bilgilerin ve yazılımların telif
-              hakları HappyBrains'a aittir. Tüm hakları saklıdır. Bu yazılımda
-              yer alan bilgi ve yazılım yeniden üretilemez, çoğaltılamaz,
-              kopyalanamaz, aktarılamaz, dağıtılamaz, depolanamaz,
-              değiştirilemez, indirilemez veya HappyBrains önceden yazılı bir
-              onay vermeden herhangi bir ticari amaçla, başka şekillerde
-              kullanılamaz.
-            </p>
-            <p>
-              Bu bilgi veya yazılım hiçbir koşulda üçüncü şahıslara tedarik
-              edilemez. Aksi takdirde Telif Hakları kanunu gereğince hukuki
-              işlem başlatıcaktır. Bu yazılım eğitim amaçlı hazırlanmış olup,
-              kullanıcılara hediye edilmiştir.
-            </p>
-            <Button
-              isSubmiting={isTermsPolicy}
-              loading={isTermsPolicy}
-              text="Okudum Onayladım"
-              onClick={handleUserPolicy}
-              className="!bg-brand-primary-100"
-            />
-          </div>
-        </Popup>
-      ) : null}
-
-      {isShowIntroTestPopUp ? (
-        <Popup
-          overlayClass="z-[51]"
-          showCloseIcon={false}
-          show={isShowIntroTestPopUp}
-          onClose={() => setIsShowIntroTestPopUp(false)}
-          bodyClass="block !py-0 w-full"
-        >
-          <h1 className="text-xl font-bold mb-5 py-5 border-b-2 border-blue-400 px-8 bg-[#f5f5f5]">
-            🎉 Seviye Belirleme Testi 🎉
-          </h1>
-
-          <div className="text-justify text-sm space-y-5 pb-8 px-8">
-            <p>
-              Hızlı Okuma uygulamasına hoş geldiniz! Eğitim programımıza
-              başlamadan önce, okuma hızınızı ve anlama becerilerinizi
-              değerlendirmek için kısa bir seviye belirleme testi yapmanızı
-              öneriyoruz. Bu test, mevcut okuma seviyenizi anlamamıza ve size en
-              uygun eğitim materyallerini sunmamıza yardımcı olacaktır.
-            </p>
-            <p>
-              Üç farklı test (test1, test2, test3), okuma hızınızı ve anlama
-              becerilerinizi ölçmek için tasarlanmıştır. Testi tamamladıktan
-              sonra sonuçlarınızı analiz edecek ve eğitim programınızı
-              kişiselleştireceğiz. Bu sayede öğrenme deneyiminizi optimize
-              ederek hedeflerinize daha hızlı ulaşmanıza yardımcı olacağız.
-            </p>
-            <p>Hazırsanız, BAŞLA butonuna basarak hemen başlayabilirsiniz.</p>
-            <Link
-              href={`/ogrenci/okuma-anlama-testleri/anlama-testi?introtest=${(
-                user?.Student.introTestTaken + 1
-              ).toString()}`}
-              className="block"
-            >
-              <Button
-                icon={<MdPlayCircle className="w-6 h-6 text-white" />}
-                text="TEST BAŞLA"
-                className="!bg-brand-primary-100"
-              />
-            </Link>
-          </div>
-        </Popup>
-      ) : null}
+      </Popup>
     </section>
   );
 }
+
+const GAUGE_LEGEND = [
+  { color: GAUGE_COLORS.low, label: "Çok zayıf, geliştirin" },
+  { color: GAUGE_COLORS.mid, label: "Biraz daha gayret" },
+  { color: GAUGE_COLORS.high, label: "Çok güzel, devam et" },
+];
+
+const READING_ZONES = [
+  { to: 100, color: GAUGE_COLORS.low, label: "Çok zayıf, geliştirin" },
+  { to: 200, color: GAUGE_COLORS.mid, label: "Biraz daha gayret" },
+  { to: 1500, color: GAUGE_COLORS.high, label: "Çok güzel, devam et" },
+];
