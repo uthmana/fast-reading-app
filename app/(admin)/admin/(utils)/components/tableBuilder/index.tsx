@@ -5,7 +5,6 @@ import {
   MdOutlineDelete,
   MdAdd,
   MdFileDownload,
-  MdChecklist,
   MdMoreVert,
   MdUnfoldMore,
   MdArrowUpward,
@@ -25,21 +24,14 @@ import {
 
 import TablePagination from "./tablePagination";
 import TableEmpty from "./tableEmpty";
-import { columnsData, ColumnsKey } from "./columnsData";
-import Link from "next/link";
+import { columnsData, ColumnsKey, TableColumn } from "./columnsData";
+import { cellTitle, renderCell, TableMeta } from "./cellRenderers";
 import Search from "../search/search";
 import Dropdown from "../dropdown/dropdown";
 
-import {
-  exportToExcel,
-  formatDateTime,
-  formatNumberLocale,
-} from "../../helpers";
+import { exportToExcel } from "../../helpers";
 import { TableCellSkeleton } from "../skeletons/skeleton";
 import Icon from "../icons/Icon";
-import UserInfo from "../userInfo/UserInfo";
-import { studyGroupOptions } from "../../constants/constant";
-import { percentColor } from "@/app/(ogrenci)/ogrenci/(utils)/components/testResults/resultParts";
 
 function IndeterminateCheckbox({
   indeterminate = false,
@@ -68,35 +60,7 @@ function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
   return <MdUnfoldMore className="h-4 w-4 text-gray-300" />;
 }
 
-/** Light-blue chip, e.g. a study group. */
-function Chip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="whitespace-nowrap rounded-full bg-brand-tertiary-50 px-2 py-0.5 text-xs font-semibold text-brand-primary-100">
-      {children}
-    </span>
-  );
-}
-
-/** Small square icon button used inside cells (quiz, exercises). */
-function CellIconButton({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-lg border border-brand-tertiary-100 text-brand-primary-100 transition hover:bg-brand-primary-100 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50"
-    >
-      <MdChecklist className="h-5 w-5" aria-hidden="true" />
-    </button>
-  );
-}
+const columnHelper = createColumnHelper<any>();
 
 const toolbarButton =
   "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2";
@@ -118,136 +82,17 @@ function TableBuilder({
   additionalActions = [],
   enableBulkDelete = false,
 }: any) {
-  const columnData = columnsData[columnKey as ColumnsKey];
-  if (!columnData || !columnData.length) return null;
-  let defaultData = tableData;
+  const columnData: readonly TableColumn[] | undefined =
+    columnsData[columnKey as ColumnsKey];
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [rowSelection, setRowSelection] = React.useState({});
 
-  const columnHelper = createColumnHelper<any>();
-
-  const renderValue = (
-    item: { type: string; lengthName: string; link: string; objectMap?: any },
-    info: any,
-  ) => {
-    const { type, lengthName, link, objectMap } = item;
-    const value = info.getValue();
-    const id = info.row.original.id;
-    if (type === "date") {
-      return formatDateTime(value);
-    }
-    if (type === "fullDate") {
-      return formatDateTime(value, true);
-    }
-    if (type === "boolean") {
-      return (
-        <span
-          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            value
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-amber-50 text-amber-700"
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`h-1.5 w-1.5 rounded-full ${
-              value ? "bg-emerald-500" : "bg-amber-500"
-            }`}
-          />
-          {objectMap ? objectMap[value] : value ? "Aktif" : "Pasif"}
-        </span>
-      );
-    }
-    if (type === "subscriber") {
-      return value?.credit;
-    }
-    if (type === "currency") {
-      return formatNumberLocale(value);
-    }
-    if (type === "length") {
-      return (
-        <Link
-          className="font-semibold text-brand-primary-100 hover:underline"
-          href={`${link}${id}`}
-        >{`${lengthName} (${value.length})`}</Link>
-      );
-    }
-    if (type === "category") {
-      return value.title;
-    }
-    if (type === "json") {
-      return (
-        <CellIconButton label="Test" onClick={() => onAction("quiz", info)} />
-      );
-    }
-    if (type === "exercisesJson") {
-      return (
-        <CellIconButton
-          label="Egzersizler"
-          onClick={() => onAction("exercises", info)}
-        />
-      );
-    }
-    if (type === "progress") {
-      const pct = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
-      return (
-        <span className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-16 overflow-hidden rounded-full bg-brand-tertiary-50"
-          >
-            <span
-              className="block h-full rounded-full"
-              style={{ width: `${pct}%`, backgroundColor: percentColor(pct) }}
-            />
-          </span>
-          <span className="font-semibold tabular-nums text-brand-primary-200">
-            %{pct}
-          </span>
-        </span>
-      );
-    }
-    if (type === "html") {
-      return (
-        <span
-          className="text-md block w-full space-y-1"
-          dangerouslySetInnerHTML={{ __html: value }}
-        />
-      );
-    }
-    if (type === "studyGroup") {
-      // Articles relate as { studyGroup }, words as { group }.
-      const groups = Array.isArray(value)
-        ? value.map(
-            (item: { studyGroup?: string; group?: string }) =>
-              item.studyGroup ?? item.group,
-          )
-        : [value];
-      const names = studyGroupOptions
-        .filter((item) => groups.includes(item.value))
-        .map((item) => item.name);
-      if (!names.length) return null;
-      return (
-        <span className="flex flex-wrap gap-1">
-          {names.map((name) => (
-            <Chip key={name}>{name}</Chip>
-          ))}
-        </span>
-      );
-    }
-    if (type === "userInfo") {
-      return <UserInfo userInfo={info.row.original} />;
-    }
-    if (objectMap) {
-      return objectMap[value] || value;
-    }
-
-    return value;
-  };
-
+  // Built once per table shape. Anything that changes between renders
+  // (onAction, additionalActions) is read from `table.options.meta` inside
+  // the cells, so memoised columns never call a stale handler.
   const columns = useMemo(() => {
-    const col: any = [];
+    const col: any[] = [];
     if (enableBulkDelete) {
       col.push(
         columnHelper.display({
@@ -273,39 +118,38 @@ function TableBuilder({
         }),
       );
     }
-    columnData.map((item: any) => {
-      let temp: any = columnHelper.accessor(item.id, {
-        header: () => (
-          <span className="whitespace-nowrap">
-            {item.name}
-            {item.totalCount ? ` (${tableData?.length})` : null}
-          </span>
-        ),
-        cell: (info) => {
-          const raw = info.getValue();
-          return (
-            <div
-              className={`flex min-h-8 items-center ${
-                item.nowrap ? "max-w-[10rem]" : "line-clamp-4"
-              }`}
-              title={
-                item.type !== "userInfo" &&
-                (typeof raw === "string" || typeof raw === "number")
-                  ? String(raw)
-                  : undefined
-              }
-            >
-              {item.nowrap ? (
-                <span className="truncate">{renderValue(item, info)}</span>
-              ) : (
-                renderValue(item, info)
-              )}
-            </div>
-          );
-        },
-      });
-      col.push(temp);
-    });
+    for (const column of columnData ?? []) {
+      col.push(
+        columnHelper.accessor(column.id, {
+          header: ({ table }) => (
+            <span className="whitespace-nowrap">
+              {column.name}
+              {column.totalCount
+                ? ` (${table.getCoreRowModel().rows.length})`
+                : null}
+            </span>
+          ),
+          cell: (info) => {
+            const { onAction } = info.table.options.meta as TableMeta;
+            const content = renderCell(column, info, onAction);
+            return (
+              <div
+                className={`flex min-h-8 items-center ${
+                  column.nowrap ? "max-w-[10rem]" : "line-clamp-4"
+                }`}
+                title={cellTitle(column, info.getValue())}
+              >
+                {column.nowrap ? (
+                  <span className="truncate">{content}</span>
+                ) : (
+                  content
+                )}
+              </div>
+            );
+          },
+        }),
+      );
+    }
 
     if (showEditColumn) {
       col.push(
@@ -313,6 +157,8 @@ function TableBuilder({
           header: () => <span className="sr-only">İşlemler</span>,
           id: "edit",
           cell: (info) => {
+            const { onAction, additionalActions } = info.table.options
+              .meta as TableMeta;
             // Open the menu upwards on the last rows so the table's scroll
             // container doesn't clip it.
             const pageRows = info.table.getRowModel().rows;
@@ -384,12 +230,20 @@ function TableBuilder({
     }
 
     return col;
-  }, []);
+  }, [
+    columnData,
+    enableBulkDelete,
+    showEditColumn,
+    showEditRow,
+    showDeleteRow,
+  ]);
 
-  const [data, setData] = useState(() => [...defaultData]);
+  const [data] = useState(() => [...(tableData ?? [])]);
+  const meta: TableMeta = { onAction, additionalActions };
   const table = useReactTable({
     data,
     columns,
+    meta,
     initialState: {
       pagination: {
         pageSize: 10,
@@ -410,6 +264,8 @@ function TableBuilder({
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
+  if (!columnData?.length) return null;
+
   const selectedRows = enableBulkDelete ? table.getSelectedRowModel().rows : [];
   const filteredCount = table.getFilteredRowModel().rows.length;
 

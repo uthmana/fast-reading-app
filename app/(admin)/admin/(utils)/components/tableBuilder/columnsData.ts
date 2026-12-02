@@ -1,3 +1,36 @@
+/** Cell styles; each has a renderer in `cellRenderers.tsx` ("string" and
+ * "registrationType" render the value, mapped through `objectMap`). */
+export type ColumnType =
+  | "string"
+  | "registrationType"
+  | "date"
+  | "fullDate"
+  | "boolean"
+  | "subscriber"
+  | "currency"
+  | "length"
+  | "category"
+  | "json"
+  | "exercisesJson"
+  | "progress"
+  | "studyGroup"
+  | "userInfo";
+
+export type TableColumn = {
+  id: string;
+  name: string;
+  type: ColumnType;
+  /** Display labels for raw values (also used by "boolean"). */
+  objectMap?: Readonly<Record<string, string>>;
+  /** One line, truncated at 10rem; full value in the tooltip. */
+  nowrap?: boolean;
+  /** Append the row count to the header. */
+  totalCount?: boolean;
+  /** "length": link prefix (row id is appended) and label. */
+  link?: string;
+  lengthName?: string;
+};
+
 export const columnsData = {
   usersColumn: [
     { id: "id", name: "#", type: "string" },
@@ -183,7 +216,6 @@ export const columnsData = {
     { id: "subscriber", name: "Kurum", type: "string" },
     { id: "endDate", name: "Bitiş Tarihi", type: "date" },
   ],
-} as const;
+} as const satisfies Record<string, readonly TableColumn[]>;
 
 export type ColumnsKey = keyof typeof columnsData;
-export type Column = (typeof columnsData)[ColumnsKey][number];
