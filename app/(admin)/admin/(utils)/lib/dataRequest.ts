@@ -7,6 +7,7 @@ import {
   DashboardStats,
   TeacherTypes,
 } from "./dataModel";
+import { VIDEO_LOCKED_MENU_LINKS } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/menuVideos";
 
 type Props = {
   role: string;
@@ -224,6 +225,25 @@ export const getRegistrations = async () => {
     return registrations;
   } catch (error) {
     console.error("Error fetching test registrations:", error);
+    return [];
+  }
+};
+// Intro video and description of each student menu section (global, ADMIN).
+export const getMenuVideos = async () => {
+  try {
+    return await prisma.menuItem.findMany({
+      where: { isActive: true, link: { notIn: VIDEO_LOCKED_MENU_LINKS } },
+      orderBy: { order: "asc" },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        icon: true,
+        youtubeId: true,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching menu videos:", error);
     return [];
   }
 };
