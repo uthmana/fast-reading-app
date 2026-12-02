@@ -289,7 +289,9 @@ function TableBuilder({
           const raw = info.getValue();
           return (
             <div
-              className="line-clamp-4 flex min-h-8 items-center"
+              className={`flex min-h-8 items-center ${
+                item.nowrap ? "max-w-[10rem]" : "line-clamp-4"
+              }`}
               title={
                 item.type !== "userInfo" &&
                 (typeof raw === "string" || typeof raw === "number")
@@ -297,7 +299,11 @@ function TableBuilder({
                   : undefined
               }
             >
-              {renderValue(item, info)}
+              {item.nowrap ? (
+                <span className="truncate">{renderValue(item, info)}</span>
+              ) : (
+                renderValue(item, info)
+              )}
             </div>
           );
         },

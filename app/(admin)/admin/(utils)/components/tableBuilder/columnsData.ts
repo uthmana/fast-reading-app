@@ -23,7 +23,7 @@ export const columnsData = {
     { id: "name", name: "Öğrenci Adı", type: "userInfo" },
     { id: "email", name: "E-posta", type: "string" },
     { id: "studyGroup", name: "Eğitim Grubu", type: "studyGroup" },
-    { id: "class", name: "Sınıf", type: "string" },
+    { id: "class", name: "Sınıf", type: "string", nowrap: true },
     { id: "endDate", name: "Bitiş Tarihi", type: "date" },
     { id: "progress", name: "Ödev", type: "progress" },
     { id: "active", name: "Durum", type: "boolean" },
@@ -32,9 +32,9 @@ export const columnsData = {
     { id: "id", name: "#", type: "string" },
     { id: "name", name: "Öğrenci Adı", type: "userInfo" },
     { id: "email", name: "E-posta", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroup", name: "Eğitim Grubu", type: "studyGroup" },
-    { id: "class", name: "Sınıf", type: "string" },
+    { id: "class", name: "Sınıf", type: "string", nowrap: true },
     { id: "endDate", name: "Bitiş Tarihi", type: "date" },
     { id: "progress", name: "Ödev", type: "progress" },
     { id: "active", name: "Durum", type: "boolean" },
@@ -52,7 +52,7 @@ export const columnsData = {
     { id: "id", name: "#", type: "string" },
     { id: "title", name: "Başlık", type: "string" },
     { id: "category", name: "kategori", type: "category" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroups", name: "Eğitim Grubu", type: "studyGroup" },
     { id: "hasQuestion", name: "Soru", type: "boolean" },
     { id: "tests", name: "Test", type: "json" },
@@ -67,7 +67,7 @@ export const columnsData = {
   adminCategoryColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "title", name: "Kategori Adı", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroups", name: "Eğitim Grubu", type: "studyGroup" },
   ],
   lessonColumn: [
@@ -91,7 +91,7 @@ export const columnsData = {
   adminClassColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "name", name: "Sınıf Adı", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroup", name: "Eğitim Grubu", type: "studyGroup" },
     {
       id: "students",
@@ -110,7 +110,7 @@ export const columnsData = {
   adminTeacherColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "name", name: "Öğretmen Ad Soyad", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "active", name: "Durum", type: "boolean" },
   ],
   allWordsColumn: [
@@ -124,7 +124,7 @@ export const columnsData = {
   adminWordsColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "word", name: "kelime", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "similarWord", name: "Benzer", type: "string" },
     { id: "studyGroups", name: "Eğitim Grup", type: "list" },
     { id: "wpc", name: "Seviye", type: "string" },
