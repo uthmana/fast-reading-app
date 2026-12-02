@@ -25,7 +25,7 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-6 w-full border-t border-brand-tertiary-100 px-4 py-5 text-sm text-slate-500 lg:px-0">
+    <footer className="mt-10 w-full border-t border-brand-tertiary-100 px-4 py-3 text-sm text-slate-500 lg:px-0">
       <div className="flex flex-col items-center gap-3 md:flex-row md:justify-between">
         <Link
           href="/ogrenci"
@@ -42,7 +42,10 @@ export default function Footer() {
                 href={`mailto:${contact.email}`}
                 className={`flex items-center gap-1.5 ${linkClass}`}
               >
-                <MdEmail aria-hidden className="h-4 w-4 text-brand-primary-100" />
+                <MdEmail
+                  aria-hidden
+                  className="h-4 w-4 text-brand-primary-100"
+                />
                 {contact.email}
               </a>
             </li>
@@ -55,7 +58,10 @@ export default function Footer() {
                 href={`tel:${companyInfo.phone.replace(/\s/g, "")}`}
                 className={`flex items-center gap-1.5 ${linkClass}`}
               >
-                <MdPhone aria-hidden className="h-4 w-4 text-brand-primary-100" />
+                <MdPhone
+                  aria-hidden
+                  className="h-4 w-4 text-brand-primary-100"
+                />
                 {companyInfo.phone}
               </a>
             </li>
