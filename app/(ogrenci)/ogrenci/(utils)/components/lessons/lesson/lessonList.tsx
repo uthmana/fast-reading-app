@@ -7,6 +7,7 @@ import LessonCongrats from "./lessonCongrats";
 import LessonExerciseItem, { LessonExerciseState } from "./lessonExerciseItem";
 import { generateCertificateSerial } from "@/app/(sertifika)/sertifika/helpers";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
+import { hasMenuVideo } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/menuVideos";
 import InfoSideBar from "@/app/(ogrenci)/ogrenci/(utils)/components/sideBar/infoSideBar";
 
 export default function LessonList({
@@ -22,7 +23,7 @@ export default function LessonList({
   progressSummary: any;
 }) {
   const { menuItems } = useMenu();
-  const videoItems = menuItems?.filter((m) => m.youtubeId !== "");
+  const videoItems = menuItems?.filter(hasMenuVideo);
   const currentLesson = lessonData?.lesson;
   const isAllCompleted = lessonData?.isAllCompleted ?? false;
   const student = session.user.student;

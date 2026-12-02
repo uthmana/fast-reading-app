@@ -2,6 +2,7 @@
 
 import InfoSideBar from "@/app/(ogrenci)/ogrenci/(utils)/components/sideBar/infoSideBar";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
+import { hasMenuVideo } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/menuVideos";
 import Icon from "../../(utils)/components/icons/Icon";
 
 export default function VideoLessonClient({
@@ -10,7 +11,7 @@ export default function VideoLessonClient({
   progressSummary: any;
 }) {
   const { menuItems } = useMenu();
-  const videoItems = menuItems.filter((m) => m.youtubeId !== "");
+  const videoItems = menuItems.filter(hasMenuVideo);
 
   return (
     <div className="w-full mb-5 flex items-start flex-col lg:flex-row justify-start gap-5 px-3">
