@@ -7,7 +7,6 @@ import LessonBoard from "../lessonBoard/lessonBoard";
 import LessonNavClient from "./lessonNavClient";
 import LessonCongrats from "./lessonCongrats";
 import LessonExerciseItem, { LessonExerciseState } from "./lessonExerciseItem";
-import { generateCertificateSerial } from "@/app/(sertifika)/sertifika/helpers";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
 import { hasMenuVideo } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/menuVideos";
 import InfoSideBar from "@/app/(ogrenci)/ogrenci/(utils)/components/sideBar/infoSideBar";
@@ -16,22 +15,21 @@ export default function LessonList({
   maxOrder = 40,
   session,
   lessonData,
+  certificateHref,
   progressSummary,
 }: {
   id?: string;
   maxOrder?: number;
   session: { user: { student: any; role: string } };
-  lessonData: { lesson: any; isAllCompleted: boolean; serial?: string } | null;
+  lessonData: { lesson: any; isAllCompleted: boolean } | null;
+  /** Signed /sertifika link, set once every lesson is finished. */
+  certificateHref?: string | null;
   progressSummary: any;
 }) {
   const { menuItems } = useMenu();
   const videoItems = menuItems?.filter(hasMenuVideo);
   const currentLesson = lessonData?.lesson;
   const isAllCompleted = lessonData?.isAllCompleted ?? false;
-  const student = session.user.student;
-  const serial = isAllCompleted
-    ? generateCertificateSerial(student.id, student.startDate)
-    : "";
 
   const isStudent = session?.user?.role === "STUDENT";
   // Staff preview default lessons: always open, never "done".
@@ -62,7 +60,7 @@ export default function LessonList({
 
       <LessonBoard>
         {isAllCompleted ? (
-          <LessonCongrats serial={serial} />
+          <LessonCongrats certificateHref={certificateHref} />
         ) : (
           <>
             <header className="relative overflow-hidden rounded-xl bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100 px-4 py-4 text-white shadow-sm sm:px-6 sm:py-5">

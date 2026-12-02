@@ -260,6 +260,31 @@ section("9. Login guessing limit");
   results.push({ ok, label: "[NONE] POST /api/auth/callback/credentials — 6th wrong guess is locked", why: errors.join(",") });
 }
 
+// ---------------------------------------------------------------- 10. certificates
+// /sertifika is public (QR verification), so the serial alone, which is
+// guessable (HB-<yyyymm>-<student id>), must never open a certificate: the
+// link also needs `sig`, an HMAC of the serial under the server secret.
+section("10. Certificate links need a valid signature");
+{
+  const { createHmac } = await import("crypto");
+  const env = readFileSync(".env", "utf8");
+  const certSecret = env.match(/^CERTIFICATE_SECRET="?([^"\n]*)"?/m)?.[1] || secret;
+  const sign = (serial) =>
+    createHmac("sha256", certSecret).update("sertifika:v1:" + serial).digest().subarray(0, 16).toString("base64url");
+  const serial = `HB-202001-${FAKE}`;
+  const notFound = (r) =>
+    (r.status === 200 && r.text.includes("Sertifika Bulunamadı") && !r.text.includes("Doğrulanmış sertifika")) ||
+    `status ${r.status}, not-found page=${r.text.includes("Sertifika Bulunamadı")}`;
+  await expect("serial without sig shows not found (and is public, no redirect)", "NONE", "GET",
+    `/sertifika?serial=${serial}`, notFound);
+  await expect("forged sig shows not found", "NONE", "GET",
+    `/sertifika?serial=${serial}&sig=AAAAAAAAAAAAAAAAAAAAAA`, notFound);
+  await expect("sig for another serial shows not found", "NONE", "GET",
+    `/sertifika?serial=${serial}&sig=${sign("HB-202001-000001")}`, notFound);
+  await expect("signed link to a student that doesn't exist shows not found", "NONE", "GET",
+    `/sertifika?serial=${serial}&sig=${sign(serial)}`, notFound);
+}
+
 // ---------------------------------------------------------------- report
 let pass = 0, fail = 0;
 for (const r of results) {

@@ -1,22 +1,47 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { parseCertificateSerial, verifyStudent } from "./helpers";
+import { cache } from "react";
+import {
+  buildVerifyUrl,
+  parseCertificateSerial,
+  verifyStudent,
+} from "./helpers";
+import {
+  certificatePath,
+  isValidCertificateSignature,
+} from "./certificateLink";
 import CertificateView from "./components/certificateView/CertificateView";
 import NotFound from "./components/notFound/NotFound";
 import "./style.css";
 
 export const dynamic = "force-dynamic";
 
+type SearchParams = Promise<{ serial?: string; sig?: string }>;
+
+/**
+ * The verified certificate for the link, or null. The signature is checked
+ * before the database, so an unsigned or forged link learns nothing (not
+ * even whether the serial exists) and gets the same not-found page.
+ */
+const verifySignedSerial = cache(async (serial?: string, sig?: string) => {
+  const { decodedSerial, studentId, isValid } = parseCertificateSerial(serial);
+  if (!isValid || !isValidCertificateSignature(decodedSerial, sig)) return null;
+  const { cert } = await verifyStudent(studentId, decodedSerial);
+  return cert;
+});
+
+// Shared by generateMetadata and the page; cache() runs the lookup once.
+async function loadCertificate(searchParams: SearchParams) {
+  const { serial, sig } = await searchParams;
+  return verifySignedSerial(serial, sig);
+}
+
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ serial?: string }>;
+  searchParams: SearchParams;
 }): Promise<Metadata> {
-  const { serial } = await searchParams;
-  const { decodedSerial, studentId, isValid } = parseCertificateSerial(serial);
-
-  if (!isValid) return { title: "Sertifika bulunamadı" };
-  const { cert } = await verifyStudent(studentId, decodedSerial);
+  const cert = await loadCertificate(searchParams);
   if (!cert) return { title: "Sertifika bulunamadı" };
   return { title: `${cert.holderName} · ${cert.program} Sertifikası` };
 }
@@ -24,32 +49,15 @@ export async function generateMetadata({
 export default async function CertificatePage({
   searchParams,
 }: {
-  searchParams: Promise<{ serial?: string }>;
+  searchParams: SearchParams;
 }) {
-  const { serial } = await searchParams;
-  const { decodedSerial, studentId, isValid } = parseCertificateSerial(serial);
+  const cert = await loadCertificate(searchParams);
+  if (!cert) return <NotFound />;
 
-  if (!isValid) return <NotFound />;
-  const { isVerified, cert } = await verifyStudent(studentId, decodedSerial);
-  if (!isVerified) return <NotFound />;
+  const verifyUrl = buildVerifyUrl(
+    await headers(),
+    certificatePath(cert.serial),
+  );
 
-  // const cert = {
-  //   serial: "HB-202610-000001",
-  //   holderName: "Deneme Kullanıcı",
-  //   program: "Test Program",
-  //   completionDate: "2026-10-26T11:59:50.674Z",
-  //   heading: "Başlık",
-  //   description: ";Açıklama",
-  // };
-
-  // The QR encodes the absolute URL of this very page, so scanning verifies it.
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (host.startsWith("localhost") ? "http" : "https");
-  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? `${proto}://${host}`;
-  const verifyUrl = `${base}sertifika/${cert?.serial ? encodeURIComponent(cert.serial) : ""}`;
-
-  return <CertificateView cert={cert as any} verifyUrl={verifyUrl} />;
+  return <CertificateView cert={cert} verifyUrl={verifyUrl} />;
 }
