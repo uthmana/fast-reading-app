@@ -193,7 +193,10 @@ export default function Whiteboard({
                 role="alert"
                 className="flex items-center gap-1.5 rounded-lg bg-red-500/20 px-3 py-1.5 text-sm font-medium text-red-100 ring-1 ring-red-300/40"
               >
-                <MdErrorOutline className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <MdErrorOutline
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
                 {playError}
               </p>
             )}
