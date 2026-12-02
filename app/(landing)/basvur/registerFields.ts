@@ -1,50 +1,53 @@
 import { studyGroupOptions } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import type { FormField } from "@/app/(landing)/(utils)/components/form/types";
 
+// maxlength values stay within the limits in app/api/registration/route.ts.
 export const registerFields = [
   {
     key: "name",
-    name: "Ad Soyad",
+    label: "Ad Soyad",
     placeholder: "Ad Soyad",
     type: "text",
-    value: { key: "name", type: "string", value: "" },
     required: true,
     maxlength: 50,
+    autoComplete: "name",
+    span: "half",
   },
   {
     key: "email",
-    name: "E-Posta",
-    placeholder: "example@mail.com",
+    label: "E-Posta",
+    placeholder: "ornek@mail.com",
     type: "email",
-    value: { key: "email", type: "string", value: "" },
     required: true,
     maxlength: 100,
+    autoComplete: "email",
+    span: "half",
   },
   {
     key: "phone",
-    name: "Telefon numaranız",
-    placeholder: "",
+    label: "Telefon numaranız",
+    placeholder: "05xx xxx xx xx",
     type: "tel",
-    value: { key: "phone", type: "string", value: "" },
     required: true,
     maxlength: 17,
+    autoComplete: "tel",
+    span: "half",
   },
   {
     key: "studyGroup",
-    name: "Eğitim Grubunuz",
+    label: "Eğitim Grubunuz",
     placeholder: "Seçiniz",
     type: "select",
     options: studyGroupOptions,
-    value: { key: "studyGroup", type: "string", value: "" },
     required: true,
+    span: "half",
   },
-
   {
     key: "message",
-    name: "Açıklama",
-    placeholder: "",
+    label: "Açıklama",
     type: "textarea",
-    value: { key: "message", type: "string", value: "" },
     required: false,
     rows: 3,
+    maxlength: 2000,
   },
-];
+] as const satisfies readonly FormField[];
