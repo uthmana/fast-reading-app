@@ -4,6 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
+import {
+  MdImage,
+  MdLink,
+  MdPictureAsPdf,
+  MdPrint,
+  MdVerified,
+} from "react-icons/md";
+import type { IconType } from "react-icons";
+import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
+import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import { brand, Certificate, formatDate } from "../../helpers";
 
 const W = 1123; // A4 landscape @ 96dpi
@@ -38,6 +48,31 @@ function Waves({ className }: { className: string }) {
         />
       ))}
     </svg>
+  );
+}
+
+/** Secondary hero action: white outline pill on the navy background. */
+function ActionButton({
+  icon: IconComponent,
+  onClick,
+  disabled,
+  children,
+}: {
+  icon: IconType;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-60"
+    >
+      <IconComponent className="h-5 w-5" aria-hidden="true" />
+      {children}
+    </button>
   );
 }
 
@@ -76,7 +111,7 @@ export default function CertificateView({
     });
   }, []);
 
-  const fileBase = `sertifika-${cert?.serial}`;
+  const fileBase = `sertifika-${cert.serial}`;
 
   const downloadPng = async () => {
     try {
@@ -107,8 +142,8 @@ export default function CertificateView({
       });
       pdf.addImage(url, "PNG", 0, 0, W, H);
       pdf.setProperties({
-        title: `${cert?.holderName} - ${cert?.program}`,
-        subject: cert?.serial,
+        title: `${cert.holderName} - ${cert.program}`,
+        subject: cert.serial,
       });
       pdf.save(`${fileBase}.pdf`);
     } catch {
@@ -127,94 +162,161 @@ export default function CertificateView({
     }
   };
 
+  const completion = cert.completionDate
+    ? formatDate(cert.completionDate)
+    : null;
+
   return (
-    <main className="page">
-      <div className="verified">
-        <span className="dot" /> Bu sertifika kayıtlarımızda doğrulandı ·{" "}
-        {cert?.serial}
-      </div>
+    <main className="mx-auto w-full max-w-6xl space-y-4 p-3 lg:p-5 print:max-w-none print:space-y-0 print:p-0">
+      <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100 px-5 py-6 text-white shadow-sm sm:px-8 sm:py-8 print:hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-primary-50/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 left-1/4 h-48 w-48 rounded-full bg-brand-secondary-300/20 blur-3xl"
+        />
 
-      <div className="cert-fit" ref={fitRef} style={{ height: H * scale }}>
-        <div className="cert-scaler" style={{ transform: `scale(${scale})` }}>
-          <div
-            className="cert"
-            ref={certRef}
-            style={{ ["--accent" as string]: brand.accent }}
-          >
-            <Waves className="tr" />
-            <Waves className="bl" />
-
-            <div className="brand">
-              <div className="brand-name">{brand.name.toUpperCase()}</div>
-              <div className="brand-tag">{brand.tagline}</div>
-            </div>
-            <div className="contact">
-              <div>{brand.name}</div>
-              <div>
-                <div> {brand.website} </div>
-                <div> {brand.phone}</div>
-                <div> {brand.email}</div>
-              </div>
-            </div>
-
-            <div className="title">SERTİFİKA</div>
-            <div className="kicker">
-              {(cert?.heading ?? "Başarı Sertifikası").toLocaleUpperCase(
-                "tr-TR",
-              )}
-            </div>
-            <div className="program">
-              {cert?.program.toLocaleUpperCase("tr-TR")} EĞİTİMİ
-            </div>
-            <div className="holder">{cert?.holderName}</div>
-            <div className="rule" />
-            <p className="desc">{cert?.description}</p>
-
-            <div className="sig l">
-              <div>{brand.name}</div>
-              <div className="line" />
-              <div className="val">{brand.signerLabel}</div>
-            </div>
-            <div className="sig r">
-              <div>Eğitim Bitiş Tarihi</div>
-              <div className="line" />
-              <div className="val">
-                {cert?.completionDate ? formatDate(cert.completionDate) : ""}
-              </div>
-            </div>
-
-            <div className="qr">
-              <QRCodeSVG
-                value={verifyUrl}
-                size={150}
-                level="M"
-                marginSize={0}
-                bgColor="#fffef8"
-                fgColor="#000000"
+        <div className="relative flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Icon name="logo" logoText={companyInfo.logo} className="h-8" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-green-500/15 px-3 py-1 text-sm font-semibold text-green-200 ring-1 ring-green-400/40">
+              <MdVerified
+                className="h-5 w-5 text-green-300"
+                aria-hidden="true"
               />
-              <div className="serial">Seri No: {cert?.serial}</div>
+              Doğrulanmış sertifika
+            </span>
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-sm uppercase tracking-wider text-white/70">
+              {cert.program} Eğitimi
+            </p>
+            <h1 className="mt-1 break-words font-oswald text-3xl font-normal sm:text-4xl">
+              {cert.holderName}
+            </h1>
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-white/80">
+              {completion && (
+                <div className="flex gap-1.5">
+                  <dt className="text-white/60">Bitiş tarihi:</dt>
+                  <dd className="font-semibold text-white">{completion}</dd>
+                </div>
+              )}
+              <div className="flex gap-1.5">
+                <dt className="text-white/60">Seri No:</dt>
+                <dd className="font-semibold text-white">{cert.serial}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={downloadPdf}
+              disabled={!!busy}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-secondary-300 px-5 py-3 font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-brand-secondary-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-60"
+            >
+              <MdPictureAsPdf className="h-6 w-6" aria-hidden="true" />
+              {busy === "pdf" ? "Hazırlanıyor…" : "PDF indir"}
+            </button>
+            <ActionButton
+              icon={MdImage}
+              onClick={downloadPng}
+              disabled={!!busy}
+            >
+              {busy === "png" ? "Hazırlanıyor…" : "PNG indir"}
+            </ActionButton>
+            <ActionButton icon={MdPrint} onClick={() => window.print()}>
+              Yazdır
+            </ActionButton>
+            <ActionButton icon={MdLink} onClick={copyLink}>
+              Bağlantıyı kopyala
+            </ActionButton>
+          </div>
+
+          <p
+            role="status"
+            className="min-h-5 break-all text-sm text-white/80"
+          >
+            {status}
+          </p>
+        </div>
+      </section>
+
+      <section
+        aria-label="Sertifika önizlemesi"
+        className="min-w-0 rounded-xl border border-brand-tertiary-100 bg-white p-3 shadow-sm sm:p-5 print:border-0 print:p-0 print:shadow-none"
+      >
+        <p className="sr-only">
+          {`${cert.holderName}, ${cert.program} eğitimini ${completion ?? ""} tarihinde tamamladı. Seri numarası ${cert.serial}.`}
+        </p>
+        <div className="cert-fit" ref={fitRef} style={{ height: H * scale }}>
+          <div className="cert-scaler" style={{ transform: `scale(${scale})` }}>
+            <div
+              className="cert"
+              ref={certRef}
+              aria-hidden="true"
+              style={{ ["--accent" as string]: brand.accent }}
+            >
+              <Waves className="tr" />
+              <Waves className="bl" />
+
+              <div className="brand">
+                <div className="brand-name">{brand.name.toUpperCase()}</div>
+                <div className="brand-tag">{brand.tagline}</div>
+              </div>
+              <div className="contact">
+                <div>{brand.name}</div>
+                <div>
+                  <div> {brand.website} </div>
+                  <div> {brand.phone}</div>
+                  <div> {brand.email}</div>
+                </div>
+              </div>
+
+              <div className="title">SERTİFİKA</div>
+              <div className="kicker">
+                {(cert.heading ?? "Başarı Sertifikası").toLocaleUpperCase(
+                  "tr-TR",
+                )}
+              </div>
+              <div className="program">
+                {cert.program.toLocaleUpperCase("tr-TR")} EĞİTİMİ
+              </div>
+              <div className="holder">{cert.holderName}</div>
+              <div className="rule" />
+              <p className="desc">{cert.description}</p>
+
+              <div className="sig l">
+                <div>{brand.name}</div>
+                <div className="line" />
+                <div className="val">{brand.signerLabel}</div>
+              </div>
+              <div className="sig r">
+                <div>Eğitim Bitiş Tarihi</div>
+                <div className="line" />
+                <div className="val">
+                  {completion ?? ""}
+                </div>
+              </div>
+
+              <div className="qr">
+                <QRCodeSVG
+                  value={verifyUrl}
+                  size={150}
+                  level="M"
+                  marginSize={0}
+                  bgColor="#fffef8"
+                  fgColor="#000000"
+                />
+                <div className="serial">Seri No: {cert.serial}</div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-
-      <div className="toolbar">
-        <button className="btn" onClick={downloadPdf} disabled={!!busy}>
-          {busy === "pdf" ? "Hazırlanıyor…" : "PDF indir"}
-        </button>
-        <button className="btn" onClick={downloadPng} disabled={!!busy}>
-          {busy === "png" ? "Hazırlanıyor…" : "PNG indir"}
-        </button>
-        <button className="btn ghost" onClick={() => window.print()}>
-          Yazdır
-        </button>
-        <button className="btn ghost" onClick={copyLink}>
-          Bağlantıyı kopyala
-        </button>
-      </div>
-      <div className="status" role="status">
-        {status}
-      </div>
+      </section>
     </main>
   );
 }
