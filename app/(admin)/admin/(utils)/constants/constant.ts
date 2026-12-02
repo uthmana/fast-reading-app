@@ -20,3 +20,6 @@ export const roleMapped: Record<string, string> = {
   SUBSCRIBER: "Kurum",
   TEACHER: "Öğretmen",
 };
+
+/** Cookie holding the desktop admin sidebar state ("rail" | "open"). */
+export const SIDEBAR_COOKIE = "admin-sidebar";

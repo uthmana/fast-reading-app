@@ -8,6 +8,8 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/app/(auth)/api/auth/authOptions";
 import { STAFF } from "@/app/(auth)/api/auth/apiAuth";
 import { getSubscriberCredit } from "./(utils)/lib/dataRequest";
+import { cookies } from "next/headers";
+import { SIDEBAR_COOKIE } from "./(utils)/constants/constant";
 
 export const metadata = {
   title: "HappyBrains | Yönetim Paneli",
@@ -42,7 +44,7 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="en"
+      lang="tr"
       className={`${oswald.variable} ${tttkb.variable} ${verdana.variable} ${roboto.variable}`}
     >
       <body className="overflow-x-hidden">
@@ -51,7 +53,10 @@ export default async function RootLayout({
             routes={routes}
             userData={session.user}
             credit={credit}
-          >{children}</Navigation>
+            defaultCollapsed={cookies().get(SIDEBAR_COOKIE)?.value === "rail"}
+          >
+            {children}
+          </Navigation>
         </RootProvider>
       </body>
     </html>

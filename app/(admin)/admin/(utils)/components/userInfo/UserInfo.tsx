@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { initials } from "../../helpers/initials";
 import {
   MdCheck,
   MdContentCopy,
@@ -20,15 +21,6 @@ type Props = {
 
 type CopyKey = "username" | "password" | "message";
 
-/** Initials from a Turkish name, e.g. "ayşe yılmaz" → "AY". */
-const initials = (name?: string) =>
-  (name ?? "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toLocaleUpperCase("tr-TR"))
-    .join("") || "?";
 
 /** Clipboard API with a textarea fallback for non-HTTPS (e.g. LAN) setups. */
 async function copyText(text: string) {
