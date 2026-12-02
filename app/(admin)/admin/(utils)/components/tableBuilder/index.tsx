@@ -477,8 +477,10 @@ function TableBuilder({
         </div>
       </div>
 
-      {/* Table */}
-      <div className="min-h-[220px] w-full overflow-x-auto">
+      {/* Table. `relative` makes this the containing block of absolutely
+          positioned cell content (sr-only labels, menus); otherwise they
+          escape the scroll clip and widen the page on mobile. */}
+      <div className="relative min-h-[220px] w-full overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-brand-tertiary-10 text-xs uppercase tracking-wide text-gray-500">
             {table.getHeaderGroups().map((headerGroup) => (
