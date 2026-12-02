@@ -139,7 +139,6 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
           title="Kullanıcı Ekle"
-          overlayClass="z-10"
         >
           <FormBuilder
             id={"user"}

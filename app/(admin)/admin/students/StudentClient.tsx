@@ -235,7 +235,6 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
               ? `${data?.name ?? ""} · ${data?.username ?? ""}`
               : "Zorunlu alanlar * ile işaretlidir."
           }
-          overlayClass="z-10"
         >
           <FormBuilder
             id={userData?.role !== "ADMIN" ? "student" : "registerStudent"}
@@ -263,7 +262,6 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
         onClose={() => setIsShowStudyResultPopUp(false)}
         title={studentResult?.name}
         size="xl"
-        overlayClass="z-10"
       >
         {loadingResult ? (
           <div className="w-full min-h-[400px] flex justify-center items-center">

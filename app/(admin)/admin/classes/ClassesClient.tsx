@@ -122,7 +122,6 @@ export default function classesClient({
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
           title="Sınıf Ekle"
-          overlayClass="z-10"
         >
           <FormBuilder
             id={userData?.role !== "ADMIN" ? "classes" : "registerClasses"}

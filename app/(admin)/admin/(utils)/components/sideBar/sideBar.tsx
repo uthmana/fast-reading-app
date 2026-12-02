@@ -1,9 +1,8 @@
 "use client";
 
-import { usePopup } from "@/app/(ogrenci)/ogrenci/(utils)/providers/popupProvider";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { IoMdGlobe } from "react-icons/io";
 import { MdLogout } from "react-icons/md";
 import { useAuthHandler } from "../../authHandler/authHandler";
@@ -30,7 +29,6 @@ export default function SideBar({
   routes: Route[];
   pathname: string;
 }) {
-  const { isShow } = usePopup();
   const { canViewMenu } = useAuthHandler();
   const normalize = (p: string) => (p === "/" ? "/" : p.replace(/\/+$/, ""));
   const cur = normalize(pathname);
@@ -60,12 +58,6 @@ export default function SideBar({
     search(routes);
     return best;
   }, [cur, routes]);
-
-  useEffect(() => {
-    if (isSidebarOpen && isShow) {
-      setIsSidebarOpen(false);
-    }
-  }, [isShow]);
 
   const handleSignOut = () => {
     signOut({ callbackUrl: "/kurum-giris" });

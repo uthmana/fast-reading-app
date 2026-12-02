@@ -220,7 +220,6 @@ export default function ArticlesClient({
             show={isShowPopUp}
             onClose={() => setIsShowPopUp(false)}
             title="Okuma Metin Ekle"
-            overlayClass="z-10"
           >
             <FormBuilder
               key={"article"}
@@ -249,7 +248,6 @@ export default function ArticlesClient({
             show={isShowQuizPopUp}
             onClose={() => setIsShowQuizPopUp(false)}
             title={`${selectedArticle?.title} - TEST`}
-            overlayClass="z-10"
           >
             <div className="flex h-full px-8 gap-2 overflow-y-auto ">
               <div className="w-full flex flex-col justify-between">

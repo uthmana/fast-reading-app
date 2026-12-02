@@ -125,7 +125,6 @@ export default function page({ teachers: allTeachers, authData }: Props) {
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
           title="Öğretmen Ekle"
-          overlayClass="z-10"
         >
           <FormBuilder
             id={userData?.role !== "ADMIN" ? "teacher" : "registerTeacher"}

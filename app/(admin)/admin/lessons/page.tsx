@@ -251,7 +251,6 @@ export default function page() {
             show={isShowPopUp}
             onClose={() => setIsShowPopUp(false)}
             title="Ders Ekle"
-            overlayClass="z-10"
           >
             <FormBuilder
               key={"lesson" + isShowPopUp}
@@ -275,7 +274,6 @@ export default function page() {
             show={isShowLessonPopUp}
             onClose={() => setIsShowExercisePopUp(false)}
             title={`${selectedlesson?.title}`}
-            overlayClass="z-10"
           >
             <div className="text-left w-full px-8 overflow-y-auto mx-auto">
               {items?.length ? (

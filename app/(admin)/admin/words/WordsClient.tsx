@@ -114,7 +114,6 @@ export default function WordsClient({ words: allWords, authData }: Props) {
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
           title="Kelime Ekle"
-          overlayClass="z-10"
         >
           <FormBuilder
             id={"allWords"}

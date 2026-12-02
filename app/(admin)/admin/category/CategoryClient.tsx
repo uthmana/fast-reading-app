@@ -127,7 +127,6 @@ export default function page({ categories: categoryData, authData }: Props) {
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
           title="Kategori Ekle"
-          overlayClass="z-10"
         >
           <FormBuilder
             id={"category"}
