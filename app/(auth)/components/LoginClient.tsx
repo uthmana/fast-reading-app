@@ -11,6 +11,7 @@ import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
 import { fetchData } from "@/app/(ogrenci)/ogrenci/(utils)/lib/fetchData/fetchData";
 import LoginForm, { LoginValues } from "./LoginForm";
 import { loginContent } from "./loginContent";
+import { LOGIN_ERRORS } from "../api/auth/loginErrors";
 
 type Props = {
   isAdmin?: boolean;
@@ -18,6 +19,22 @@ type Props = {
 
 const EXPIRED_MSG =
   "Kursunuzun süresi dolmuştur. Lütfen sistem yöneticisi ile görüşünüz.";
+const WRONG_CREDENTIALS_MSG =
+  "Kullanıcı adı, e-posta, TC kimlik no veya parola hatalı.";
+
+/** Message for the code `authorize` threw (see LOGIN_ERRORS). */
+const signInErrorMessage = (error?: string | null) => {
+  switch (error) {
+    case LOGIN_ERRORS.expired:
+      return EXPIRED_MSG;
+    case LOGIN_ERRORS.tooManyAttempts:
+      return "Çok fazla hatalı giriş denemesi yapıldı. Lütfen 15 dakika sonra tekrar deneyin.";
+    case LOGIN_ERRORS.server:
+      return "Giriş şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.";
+    default:
+      return WRONG_CREDENTIALS_MSG;
+  }
+};
 
 export default function LoginClient({ isAdmin = false }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -75,7 +92,7 @@ export default function LoginClient({ isAdmin = false }: Props) {
           }
         }
       } else {
-        setResError("Kullanıcı adı, e-posta, TC kimlik no veya parola hatalı.");
+        setResError(signInErrorMessage(res?.error));
         setIsSubmitting(false);
       }
     } catch (error: any) {

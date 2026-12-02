@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import StudentsPageContent from "./StudentClient";
 import { TableSkeleton } from "../(utils)/components/skeletons/skeleton";
@@ -10,6 +11,8 @@ export const metadata = {
 
 export default async function Page() {
   const authData = await getAuthHandlerServer("students");
+  // Check before loading anything: the data is serialised into the page.
+  if (!authData.canView) redirect("/admin/classes");
 
   const students = await getStudents({
     role: authData.userData?.role ?? "",

@@ -59,8 +59,11 @@ export type ArticleTypes = {
 export type BillingTypes = {
   id: any;
   name: any;
-  credit: any;
-  price: any;
+  /** ADMIN rows (one per kurum). */
+  credit?: any;
+  price?: any;
+  /** SUBSCRIBER/TEACHER rows (one per student). */
+  fee?: any;
   currency: string;
   startDate: any;
 };
