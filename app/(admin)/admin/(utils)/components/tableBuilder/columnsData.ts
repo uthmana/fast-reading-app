@@ -188,7 +188,7 @@ export const columnsData = {
       type: "registrationType",
       objectMap: { TRIAL_CLASS: "Öğrenci Kaydı", FRANCHISE: "Bayilik" },
     },
-    { id: "message", name: "Mesaj", type: "string" },
+    { id: "message", name: "Mesaj", type: "string", nowrap: true },
     {
       id: "isProcessed",
       name: "İşlem Durumu",
