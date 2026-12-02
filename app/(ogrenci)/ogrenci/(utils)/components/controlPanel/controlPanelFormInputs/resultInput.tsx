@@ -1,6 +1,6 @@
-import React from "react";
+import React, { memo } from "react";
 
-export default function ResultInput({
+function ResultInput({
   resultDisplay,
   variant = "light",
 }: {
@@ -54,3 +54,5 @@ export default function ResultInput({
     </dl>
   );
 }
+
+export default memo(ResultInput);

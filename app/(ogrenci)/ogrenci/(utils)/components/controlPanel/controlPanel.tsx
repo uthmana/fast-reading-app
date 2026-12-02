@@ -1,13 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { useParams } from "next/navigation";
 import { MdLockOutline, MdPauseCircle, MdTune } from "react-icons/md";
 import ControlBuilder from "./controlBuilder/controlBuilder";
 import { controlFields } from "./controlBuilder/controlFields";
 import ControlReader from "./controlBuilder/controlReader";
+import type { ControlField, ControlVariant } from "./controlBuilder/types";
 
-export type ControlVariant = "light" | "dark";
+export type { ControlVariant };
+
+const FIELDS_BY_SLUG: Record<string, readonly ControlField[]> = controlFields;
+const EMPTY: readonly ControlField[] = [];
+const ARTICLE_KEYS = new Set(["articleSelect", "categorySelect"]);
 
 interface ControlPanelProps {
   className?: string;
@@ -44,26 +49,26 @@ export default function ControlPanel({
   endActions,
 }: ControlPanelProps) {
   const queryParams = useParams();
-  const pathname = queryParams.slug as any;
+  const pathname = queryParams.slug as string;
 
   const isTestSlug =
     pathname === "hizli-okuma-testi" || pathname === "anlama-testi";
 
-  const isArticleControl =
-    controlFields[pathname]?.filter(
-      (item) =>
-        item.inputKey === "articleSelect" ||
-        item.inputKey === "categorySelect" ||
-        (item.inputKey === "font" && isTestSlug),
-    ) || [];
-
-  const isControlItems =
-    controlFields[pathname]?.filter(
-      (item) =>
-        !isTestSlug &&
-        item.inputKey !== "articleSelect" &&
-        item.inputKey !== "categorySelect",
-    ) || [];
+  // Memoised so ControlBuilder gets the same arrays on every render (the
+  // panel re-renders each second while the reading timer runs).
+  const { isArticleControl, isControlItems } = useMemo(() => {
+    const fields = FIELDS_BY_SLUG[pathname] ?? EMPTY;
+    return {
+      isArticleControl: fields.filter(
+        (item) =>
+          ARTICLE_KEYS.has(item.inputKey) ||
+          (item.inputKey === "font" && isTestSlug),
+      ),
+      isControlItems: isTestSlug
+        ? EMPTY
+        : fields.filter((item) => !ARTICLE_KEYS.has(item.inputKey)),
+    };
+  }, [pathname, isTestSlug]);
 
   const isLessonLocked = !!lessonData?.id;
   const isDark = variant === "dark";

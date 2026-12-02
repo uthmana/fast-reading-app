@@ -1,48 +1,30 @@
-import React, { useId } from "react";
+import React, { memo, useId } from "react";
+import type {
+  CheckboxControl,
+  ControlChange,
+  ControlVariant,
+} from "../controlBuilder/types";
 
-type InputProps = {
-  value?: { value: string | number; key: string; type: string };
-  name?: string;
-  type?: string;
-  required?: boolean;
-  onChange: (args: {
-    targetValue: boolean | string | number;
-    value: any;
-    inputKey: string;
-    selectedData: any;
-  }) => void;
-  inputKey: string;
+type CheckboxInputProps = {
+  field: CheckboxControl;
+  value: string;
   disabled?: boolean;
-  maxlength?: number;
-  styleClass?: string;
-  description?: string;
-  showLabel?: boolean;
-  labelClassName?: string;
-  variant?: "light" | "dark";
+  variant?: ControlVariant;
+  onChange: (change: ControlChange) => void;
 };
 
 /** Switch-style toggle backed by a real (visually hidden) checkbox. */
-export default function CheckboxInput(props: InputProps) {
-  const {
-    type,
-    required = false,
-    value,
-    name,
-    onChange,
-    inputKey,
-    disabled,
-    maxlength,
-    styleClass = "",
-    labelClassName = "",
-    showLabel = true,
-    description,
-    variant = "light",
-    ...rest
-  } = props;
-
+function CheckboxInput({
+  field,
+  value,
+  disabled,
+  variant = "light",
+  onChange,
+}: CheckboxInputProps) {
+  const { inputKey, name, description } = field;
   const id = `${inputKey}-${useId()}`;
   const isDark = variant === "dark";
-  const checked = value?.value === "true" || value?.value === (true as any);
+  const checked = value === "true";
   const label = name || "Kaydırma";
   const hint = description || "Kelime yukarıdan aşağıya kaysın mı?";
 
@@ -65,15 +47,9 @@ export default function CheckboxInput(props: InputProps) {
             className="peer sr-only"
             checked={checked}
             disabled={disabled}
-            onChange={(e) => {
-              onChange({
-                targetValue: e.target.checked,
-                value,
-                inputKey,
-                selectedData: "",
-              });
-            }}
-            {...rest}
+            onChange={(e) =>
+              onChange({ targetValue: e.target.checked, inputKey })
+            }
           />
           <span
             aria-hidden="true"
@@ -96,3 +72,5 @@ export default function CheckboxInput(props: InputProps) {
     </div>
   );
 }
+
+export default memo(CheckboxInput);
