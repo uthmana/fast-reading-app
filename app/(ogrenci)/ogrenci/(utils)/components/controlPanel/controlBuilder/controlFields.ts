@@ -4,10 +4,11 @@ import {
   getWordListByLetterCount,
   getWordListPerCount,
   getWordListPerCountWithLimit,
-} from "@/app/(ogrenci)/ogrenci/(utils)/components/form/formBuilder/request";
+} from "./controlRequests";
+import type { ControlField } from "./types";
 import { speedMap } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 
-export const controlFields: Record<string, any[]> = {
+export const controlFields = {
   "goz-kaslarini-gelistirme": [
     {
       type: "range",
@@ -19,7 +20,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -30,7 +30,6 @@ export const controlFields: Record<string, any[]> = {
       max: "6",
       required: false,
       description: "Nesne ne yönde nasıl kayacak",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -40,7 +39,6 @@ export const controlFields: Record<string, any[]> = {
       max: "10",
       required: false,
       showRangeIcon: true,
-      styleClass: "!mb-0",
       name: "Simge",
       description: "Kendinize özel simge seçebilirsiniz",
     },
@@ -56,7 +54,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -67,7 +64,6 @@ export const controlFields: Record<string, any[]> = {
       max: "10",
       required: false,
       description: "Köşe noktalarının genişliği",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -78,7 +74,6 @@ export const controlFields: Record<string, any[]> = {
       max: "10",
       required: false,
       description: "Rakamlar kaç satır ve sütun gelsin",
-      styleClass: "!mb-0",
     },
   ],
   "aktif-gorme-alanini-genisletme-2": [
@@ -92,7 +87,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -115,7 +109,6 @@ export const controlFields: Record<string, any[]> = {
         "9": "#ff69b4",
       },
       description: "Köşe noktalarının genişliği",
-      styleClass: "!mb-0",
     },
   ],
   "aktif-gorme-alanini-genisletme-3": [
@@ -129,7 +122,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
   ],
   "satir-boyu-gorme-uygulamasi": [
@@ -143,7 +135,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -154,7 +145,6 @@ export const controlFields: Record<string, any[]> = {
       max: "60",
       required: false,
       description: "İki kelimenin merkeze uzaklığı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -166,7 +156,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       asyncList: getWordListByLetterCount,
       description: "Metindeki harf sayısı",
-      styleClass: "!mb-0",
     },
     {
       type: "checkbox",
@@ -174,7 +163,6 @@ export const controlFields: Record<string, any[]> = {
       value: { key: "scroll", type: "boolean", value: false },
       name: "Kaydırma",
       description: "Kelime yukarıdan aşağıya kaysın mı?",
-      styleClass: "!mb-0",
     },
   ],
   metronom: [
@@ -188,7 +176,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
   ],
   "dogru-rengi-bul": [
@@ -202,13 +189,11 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "display",
       inputKey: "resultDisplay",
       value: { key: "resultDisplay", type: "object", value: {} },
-      styleClass: "!mb-0",
     },
   ],
   "dogru-kelimeyi-bil": [
@@ -222,7 +207,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -233,13 +217,11 @@ export const controlFields: Record<string, any[]> = {
       max: "6",
       required: false,
       description: "Zorluk durumu",
-      styleClass: "!mb-0",
     },
     {
       type: "display",
       inputKey: "resultDisplay",
       value: { key: "resultDisplay", type: "object", value: {} },
-      styleClass: "!mb-0",
     },
   ],
   "dogru-sayiyi-bul": [
@@ -253,7 +235,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -264,13 +245,11 @@ export const controlFields: Record<string, any[]> = {
       max: "6",
       required: false,
       description: "Zorluk durumu",
-      styleClass: "!mb-0",
     },
     {
       type: "display",
       inputKey: "resultDisplay",
       value: { key: "resultDisplay", type: "object", value: {} },
-      styleClass: "!mb-0",
     },
   ],
   "hizli-gorme": [
@@ -284,7 +263,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
       asyncList: getWordListPerCount,
     },
     {
@@ -297,7 +275,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -310,7 +287,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yazı karekterinin büyüklüğü, okuma zorluğu çekiyorsanız büyütün",
-      styleClass: "!mb-0",
     },
   ],
   "goz-cevikligi-artirma": [
@@ -324,7 +300,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
       asyncList: getWordListPerCount,
     },
     {
@@ -337,7 +312,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -350,7 +324,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yazı karekterinin büyüklüğü, okuma zorluğu çekiyorsanız büyütün",
-      styleClass: "!mb-0",
     },
   ],
   "seviye-yukselt": [
@@ -364,9 +337,7 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
       asyncList: getWordListPerCountWithLimit,
-      wordList: [],
     },
     {
       type: "range",
@@ -378,7 +349,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -391,7 +361,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yazı karekterinin büyüklüğü, okuma zorluğu çekiyorsanız büyütün",
-      styleClass: "!mb-0",
     },
   ],
   "silinmeden-okuma": [
@@ -403,9 +372,7 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Kategorisi Seçiniz",
       showLabel: false,
-      disabled: false,
       asyncOption: getCategoryOptions,
-      styleClass: "!mb-0",
     },
     {
       type: "select",
@@ -415,11 +382,8 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Seçebilmek için Önce Kategori Seçmelisiniz",
       showLabel: false,
-      disabled: false,
-      options: [],
-      styleClass: "!mb-0",
       asyncOptionById: getArticleOptionsByCategoryId,
-      optionId: null,
+      dependsOn: "categorySelect",
     },
     {
       type: "range",
@@ -431,7 +395,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -443,7 +406,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -456,7 +418,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yazı karekterinin büyüklüğü, okuma zorluğu çekiyorsanız büyütün",
-      styleClass: "!mb-0",
     },
   ],
   "silinerek-okuma": [
@@ -468,9 +429,7 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Kategorisi Seçiniz",
       showLabel: false,
-      disabled: false,
       asyncOption: getCategoryOptions,
-      styleClass: "!mb-0",
     },
     {
       type: "select",
@@ -480,11 +439,8 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Seçebilmek için Önce Kategori Seçmelisiniz",
       showLabel: false,
-      disabled: false,
-      options: [],
       asyncOptionById: getArticleOptionsByCategoryId,
-      optionId: null,
-      styleClass: "!mb-0",
+      dependsOn: "categorySelect",
     },
     {
       type: "range",
@@ -496,7 +452,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -508,7 +463,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -521,7 +475,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yazı karekterinin büyüklüğü, okuma zorluğu çekiyorsanız büyütün",
-      styleClass: "!mb-0",
     },
   ],
   "odakli-okuma": [
@@ -533,9 +486,7 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Kategorisi Seçiniz",
       showLabel: false,
-      disabled: false,
       asyncOption: getCategoryOptions,
-      styleClass: "!mb-0",
     },
     {
       type: "select",
@@ -545,11 +496,8 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Seçebilmek için Önce Kategori Seçmelisiniz",
       showLabel: false,
-      disabled: false,
-      options: [],
       asyncOptionById: getArticleOptionsByCategoryId,
-      optionId: null,
-      styleClass: "!mb-0",
+      dependsOn: "categorySelect",
     },
     {
       type: "range",
@@ -561,7 +509,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -573,7 +520,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -586,7 +532,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yazı karekterinin büyüklüğü, okuma zorluğu çekiyorsanız büyütün",
-      styleClass: "!mb-0",
     },
   ],
   "grup-okuma": [
@@ -598,9 +543,7 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Kategorisi Seçiniz",
       showLabel: false,
-      disabled: false,
       asyncOption: getCategoryOptions,
-      styleClass: "!mb-0",
     },
     {
       type: "select",
@@ -610,11 +553,8 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Seçebilmek için Önce Kategori Seçmelisiniz",
       showLabel: false,
-      disabled: false,
-      options: [],
       asyncOptionById: getArticleOptionsByCategoryId,
-      optionId: null,
-      styleClass: "!mb-0",
+      dependsOn: "categorySelect",
     },
     {
       type: "range",
@@ -626,7 +566,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -638,7 +577,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -651,7 +589,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yazı karekterinin büyüklüğü, okuma zorluğu çekiyorsanız büyütün",
-      styleClass: "!mb-0",
     },
   ],
   "hizli-okuma-testi": [
@@ -663,9 +600,7 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Kategorisi Seçiniz",
       showLabel: false,
-      disabled: false,
       asyncOption: getCategoryOptions,
-      styleClass: "!mb-0",
     },
     {
       type: "select",
@@ -675,10 +610,8 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Seçebilmek için Önce Kategori Seçmelisiniz",
       showLabel: false,
-      disabled: false,
-      options: [],
       asyncOptionById: getArticleOptionsByCategoryId,
-      styleClass: "!mb-0",
+      dependsOn: "categorySelect",
     },
     {
       type: "range",
@@ -690,7 +623,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -702,7 +634,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -713,7 +644,6 @@ export const controlFields: Record<string, any[]> = {
       max: "32",
       step: "2",
       required: false,
-      styleClass: "text-white !mb-0",
     },
   ],
   "anlama-testi": [
@@ -725,9 +655,7 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Kategorisi Seçiniz",
       showLabel: false,
-      disabled: false,
       asyncOption: getCategoryOptions,
-      styleClass: "!mb-0",
     },
     {
       type: "select",
@@ -737,10 +665,8 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       placeholder: "Makale Seçebilmek için Önce Kategori Seçmelisiniz",
       showLabel: false,
-      disabled: false,
-      options: [],
       asyncOptionById: getArticleOptionsByCategoryId,
-      styleClass: "!mb-0",
+      dependsOn: "categorySelect",
     },
     {
       type: "range",
@@ -752,7 +678,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       description:
         "Yükselttikçe aynı anda görebileceğiniz kelime sayısı artar.",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -764,7 +689,6 @@ export const controlFields: Record<string, any[]> = {
       required: false,
       valueMap: speedMap,
       description: "Nesnenin hareket hızı",
-      styleClass: "!mb-0",
     },
     {
       type: "range",
@@ -775,7 +699,6 @@ export const controlFields: Record<string, any[]> = {
       max: "32",
       step: "2",
       required: false,
-      styleClass: "text-white !mb-0",
     },
   ],
-};
+} satisfies Record<string, readonly ControlField[]>;

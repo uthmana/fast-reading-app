@@ -9,6 +9,7 @@ import {
   MdPayments,
   MdSchool,
   MdEventBusy,
+  MdErrorOutline,
 } from "react-icons/md";
 import Chart from "./(utils)/components/charts/Chart";
 import StatCard from "./(utils)/components/statCard/StatCard";
@@ -38,9 +39,22 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`rounded border bg-white p-4 shadow ${className}`}>
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
-      {children}
+    <section
+      className={`min-w-0 overflow-hidden rounded-xl border border-brand-tertiary-100 bg-white shadow-sm ${className}`}
+    >
+      <h2 className="border-b border-brand-tertiary-50 px-4 py-3 font-oswald text-lg text-brand-primary-200">
+        {title}
+      </h2>
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+
+function UsageStat({ value, label }: { value: string | number; label: string }) {
+  return (
+    <div className="rounded-lg bg-brand-tertiary-10 px-4 py-5">
+      <p className="font-oswald text-4xl text-brand-primary-200">{value}</p>
+      <p className="mt-1 text-sm text-gray-500">{label}</p>
     </div>
   );
 }
@@ -51,6 +65,8 @@ const tableProps = {
   showPagination: false,
   showSearchbar: false,
   showHeader: false,
+  // Grid children: let wide tables scroll instead of widening the page.
+  className: "min-w-0",
 };
 
 export default function DashboardClient({
@@ -60,8 +76,15 @@ export default function DashboardClient({
 }) {
   if (!data) {
     return (
-      <section className="p-6 text-center text-gray-600">
-        Panel verileri yüklenemedi. Lütfen daha sonra tekrar deneyin.
+      <section className="flex flex-col items-center gap-3 rounded-xl border border-brand-tertiary-100 bg-white px-6 py-12 text-center shadow-sm">
+        <MdErrorOutline
+          className="h-10 w-10 text-brand-primary-50"
+          aria-hidden="true"
+        />
+        <h2 className="font-oswald text-lg text-brand-primary-200">
+          Panel verileri yüklenemedi
+        </h2>
+        <p className="text-sm text-gray-500">Lütfen daha sonra tekrar deneyin.</p>
       </section>
     );
   }
@@ -72,13 +95,13 @@ export default function DashboardClient({
     <section className="flex w-full flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={<MdGroups className="h-7 w-7" />}
+          icon={<MdGroups className="h-6 w-6" />}
           value={fmt(kpi.students)}
           label="Toplam Öğrenci"
           hint={`+${kpi.newStudentsThisMonth} bu ay`}
         />
         <StatCard
-          icon={<MdHowToReg className="h-7 w-7" />}
+          icon={<MdHowToReg className="h-6 w-6" />}
           value={fmt(kpi.activeStudents)}
           label="Aktif Öğrenci"
           hint={
@@ -88,35 +111,35 @@ export default function DashboardClient({
           }
         />
         <StatCard
-          icon={<MdBusiness className="h-7 w-7" />}
+          icon={<MdBusiness className="h-6 w-6" />}
           value={fmt(kpi.subscribers)}
           label="Kurumlar"
           hint={`+${kpi.newSubscribersThisMonth} bu ay`}
         />
         <StatCard
-          icon={<MdSchool className="h-7 w-7" />}
+          icon={<MdSchool className="h-6 w-6" />}
           value={`${fmt(kpi.teachers)} / ${fmt(kpi.classes)}`}
           label="Öğretmen / Sınıf"
         />
         <StatCard
-          icon={<MdPendingActions className="h-7 w-7" />}
+          icon={<MdPendingActions className="h-6 w-6" />}
           value={fmt(kpi.pendingRegistrations)}
           label="Bekleyen Başvurular"
           hint={`Toplam ${fmt(kpi.registrations)} başvuru`}
         />
         <StatCard
-          icon={<MdTrendingUp className="h-7 w-7" />}
+          icon={<MdTrendingUp className="h-6 w-6" />}
           value={`%${kpi.conversionRate}`}
           label="Başvuru İşlenme Oranı"
         />
         <StatCard
-          icon={<MdPayments className="h-7 w-7" />}
+          icon={<MdPayments className="h-6 w-6" />}
           value={`${fmt(kpi.subscriberRevenue + kpi.studentRevenue)} TL`}
           label="Toplam Gelir"
           hint={`Kurum ${fmt(kpi.subscriberRevenue)} · Öğrenci ${fmt(kpi.studentRevenue)}`}
         />
         <StatCard
-          icon={<MdEventBusy className="h-7 w-7" />}
+          icon={<MdEventBusy className="h-6 w-6" />}
           value={fmt(kpi.expiringSoon)}
           label="30 Gün İçinde Süresi Dolacak"
         />
@@ -180,52 +203,44 @@ export default function DashboardClient({
           />
         </Panel>
         <Panel title="Kullanım (Son 30 Gün)">
-          <div className="flex h-[300px] flex-col justify-center gap-6">
-            <div>
-              <p className="text-4xl font-semibold">
-                {fmt(kpi.attemptsLast30Days)}
-              </p>
-              <p className="text-gray-600">Tamamlanan test / egzersiz</p>
-            </div>
-            <div>
-              <p className="text-4xl font-semibold">
-                {fmt(kpi.avgWpmLast30Days)}
-              </p>
-              <p className="text-gray-600">Ortalama okuma hızı (kelime/dk)</p>
-            </div>
+          <div className="flex h-[300px] flex-col justify-center gap-4">
+            <UsageStat
+              value={fmt(kpi.attemptsLast30Days)}
+              label="Tamamlanan test / egzersiz"
+            />
+            <UsageStat
+              value={fmt(kpi.avgWpmLast30Days)}
+              label="Ortalama okuma hızı (kelime/dk)"
+            />
           </div>
         </Panel>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Panel title="En Büyük Kurumlar">
-          <TableBuilder
-            {...tableProps}
-            tableData={data.topSubscribers}
-            columnKey="dashboardSubscriberColumn"
-          />
-        </Panel>
-        <Panel title="Son Başvurular">
-          <TableBuilder
-            {...tableProps}
-            tableData={data.latestRegistrations}
-            columnKey="registrationColumn"
-          />
-        </Panel>
-        <Panel title="Son Kayıt Olan Öğrenciler">
-          <TableBuilder
-            {...tableProps}
-            tableData={data.latestStudents}
-            columnKey="dashboardStudentColumn"
-          />
-        </Panel>
-        <Panel title="30 Gün İçinde Süresi Dolacak Öğrenciler">
-          <TableBuilder
-            {...tableProps}
-            tableData={data.expiringStudents}
-            columnKey="dashboardExpiringColumn"
-          />
-        </Panel>
+        <TableBuilder
+          {...tableProps}
+          title="En Büyük Kurumlar"
+          tableData={data.topSubscribers}
+          columnKey="dashboardSubscriberColumn"
+        />
+        <TableBuilder
+          {...tableProps}
+          title="Son Başvurular"
+          tableData={data.latestRegistrations}
+          columnKey="registrationColumn"
+        />
+        <TableBuilder
+          {...tableProps}
+          title="Son Kayıt Olan Öğrenciler"
+          tableData={data.latestStudents}
+          columnKey="dashboardStudentColumn"
+        />
+        <TableBuilder
+          {...tableProps}
+          title="30 Gün İçinde Süresi Dolacak Öğrenciler"
+          tableData={data.expiringStudents}
+          columnKey="dashboardExpiringColumn"
+        />
       </div>
     </section>
   );

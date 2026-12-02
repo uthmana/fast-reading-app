@@ -1,205 +1,316 @@
 "use client";
 
-import { usePopup } from "@/app/(ogrenci)/ogrenci/(utils)/providers/popupProvider";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
-import React, { useEffect, useMemo, useState } from "react";
-import { IoMdGlobe } from "react-icons/io";
-import { MdLogout } from "react-icons/md";
-import { useAuthHandler } from "../../authHandler/authHandler";
+import React, { useEffect, useRef, useState } from "react";
+import { MdLogout, MdOpenInNew } from "react-icons/md";
+import { canViewPage } from "../../authHandler/authPermissions";
+import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import Icon from "../icons/Icon";
 
 interface Route {
   path?: string;
   name: string;
   icon?: React.ReactNode;
-  children?: Route[];
-  roles?: string[];
+  children?: { name: string; path: string }[];
 }
 
+const normalize = (p: string) => (p === "/" ? "/" : p.replace(/\/+$/, ""));
+
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+
+const iconTile =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15 [&_svg]:h-5 [&_svg]:w-5";
+
+const activeBar =
+  "before:absolute before:bottom-2 before:left-0 before:top-2 before:w-1 before:rounded-full before:bg-brand-secondary-300";
+
+/**
+ * Navy admin sidebar. Below `lg` it's an off-canvas drawer; from `lg` it's
+ * pinned, full width or (`collapsed`) an icon rail where groups open a
+ * flyout on hover/focus. Items the role can't view are hidden.
+ */
 export default function SideBar({
-  isSidebarOpen,
-  setIsSidebarOpen,
-  sidebarWidth,
   routes,
   pathname = "/",
+  role,
+  collapsed,
+  mobileOpen,
+  onClose,
 }: {
-  isSidebarOpen: boolean;
-  setIsSidebarOpen: (v: boolean) => void;
-  sidebarWidth: number;
   routes: Route[];
   pathname: string;
+  /** From the server session, so the menu is in the first paint. */
+  role?: string;
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onClose: () => void;
 }) {
-  const { isShow } = usePopup();
-  const { canViewMenu } = useAuthHandler();
-  const normalize = (p: string) => (p === "/" ? "/" : p.replace(/\/+$/, ""));
+  const canViewMenu = (path?: string) => canViewPage(role, path);
   const cur = normalize(pathname);
-
-  // Track manual toggle actions by the user
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  // Groups the user opened/closed by hand; otherwise the active group is open.
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({});
 
-  const toggleMenu = (name: string) =>
-    setManualOpen((prev) => ({ ...prev, [name]: !prev[name] }));
-
-  // Determine active route for auto-open
-  const activePath = useMemo(() => {
-    let best: string | null = null;
-
-    const search = (routesList: Route[]) => {
-      for (const r of routesList) {
-        const rp = r.path ? normalize(r.path) : "";
-
-        if (rp && (cur === rp || cur.startsWith(rp + "/"))) {
-          if (!best || rp.length > best.length) best = rp;
-        }
-
-        if (r.children) search(r.children);
-      }
-    };
-
-    search(routes);
-    return best;
-  }, [cur, routes]);
-
   useEffect(() => {
-    if (isSidebarOpen && isShow) {
-      setIsSidebarOpen(false);
-    }
-  }, [isShow]);
+    if (mobileOpen) closeButtonRef.current?.focus();
+  }, [mobileOpen]);
 
-  const handleSignOut = () => {
-    signOut({ callbackUrl: "/kurum-giris" });
+  const isMatch = (path?: string) => {
+    if (!path) return false;
+    const p = normalize(path);
+    // The dashboard is a prefix of every route, so only match it exactly.
+    return cur === p || (p !== "/admin" && cur.startsWith(p + "/"));
   };
+
+  // Visible items with their active state. A group is active through its
+  // children only, so a group whose own path equals a child's path (e.g.
+  // "Kurs Yönetimi" → /admin/classes) doesn't double-highlight.
+  const items = routes
+    .map((route) => {
+      const children = (route.children ?? []).filter((c) =>
+        canViewMenu(c.path),
+      );
+      const isGroup = Boolean(route.children?.length);
+      const visible = isGroup
+        ? children.length > 0
+        : canViewMenu(route.path);
+      const active = isGroup
+        ? children.some((c) => isMatch(c.path))
+        : isMatch(route.path);
+      return { ...route, children, isGroup, visible, active };
+    })
+    .filter((route) => route.visible);
+
+  const homeHref = items[0]?.isGroup
+    ? items[0].children[0]?.path
+    : items[0]?.path;
+
+  const labelClass = collapsed ? "lg:sr-only" : "";
+  const rowLayout = `group relative flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-sm font-semibold transition ${focusRing} ${
+    collapsed ? "lg:justify-center lg:px-0" : ""
+  }`;
+  const rowState = (active: boolean) =>
+    active
+      ? `bg-white/15 text-white ${activeBar}`
+      : "text-white/80 hover:bg-white/10 hover:text-white";
 
   return (
     <aside
-      className={`fixed top-0 left-0 h-full bg-white shadow-lg z-40 transform transition-transform duration-300 ease-in-out
-        ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
-      style={{ width: `${sidebarWidth}px` }}
+      id="admin-sidebar"
+      className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-brand-primary-200 text-white shadow-xl transition-[transform,visibility,width] duration-300 ease-in-out lg:visible lg:translate-x-0 lg:shadow-none ${
+        mobileOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+      } ${collapsed ? "lg:w-[72px]" : "lg:w-64"}`}
     >
-      <div className="flex items-center justify-between p-4 border-b">
-        <h2
-          className="text-xl ml-4 flex items-center font-semibold font-oswald"
-          title="HappyBrains | Yönetim Paneli "
+      {/* Logo */}
+      <div
+        className={`flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 ${
+          collapsed ? "lg:justify-center lg:px-0" : ""
+        }`}
+      >
+        <Link
+          href={homeHref || "/admin"}
+          aria-label="Yönetim paneli"
+          className={`flex items-center rounded-lg ${focusRing}`}
         >
-          <Icon name="logo-without-text" className="w-8 h-9" /> Yönetim Paneli
-        </h2>
-
+          <Icon
+            name="logo"
+            logoText={companyInfo.logo}
+            aria-hidden="true"
+            className={`h-8 ${collapsed ? "lg:hidden" : ""}`}
+          />
+          {collapsed ? (
+            <Icon
+              name="logo-without-text"
+              aria-hidden="true"
+              className="hidden h-8 w-10 lg:block"
+            />
+          ) : null}
+        </Link>
         <button
-          className="lg:hidden text-gray-600 hover:text-black"
-          onClick={() => setIsSidebarOpen(false)}
+          ref={closeButtonRef}
+          type="button"
+          onClick={onClose}
+          aria-label="Menüyü kapat"
+          className={`-mr-2 flex h-10 w-10 items-center justify-center rounded-lg transition hover:bg-white/10 lg:hidden ${focusRing}`}
         >
-          ✕
+          <Icon name="close" className="h-6 w-6" />
         </button>
       </div>
 
-      <div className="w-full h-[calc(100%-160px)]  flex flex-col justify-between">
-        <nav className="p-4 space-y-1">
-          {routes.map((route, idx) => {
-            const rp = route.path ? normalize(route.path) : "";
-            const active =
-              rp &&
-              (rp === activePath ||
-                (rp !== "/admin" && cur.startsWith(rp + "/")));
+      {/* Menu */}
+      <nav
+        aria-label="Yönetim menüsü"
+        className={`flex-1 p-3 ${
+          collapsed ? "overflow-y-auto lg:overflow-visible" : "overflow-y-auto"
+        }`}
+      >
+        <ul className="space-y-1">
+          {items.map((route) => {
+            const open = manualOpen[route.name] ?? route.active;
+            const icon = (
+              <span aria-hidden="true" className={iconTile}>
+                {route.icon}
+              </span>
+            );
 
-            // submenu logic
-            const hasChildren = route.children && route.children.length > 0;
-
-            const isOpen =
-              manualOpen[route.name] !== undefined
-                ? manualOpen[route.name]
-                : active;
-
-            if (!canViewMenu(rp)) {
-              return null;
+            if (!route.isGroup) {
+              return (
+                <li key={route.name}>
+                  <Link
+                    href={route.path!}
+                    title={collapsed ? route.name : undefined}
+                    aria-current={route.active ? "page" : undefined}
+                    className={`${rowLayout} ${rowState(route.active)}`}
+                  >
+                    {icon}
+                    <span className={`min-w-0 flex-1 truncate ${labelClass}`}>
+                      {route.name}
+                    </span>
+                  </Link>
+                </li>
+              );
             }
 
             return (
-              <div key={route.name + idx}>
-                {/* Parent row */}
-                <div
-                  className={`flex items-center justify-between px-3 rounded border-b cursor-pointer transition-colors duration-200 
-                ${
-                  active
-                    ? "bg-blue-600 text-white font-semibold"
-                    : "text-black hover:text-white hover:bg-blue-600"
-                }`}
+              <li key={route.name} className="group/item relative">
+                {/* Rail: the group icon links to its page; children open in
+                    a flyout. */}
+                {collapsed ? (
+                  <Link
+                    href={route.path || route.children[0].path}
+                    title={route.name}
+                    className={`${rowLayout} ${rowState(route.active)} hidden lg:flex`}
+                  >
+                    {icon}
+                    <span className="sr-only">{route.name}</span>
+                  </Link>
+                ) : null}
+
+                {/* Expanded / drawer: the row toggles the group. */}
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() =>
+                    setManualOpen((prev) => ({ ...prev, [route.name]: !open }))
+                  }
+                  className={`${rowLayout} ${rowState(route.active)} ${
+                    collapsed ? "lg:hidden" : ""
+                  }`}
                 >
-                  {route.path && !hasChildren ? (
-                    <Link href={route.path} className="flex gap-3 py-2 w-full">
-                      {route.icon} {route.name}
-                    </Link>
-                  ) : (
-                    <div
-                      onClick={() => toggleMenu(route.name)}
-                      className="flex gap-3 w-full py-2"
-                    >
-                      {route.icon} {route.name}
-                    </div>
-                  )}
+                  {icon}
+                  <span className="min-w-0 flex-1 truncate text-left">
+                    {route.name}
+                  </span>
+                  <Icon
+                    name="chevron-down"
+                    fill="none"
+                    className={`h-3 w-3 shrink-0 text-white/60 transition-transform duration-300 ${
+                      open ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
 
-                  {hasChildren && (
-                    <button
-                      onClick={() => toggleMenu(route.name)}
-                      className="ml-2 text-lg"
-                    >
-                      <Icon
-                        name="chevron-down"
-                        className={`w-3 h-3 transition-transform  ${
-                          isOpen ? "!rotate-180" : ""
-                        }`}
-                      />
-                    </button>
-                  )}
-                </div>
-
-                {/* Submenu */}
-                {hasChildren && isOpen && (
-                  <div className="ml-6 mt-1 space-y-1">
-                    {route?.children?.map((sub: any, sIdx) => {
-                      if (!canViewMenu(sub.path)) {
-                        return null;
-                      }
-
-                      const sp = normalize(sub.path || "");
-                      const subActive = sp === cur;
-
+                <div
+                  className={`grid transition-[grid-template-rows] duration-300 ${
+                    open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                  } ${collapsed ? "lg:hidden" : ""}`}
+                >
+                  <ul className="ml-[26px] min-h-0 space-y-0.5 overflow-hidden border-l border-white/15 pl-3">
+                    {route.children.map((sub, i) => {
+                      const subActive = isMatch(sub.path);
                       return (
-                        <Link
-                          key={sub.name + sIdx}
-                          href={sub.path!}
-                          className={`block px-3 py-2 border-b border-l-4 font-medium rounded text-sm transition-colors 
-                          ${
-                            subActive
-                              ? " border-l-blue-500 bg-blue-100 text-black font-semibold"
-                              : "text-gray-700  hover:bg-blue-100"
+                        <li
+                          key={sub.path}
+                          className={`${i === 0 ? "pt-1" : ""} ${
+                            i === route.children.length - 1 ? "pb-1" : ""
                           }`}
                         >
-                          {sub.name}
-                        </Link>
+                          <Link
+                            href={sub.path}
+                            tabIndex={open ? undefined : -1}
+                            aria-current={subActive ? "page" : undefined}
+                            className={`block truncate rounded-md px-3 py-1.5 text-sm transition ${focusRing} ${
+                              subActive
+                                ? "bg-white font-semibold text-brand-primary-200"
+                                : "text-white/70 hover:bg-white/10 hover:text-white"
+                            }`}
+                          >
+                            {sub.name}
+                          </Link>
+                        </li>
                       );
                     })}
+                  </ul>
+                </div>
+
+                {/* Rail flyout. Padding (not margin) bridges the gap so the
+                    hover isn't lost on the way to it. */}
+                {collapsed ? (
+                  <div className="invisible absolute left-full top-0 z-50 hidden pl-2 opacity-0 transition-opacity group-focus-within/item:visible group-focus-within/item:opacity-100 group-hover/item:visible group-hover/item:opacity-100 lg:block">
+                    <div className="min-w-48 rounded-xl border border-brand-tertiary-100 bg-white p-2 text-sm shadow-lg">
+                      <p className="px-3 pb-1 pt-1.5 font-oswald text-base text-brand-primary-200">
+                        {route.name}
+                      </p>
+                      <ul className="space-y-0.5">
+                        {route.children.map((sub) => {
+                          const subActive = isMatch(sub.path);
+                          return (
+                            <li key={sub.path}>
+                              <Link
+                                href={sub.path}
+                                aria-current={subActive ? "page" : undefined}
+                                className={`block whitespace-nowrap rounded-lg px-3 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 ${
+                                  subActive
+                                    ? "bg-brand-primary-100 font-semibold text-white"
+                                    : "text-gray-700 hover:bg-brand-tertiary-10 hover:text-brand-primary-100"
+                                }`}
+                              >
+                                {sub.name}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
                   </div>
-                )}
-              </div>
+                ) : null}
+              </li>
             );
           })}
-        </nav>
-        <nav className=" border-t text-left w-full flex flex-col px-4">
-          <Link
-            target="_blank"
-            href={"/ogrenci"}
-            className="border-b py-3 text-gray-500 hover:text-gray-900 flex gap-3 ml-2 items-center text-base"
-          >
-            <IoMdGlobe className="w-6 h-6" /> Siteyi Görüntüle
-          </Link>
-          <button
-            onClick={handleSignOut}
-            className="ml-2 text-left text-gray-500 hover:text-gray-900 py-3 flex items-center gap-3 text-base border-b"
-          >
-            <MdLogout className={`w-6 h-6`} /> Çıkış Yap
-          </button>
-        </nav>
+        </ul>
+      </nav>
+
+      {/* Footer */}
+      <div className="shrink-0 space-y-1 border-t border-white/10 p-3">
+        <Link
+          href="/ogrenci"
+          target="_blank"
+          title={collapsed ? "Öğrenci platformu" : undefined}
+          className={`${rowLayout} text-white/80 hover:bg-white/10 hover:text-white`}
+        >
+          <span aria-hidden="true" className={iconTile}>
+            <MdOpenInNew />
+          </span>
+          <span className={`min-w-0 flex-1 truncate ${labelClass}`}>
+            Öğrenci platformu
+          </span>
+          <span className="sr-only">(yeni sekmede açılır)</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/kurum-giris" })}
+          title={collapsed ? "Çıkış Yap" : undefined}
+          className={`${rowLayout} text-white/80 hover:bg-red-500/15 hover:text-red-100`}
+        >
+          <span aria-hidden="true" className={iconTile}>
+            <MdLogout />
+          </span>
+          <span className={`min-w-0 flex-1 truncate text-left ${labelClass}`}>
+            Çıkış Yap
+          </span>
+        </button>
       </div>
     </aside>
   );

@@ -1,133 +1,241 @@
-"use client";
-
 import React from "react";
-import dynamic from "next/dynamic";
 
-const ReactSpeedometer = dynamic(() => import("react-d3-speedometer"), {
-  ssr: false,
-});
+/**
+ * Semicircle speedometer drawn as plain SVG (no client hooks), so it renders
+ * in the server HTML: no blank space or layout shift while a chart lib loads.
+ */
 
-type Range = {
-  red: [number, number];
-  blue: [number, number];
-  green: [number, number];
+export type GaugeZone = {
+  /** Upper bound of the zone; zones are ascending and the last `to` is `max`. */
+  to: number;
+  color: string;
+  /** Status shown under the value while the needle is in this zone. */
+  label?: string;
 };
 
 type GaugeProps = {
-  value: number;
+  value: number | null | undefined;
   max: number;
-  title: string;
-  ranges?: Range;
-  needleColor?: string;
-  width?: number;
-  height?: number;
-  ticksWidth?: string;
-  ticksHeight?: string;
+  /** Caption under the number, e.g. "Okuma Hızınız". */
+  label: string;
+  /** "kl/dk", "%" … */
+  unit?: string;
+  /** Put the unit before the number ("%72", Turkish style) instead of after. */
+  prefixUnit?: boolean;
+  zones?: GaugeZone[];
+  size?: "sm" | "md";
   className?: string;
-  valueTextFontSize?: string;
-  segmentsList?: Array<{ start: number; end: number; color: string }>;
 };
+
+export const GAUGE_COLORS = {
+  low: "#EF4444",
+  mid: "#3E7CB1",
+  high: "#10B981",
+};
+
+export const PERCENT_ZONES: GaugeZone[] = [
+  { to: 40, color: GAUGE_COLORS.low, label: "Çok zayıf, geliştirin" },
+  { to: 60, color: GAUGE_COLORS.mid, label: "Biraz daha gayret" },
+  { to: 100, color: GAUGE_COLORS.high, label: "Çok güzel, devam et" },
+];
+
+// Geometry (SVG user units). Fraction 0 → left end, 1 → right end.
+const CX = 100;
+const CY = 100;
+const R = 80;
+const STROKE = 12;
+
+const polar = (radius: number, fraction: number) => {
+  const angle = Math.PI * (1 + fraction); // 180° → 360°
+  return {
+    x: CX + radius * Math.cos(angle),
+    y: CY + radius * Math.sin(angle),
+  };
+};
+
+const arcPath = (from: number, to: number) => {
+  const start = polar(R, from);
+  const end = polar(R, to);
+  return `M ${start.x} ${start.y} A ${R} ${R} 0 0 1 ${end.x} ${end.y}`;
+};
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 export default function SpeedGauge({
   value,
   max,
-  title = "Value: ${value}",
+  label,
+  unit = "",
+  prefixUnit = false,
+  zones = PERCENT_ZONES,
+  size = "md",
   className = "",
-  needleColor = "#715540",
-  width = 260,
-  height = 180,
-  valueTextFontSize = "12px",
-  ticksWidth = "260",
-  ticksHeight = "154",
-  ranges = {
-    red: [0, 40],
-    blue: [40, 60],
-    green: [60, 100],
-  },
-  segmentsList,
 }: GaugeProps) {
-  const segments = segmentsList || [
-    { start: ranges.red[0], end: ranges.red[1], color: "#ff1d00" },
-    { start: 10, end: 20, color: "#ff1d00" },
-    { start: 20, end: 40, color: "#ff1d00" },
-    { start: 40, end: 50, color: "#1c7ff3" },
-    { start: ranges.blue[0], end: ranges.blue[1], color: "#1c7ff3" },
-    { start: 60, end: 80, color: "#0cc042" },
-    { start: ranges.green[0], end: ranges.green[1], color: "#0cc042" },
-  ];
+  const hasValue = typeof value === "number" && Number.isFinite(value);
+  const safeValue = hasValue ? Math.max(0, value as number) : 0;
+  const fraction = max > 0 ? clamp01(safeValue / max) : 0;
+  const needleDeg = -90 + 180 * fraction;
 
-  const segmentStops = segments.map((s) => s.end);
-  const segmentColors = segments.map((s) => s.color);
+  const activeZone = hasValue
+    ? (zones.find((z) => safeValue <= z.to) ?? zones[zones.length - 1])
+    : undefined;
+
+  const display = hasValue
+    ? Math.round(safeValue).toLocaleString("tr-TR")
+    : "—";
+  const valueText = hasValue
+    ? prefixUnit
+      ? `${unit}${display}`
+      : `${display} ${unit}`.trim()
+    : "veri yok";
+
+  const isSmall = size === "sm";
 
   return (
-    <div className={`relative w-full flex flex-col items-center ${className}`}>
-      {/* MAIN SPEEDOMETER */}
-      <ReactSpeedometer
-        minValue={0}
-        maxValue={max}
-        value={value || 0}
-        needleColor={needleColor}
-        currentValueText={title}
-        needleTransitionDuration={1500}
-        segments={segments.length}
-        segmentColors={segmentColors}
-        customSegmentStops={[0, ...segmentStops]}
-        height={height}
-        width={width}
-        ringWidth={4}
-        textColor="#333"
-        valueTextFontSize={valueTextFontSize}
-        labelFontSize="12px"
-      />
+    <div
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={hasValue ? Math.min(safeValue, max) : undefined}
+      aria-valuetext={valueText}
+      aria-label={label}
+      className={`mx-auto flex w-full flex-col items-center ${
+        isSmall ? "max-w-[200px]" : "max-w-[260px]"
+      } ${className}`}
+    >
+      <svg
+        viewBox="0 0 200 116"
+        className="block w-full overflow-visible"
+        aria-hidden="true"
+      >
+        {/* Track */}
+        <path
+          d={arcPath(0, 1)}
+          fill="none"
+          stroke="#EAF2FA"
+          strokeWidth={STROKE}
+        />
 
-      {/* TICKS OVERLAY */}
-      {value !== null && value !== undefined && (
-        <svg
-          width={ticksWidth}
-          height={ticksHeight}
-          viewBox="0 0 260 180"
-          className="absolute top-0 left-1/2 -translate-x-1/2 pointer-events-none"
+        {/* Zones: faint full range + solid fill up to the value */}
+        {zones.map((zone, idx) => {
+          const from = max > 0 ? clamp01((zones[idx - 1]?.to ?? 0) / max) : 0;
+          const to = max > 0 ? clamp01(zone.to / max) : 0;
+          const filledTo = Math.min(to, fraction);
+          return (
+            <g key={`${zone.to}-${idx}`}>
+              {to > from ? (
+                <path
+                  d={arcPath(from, to)}
+                  fill="none"
+                  stroke={zone.color}
+                  strokeOpacity={0.2}
+                  strokeWidth={STROKE}
+                />
+              ) : null}
+              {hasValue && filledTo > from ? (
+                <path
+                  d={arcPath(from, filledTo)}
+                  fill="none"
+                  stroke={zone.color}
+                  strokeWidth={STROKE}
+                />
+              ) : null}
+            </g>
+          );
+        })}
+
+        {/* Ticks */}
+        {Array.from({ length: 11 }, (_, i) => {
+          const major = i % 5 === 0;
+          const p1 = polar(R - STROKE / 2 - (major ? 10 : 6), i / 10);
+          const p2 = polar(R - STROKE / 2 - 2, i / 10);
+          return (
+            <line
+              key={i}
+              x1={p1.x}
+              y1={p1.y}
+              x2={p2.x}
+              y2={p2.y}
+              stroke={major ? "#94A3B8" : "#CBD5E1"}
+              strokeWidth={major ? 2 : 1.25}
+              strokeLinecap="round"
+            />
+          );
+        })}
+
+        {/* Min / max labels */}
+        <text
+          x={CX - R}
+          y={CY + 15}
+          textAnchor="middle"
+          fontSize="10"
+          fill="#64748B"
         >
-          {renderTicks(130, 150, 105)}
-        </svg>
-      )}
+          0
+        </text>
+        <text
+          x={CX + R}
+          y={CY + 15}
+          textAnchor="middle"
+          fontSize="10"
+          fill="#64748B"
+        >
+          {max.toLocaleString("tr-TR")}
+        </text>
+
+        {/* Needle */}
+        <g
+          className="animate-gauge-needle transition-transform duration-1000 ease-out motion-reduce:animate-none motion-reduce:transition-none"
+          style={
+            {
+              transformBox: "view-box",
+              transformOrigin: `${CX}px ${CY}px`,
+              transform: `rotate(${needleDeg}deg)`,
+              "--gauge-angle": `${needleDeg}deg`,
+            } as React.CSSProperties
+          }
+        >
+          <polygon
+            points={`${CX - 3.5},${CY} ${CX},${CY - R + 14} ${CX + 3.5},${CY}`}
+            fill="#0B2545"
+          />
+        </g>
+        <circle cx={CX} cy={CY} r={8} fill="#0B2545" />
+        <circle cx={CX} cy={CY} r={3} fill="#fff" />
+      </svg>
+
+      <div className="-mt-1 flex flex-col items-center text-center">
+        <p
+          className={`font-oswald font-semibold leading-none text-brand-primary-200 ${
+            isSmall ? "text-2xl" : "text-3xl"
+          }`}
+        >
+          {hasValue && prefixUnit ? (
+            <span className="mr-0.5 text-[0.6em] font-normal text-gray-500">
+              {unit}
+            </span>
+          ) : null}
+          {display}
+          {hasValue && !prefixUnit && unit ? (
+            <span className="ml-1 text-[0.5em] font-normal text-gray-500">
+              {unit}
+            </span>
+          ) : null}
+        </p>
+        <p className={`mt-1 text-gray-500 ${isSmall ? "text-xs" : "text-sm"}`}>
+          {label}
+        </p>
+        {activeZone?.label ? (
+          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-tertiary-10 px-2.5 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-brand-tertiary-100">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: activeZone.color }}
+              aria-hidden="true"
+            />
+            {activeZone.label}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
-}
-
-/* ──────────── CUSTOM TICKS DRAWER ──────────── */
-
-function renderTicks(cx: number, cy: number, radius: number) {
-  const ticks = [];
-
-  for (let i = 0; i <= 10; i++) {
-    const percent = i / 10;
-    const angle = Math.PI * (1 + percent); // 180° → 360°
-
-    const isMajor = i % 2 === 0;
-
-    // smaller tick lengths
-    const r1 = radius - (isMajor ? 12 : 6);
-    const r2 = radius;
-
-    const x1 = cx + r1 * Math.cos(angle);
-    const y1 = cy + r1 * Math.sin(angle);
-    const x2 = cx + r2 * Math.cos(angle);
-    const y2 = cy + r2 * Math.sin(angle);
-
-    ticks.push(
-      <line
-        key={i}
-        x1={x1}
-        y1={y1}
-        x2={x2}
-        y2={y2}
-        stroke="#555"
-        strokeWidth={isMajor ? 2 : 1}
-        strokeLinecap="round"
-      />,
-    );
-  }
-
-  return ticks;
 }

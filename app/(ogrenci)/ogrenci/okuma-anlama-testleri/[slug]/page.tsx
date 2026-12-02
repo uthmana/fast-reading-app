@@ -59,7 +59,7 @@ export default async function Page({
       pathname={params.slug}
       introTest={introtest}
       testArticle={testArticle}
-      lessonConfigData={{ ...lessonConfigData, pahtname: params.slug, session }}
+      lessonConfigData={{ ...lessonConfigData, pathname: params.slug, session }}
       exerciseControls={exerciseControls}
     />
   );

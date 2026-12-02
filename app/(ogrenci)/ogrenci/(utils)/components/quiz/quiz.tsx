@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
+import { MdCheckCircle, MdChevronRight } from "react-icons/md";
 
 type Option = {
   id: string;
@@ -27,6 +27,8 @@ export default function Quiz({ questions, onFinish }: QuizProps) {
   const [isFinished, setIsFinished] = useState(false);
 
   const currentQuestion = questions[currentIndex];
+  const isLast = currentIndex === questions.length - 1;
+  const progress = Math.round(((currentIndex + 1) / questions.length) * 100);
 
   const handleNext = () => {
     if (!selectedOption) return;
@@ -38,7 +40,7 @@ export default function Quiz({ questions, onFinish }: QuizProps) {
 
     setAnswers((prev) => ({ ...prev, ...updatedAnswers }));
 
-    if (currentIndex < questions.length - 1) {
+    if (!isLast) {
       setCurrentIndex((prev) => prev + 1);
       setSelectedOption(null);
     } else {
@@ -47,56 +49,99 @@ export default function Quiz({ questions, onFinish }: QuizProps) {
     }
   };
 
-  if (isFinished) {
+  if (isFinished || !currentQuestion) {
     return null;
   }
 
+  const groupName = `question-${currentIndex}`;
+
   return (
-    <div className="w-full lg:max-w-[80%] mx-auto p-4">
-      <h2 className="text-xl font-semibold mb-4">
-        Soru {currentIndex + 1} / {questions.length}
-      </h2>
-      <p className="text-gray-800 text-lg font-semibold mb-6">
-        {currentQuestion.question}
-      </p>
+    <div className="mx-auto w-full max-w-3xl rounded-xl border border-brand-tertiary-100 bg-white p-5 font-sans shadow-sm sm:p-6">
+      <div className="mb-5">
+        <div className="mb-2 flex items-center justify-between gap-4 text-sm">
+          <h2 className="font-oswald text-lg font-normal text-brand-primary-200">
+            Soru {currentIndex + 1} / {questions.length}
+          </h2>
+          <span className="font-semibold text-brand-primary-100">
+            %{progress}
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Test ilerlemesi"
+          aria-valuemin={0}
+          aria-valuemax={questions.length}
+          aria-valuenow={currentIndex + 1}
+          className="h-2 overflow-hidden rounded-full bg-brand-tertiary-50"
+        >
+          <div
+            className="h-full rounded-full bg-brand-primary-100 transition-all"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
 
-      <form className="space-y-3 mb-6">
-        {currentQuestion.options.map((option) => (
-          <label
-            key={option.id}
-            className="flex items-center gap-3 cursor-pointer px-4 py-1 hover:bg-gray-50 transition"
-          >
-            <input
-              type="radio"
-              name={`question-${currentQuestion.id}`}
-              value={option.id}
-              checked={selectedOption === option.id}
-              onChange={() => setSelectedOption(option.id)} // ✅ store id instead of text
-              className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-            />
-            <span className="text-gray-700">
-              <span className="capitalize mr-2">
-                {option.id}
-                {")"}
-              </span>
-              {option.text}
-            </span>
-          </label>
-        ))}
-      </form>
+      <fieldset>
+        <legend className="mb-4 text-base font-semibold leading-relaxed text-brand-primary-200 sm:text-lg">
+          {currentQuestion.question}
+        </legend>
 
-      <Button
-        text={currentIndex === questions.length - 1 ? "Bitir" : "Sonraki"}
-        type="button"
-        onClick={handleNext}
-        disabled={!selectedOption}
-        className={`w-24 py-2 px-5 rounded-md text-white font-semibold transition 
-          ${
-            selectedOption
-              ? "bg-blue-600 hover:bg-blue-700"
-              : "bg-gray-400 cursor-not-allowed"
-          }`}
-      />
+        <div className="space-y-2.5">
+          {currentQuestion.options.map((option) => {
+            const checked = selectedOption === option.id;
+            return (
+              <label
+                key={option.id}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm leading-snug transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-primary-50 has-[:focus-visible]:ring-offset-2 sm:text-base ${
+                  checked
+                    ? "border-brand-primary-100 bg-brand-tertiary-10 text-brand-primary-200"
+                    : "border-brand-tertiary-100 bg-white text-gray-700 hover:border-brand-primary-50 hover:bg-brand-tertiary-10"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={groupName}
+                  value={option.id}
+                  checked={checked}
+                  onChange={() => setSelectedOption(option.id)}
+                  className="sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md font-oswald text-base transition ${
+                    checked
+                      ? "bg-brand-primary-100 text-white"
+                      : "bg-brand-tertiary-50 text-brand-primary-100"
+                  }`}
+                >
+                  {option.id}
+                </span>
+                <span className="min-w-0 flex-1 break-words">
+                  {option.text}
+                </span>
+                {checked ? (
+                  <MdCheckCircle
+                    className="h-5 w-5 shrink-0 text-brand-primary-100"
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className="mt-6 flex justify-end">
+        <button
+          type="button"
+          onClick={handleNext}
+          disabled={!selectedOption}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-secondary-300 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand-secondary-300"
+        >
+          {isLast ? "Bitir" : "Sonraki"}
+          <MdChevronRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

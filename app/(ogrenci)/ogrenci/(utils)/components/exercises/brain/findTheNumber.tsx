@@ -2,7 +2,6 @@
 
 import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
 import Countdown from "@/app/(ogrenci)/ogrenci/(utils)/components/countDown/countDown";
-import TextInput from "@/app/(ogrenci)/ogrenci/(utils)/components/form/formInputs/textInput";
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { MdThumbUp } from "react-icons/md";
 import { speedMap } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
@@ -129,10 +128,6 @@ export default function FindTheNumber({
     }
   }, [pause, onFinishTest]);
 
-  const handleChange = (val: { targetValue: any }) => {
-    setUserAnswer(val.targetValue);
-  };
-
   const handleCountDownFinish = () => {
     const { right, wrong } = controlsRef.current.resultDisplay;
     if (!answeredRef.current) {
@@ -200,13 +195,15 @@ export default function FindTheNumber({
           />
 
           <form onSubmit={handleSubmit} className="flex items-center">
-            <TextInput
+            <input
               type="number"
-              value={{ value: userAnswer } as any}
-              inputKey="numberTest"
-              onChange={handleChange}
-              showLabel={false}
-              styleClass="!mb-0 w-20"
+              inputMode="numeric"
+              min={0}
+              name="numberTest"
+              aria-label={`${targetLetter} kaç tane?`}
+              value={userAnswer}
+              onChange={(e) => setUserAnswer(e.target.value)}
+              className="h-8 w-20 border border-brand-tertiary-100 bg-white px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-primary-50"
             />
             <Button
               icon={<MdThumbUp className="w-4 h-4 text-white" />}

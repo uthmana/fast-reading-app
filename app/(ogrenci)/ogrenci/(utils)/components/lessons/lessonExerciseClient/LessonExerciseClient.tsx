@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
 import RenderExercise from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises";
 import { ExerciseDescription } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
@@ -13,11 +13,12 @@ import ControlPanelGuide from "@/app/(ogrenci)/ogrenci/(utils)/components/contro
 import ControlPanelGuideSelectNew from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlPanelGuide/controlPanelGuideSelectNew";
 import Whiteboard from "../../whiteboard/whiteboard";
 import { fetchData } from "../../../lib/fetchData/fetchData";
+import type { Session } from "next-auth";
 
 type LessonExerciseClientType = {
   lessonConfigData?: any;
   exerciseControls?: any;
-  session?: any;
+  session?: Session | null;
   pathname?: string;
 };
 
@@ -31,7 +32,9 @@ export default function LessonExerciseClient({
   const [pause, setPause] = useState(false);
   const [isContinueWithNewExercise, setContinueWithNewExercise] =
     useState(false);
-  const [countDownDuration, setCountDownDuration] = useState(0);
+  // Remaining lesson time, read only when an article finishes. A ref so the
+  // per-second tick doesn't re-render this client and the exercise.
+  const countDownDurationRef = useRef(0);
   const [controlData, setControlData] = useState({
     font: "16",
     level: 1,
@@ -64,7 +67,7 @@ export default function LessonExerciseClient({
     fullPath?.includes("/metin-egzersizleri") ||
     fullPath?.includes("/okuma-anlama-testleri");
 
-  const isLeveUp = pathname === "seviye-yukselt";
+  const isLevelUp = pathname === "seviye-yukselt";
   const isTextReading = pathname?.includes("-okuma");
 
   // Lesson flow (timers, lesson finish) applies to staff previews too; only
@@ -101,7 +104,7 @@ export default function LessonExerciseClient({
     }
 
     //For Kelime Exercise Seviye Yükselt
-    if (isLeveUp) {
+    if (isLevelUp) {
       if (!canRecord) {
         setPause(true);
         return;
@@ -134,7 +137,7 @@ export default function LessonExerciseClient({
         lessonConfigData?.id &&
         val &&
         val?.counter > 0 &&
-        countDownDuration > 0
+        countDownDurationRef.current > 0
       ) {
         setContinueWithNewExercise(true);
       }
@@ -170,7 +173,9 @@ export default function LessonExerciseClient({
       setControlData={setControlData}
       lessonData={{ ...lessonConfigData, pathname }}
       saveProgress={saveProgress}
-      countDownDuration={(v: any) => setCountDownDuration(v)}
+      countDownDuration={(v: number) => {
+        countDownDurationRef.current = v;
+      }}
       isArticleSelectReq={isArticleSelectReq}
       description={
         isContinueWithNewExercise ? (

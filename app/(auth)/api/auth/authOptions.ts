@@ -3,21 +3,47 @@ import prisma from "@/prisma/prisma";
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { getInputTypeValue } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
+import {
+  clearFailures,
+  lockedFor,
+  recordFailure,
+} from "@/app/api/(utils)/rateLimit";
+import { LOGIN_ERRORS } from "./loginErrors";
+
+// Wrong guesses allowed per account before it is locked for the window.
+const MAX_LOGIN_FAILURES = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
 
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
       name: "Credentials",
       credentials: {},
+      // Throwing sends the message to the client as `signIn(...).error`
+      // (see LOGIN_ERRORS); returning null means "wrong credentials".
       async authorize(credentials: any): Promise<any | null> {
-        const { name, password } = credentials;
+        const { name, password } = credentials ?? {};
+        if (typeof name !== "string" || typeof password !== "string") {
+          return null;
+        }
         if (!name || !password) return null;
 
-        try {
-          const where: any = getInputTypeValue(name);
-          if (!where) return null;
+        // Wrong guesses are counted per typed identifier and, once the user
+        // is known, per account (so switching between username, e-mail and
+        // TC no doesn't give extra guesses), whatever the IP.
+        const nameKey = `login:name:${name.trim().toLocaleLowerCase("tr")}`;
+        const isLocked = (key: string) =>
+          lockedFor(key, MAX_LOGIN_FAILURES) > 0;
+        if (isLocked(nameKey)) {
+          throw new Error(LOGIN_ERRORS.tooManyAttempts);
+        }
 
-          const user = await prisma.user.findUnique({
+        const where: any = getInputTypeValue(name);
+        if (!where) return null;
+
+        let user;
+        try {
+          user = await prisma.user.findUnique({
             where,
             include: {
               Student: {
@@ -33,41 +59,52 @@ export const authOptions: NextAuthOptions = {
               },
             },
           });
-
-          if (!user) return null;
-          //const isValid = await bcrypt.compare(password, user.password);
-          if (password !== user.password) return null;
-
-          if (user?.active === false) {
-            throw new Error("User subscription has expired");
-          }
-
-          if (user?.Student?.endDate) {
-            const now = new Date();
-            const endDate = new Date(user.Student.endDate);
-            if (endDate < now) {
-              throw new Error("Student subscription has expired");
-            }
-          }
-          let subscriberId: any = user.Subscriber?.id ?? null;
-          if (user.role === "STUDENT" && user?.Student)
-            subscriberId = user?.Student?.Subscriber?.id;
-          if (user.role === "TEACHER" && user?.Teacher)
-            subscriberId = user?.Teacher?.subscriber?.id;
-
-          return {
-            id: user.id,
-            email: user.email,
-            role: user.role as Role,
-            name: user.name ?? "",
-            username: user.username ?? "",
-            student: user.Student ?? null,
-            subscriberId,
-          };
         } catch (error) {
           console.error(error);
-          return error;
+          throw new Error(LOGIN_ERRORS.server);
         }
+
+        const userKey = user ? `login:user:${user.id}` : null;
+        if (userKey && isLocked(userKey)) {
+          throw new Error(LOGIN_ERRORS.tooManyAttempts);
+        }
+
+        //const isValid = await bcrypt.compare(password, user.password);
+        if (!user || password !== user.password) {
+          for (const key of [nameKey, userKey]) {
+            if (key) recordFailure(key, MAX_LOGIN_FAILURES, LOGIN_LOCK_MS);
+          }
+          return null;
+        }
+        clearFailures(nameKey);
+        if (userKey) clearFailures(userKey);
+
+        if (user.active === false) {
+          throw new Error(LOGIN_ERRORS.expired);
+        }
+
+        if (user.Student?.endDate) {
+          const endDate = new Date(user.Student.endDate);
+          if (endDate < new Date()) {
+            throw new Error(LOGIN_ERRORS.expired);
+          }
+        }
+
+        let subscriberId: any = user.Subscriber?.id ?? null;
+        if (user.role === "STUDENT" && user.Student)
+          subscriberId = user.Student.Subscriber?.id;
+        if (user.role === "TEACHER" && user.Teacher)
+          subscriberId = user.Teacher.subscriber?.id;
+
+        return {
+          id: user.id,
+          email: user.email,
+          role: user.role as Role,
+          name: user.name ?? "",
+          username: user.username ?? "",
+          student: user.Student ?? null,
+          subscriberId,
+        };
       },
     }),
   ],

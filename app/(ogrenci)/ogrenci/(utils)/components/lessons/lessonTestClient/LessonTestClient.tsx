@@ -5,7 +5,6 @@ import {
   getFullPathFromSlug,
   isValidPathname,
 } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ExerciseDescription } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
@@ -32,11 +31,11 @@ export default function LessonTestClient({
   lessonConfigData,
   exerciseControls,
 }: LessonTestClientType) {
-  const router = useRouter();
   const { menuItems } = useMenu();
   const [pause, setPause] = useState(false);
   const [stopPlaying, setStopPlaying] = useState(false);
   const [isReadingTestPause, setIsReadingTestPause] = useState(false);
+  const [introCompleted, setIntroCompleted] = useState(false);
   const [questions, setQuestions] = useState(testArticle?.tests ?? ([] as any));
   const [readingStatus, setReadingStatus] = useState({
     counter: 0,
@@ -177,10 +176,8 @@ export default function LessonTestClient({
               res.introTestTaken + 1
             }`;
           } else if (res && res.introTestTaken >= 3) {
-            alert(
-              "Tebrikler! Seviye belirleme testini tamamladınız. Artık okuma anlama egzersizlerine başlayabilirsiniz.",
-            );
-            router.push(`/ogrenci/dersler`);
+            // The board shows the "Tebrikler" panel with a link to Dersler.
+            setIntroCompleted(true);
           }
         }
         return;
@@ -259,6 +256,7 @@ export default function LessonTestClient({
         introTest={introTest}
         saveProgress={saveProgress}
         isLesson={isLesson}
+        introCompleted={introCompleted}
         className={isPrimaryStudent ? " font-tttkb " : " font-verdana "}
       />
     </Whiteboard>

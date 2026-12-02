@@ -20,6 +20,9 @@ import {
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
 
+/** Thrown inside the create transaction when the kurum has no credit left. */
+class NoCreditError extends Error {}
+
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
@@ -258,63 +261,50 @@ export async function POST(req: Request) {
       return NextResponse.json([], { status: 201 });
     }
 
-    // Check if subscriber has enough credit before creating a new student
-    let exitSub = null;
-    if (subscriberId) {
-      exitSub = await prisma.subscriber.findUnique({
-        where: { id: subscriberId },
+    // Take one credit and create the student in one transaction. The
+    // decrement only matches while credit > 0, so concurrent requests can't
+    // all pass a stale check; if the create fails the credit is restored.
+    const user = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.subscriber.updateMany({
+        where: { id: subscriberId, credit: { gt: 0 } },
+        data: { credit: { decrement: 1 } },
       });
-      if (!exitSub?.credit || exitSub?.credit <= 0) {
-        return NextResponse.json(
-          { error: "Krediniz yükseltmemiz gerekiyor" },
-          { status: 400 },
-        );
-      }
-    }
+      if (count === 0) throw new NoCreditError();
 
-    const user = await prisma.user.create({
-      omit: OMIT_PASSWORD,
-      data: {
-        name,
-        username,
-        tcId,
-        email,
-        password: password,
-        role: role,
-        ...(role === "STUDENT"
-          ? {
-              Student: {
-                create: {
-                  startDate,
-                  endDate,
-                  fee,
-                  introTestTaken,
-                  gender: gender,
-                  studyGroup: studyGroup,
-                  class: {
-                    connect: { id: parseInt(classId) },
-                  },
-                  Subscriber: {
-                    connect: { id: subscriberId },
+      return tx.user.create({
+        omit: OMIT_PASSWORD,
+        data: {
+          name,
+          username,
+          tcId,
+          email,
+          password: password,
+          role: role,
+          ...(role === "STUDENT"
+            ? {
+                Student: {
+                  create: {
+                    startDate,
+                    endDate,
+                    fee,
+                    introTestTaken,
+                    gender: gender,
+                    studyGroup: studyGroup,
+                    class: {
+                      connect: { id: parseInt(classId) },
+                    },
+                    Subscriber: {
+                      connect: { id: subscriberId },
+                    },
                   },
                 },
-              },
-            }
-          : {}),
-      },
-      include: {
-        Student: true,
-      },
-    });
-
-    // Deduct credit from subscriber if subscriberId is provided
-    await prisma.subscriber.update({
-      where: { id: subscriberId },
-      data: {
-        ...(exitSub && exitSub.credit > 0
-          ? { credit: exitSub.credit - 1 }
-          : {}),
-      },
+              }
+            : {}),
+        },
+        include: {
+          Student: true,
+        },
+      });
     });
 
     // If a student was created, automatically assign the first lesson's
@@ -360,6 +350,12 @@ export async function POST(req: Request) {
 
     return NextResponse.json(user, { status: 201 });
   } catch (err) {
+    if (err instanceof NoCreditError) {
+      return NextResponse.json(
+        { error: "Krediniz yükseltmemiz gerekiyor" },
+        { status: 400 },
+      );
+    }
     console.log(err);
     return NextResponse.json(
       { error: "Student already exists" },

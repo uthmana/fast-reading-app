@@ -1,10 +1,33 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import TextInput from "../controlPanelFormInputs/textInput";
+import React, { memo, useCallback, useMemo } from "react";
+import RangeInput from "../controlPanelFormInputs/rangeInput";
 import CheckboxInput from "../controlPanelFormInputs/checkboxInput";
 import Select from "../controlPanelFormInputs/select";
 import ResultInput from "../controlPanelFormInputs/resultInput";
+import { useDebouncedWordList } from "./useDebouncedWordList";
+import type {
+  ControlChange,
+  ControlField,
+  ControlVariant,
+  RangeControl,
+} from "./types";
+
+/** Settings a lesson fixes; they can't be changed while it runs. */
+const LESSON_LOCKED_KEYS = new Set([
+  "level",
+  "wordsPerFrame",
+  "type",
+  "frame",
+  "grid",
+  "distance",
+  "letterCount",
+  "scroll",
+  "difficultyLevel",
+]);
+
+/** Sliders whose value decides which word list the exercise loads. */
+const WORD_LIST_KEYS = new Set(["wordsPerFrame", "letterCount"]);
 
 function normalizeValue(val: any) {
   if (val === undefined || val === null) return val;
@@ -20,7 +43,26 @@ function normalizeValue(val: any) {
   return val;
 }
 
-export default function ControlBuilder({
+const toText = (val: unknown) =>
+  val === undefined || val === null ? "" : String(val);
+
+type ControlBuilderProps = {
+  fields: readonly ControlField[];
+  className?: string;
+  controlData?: any;
+  setControlData?: React.Dispatch<React.SetStateAction<any>>;
+  isTest?: boolean;
+  pathName?: string;
+  setIsLoading?: (val: boolean) => void;
+  noInitialDataRequest?: boolean;
+  variant?: ControlVariant;
+};
+
+/**
+ * Renders the exercise settings. Values come straight from `controlData`
+ * (falling back to each field's default), so there is no second copy to sync.
+ */
+function ControlBuilder({
   fields,
   className = "",
   controlData,
@@ -29,241 +71,145 @@ export default function ControlBuilder({
   setIsLoading,
   pathName,
   noInitialDataRequest,
-}: {
-  fields: any[];
-  className?: string;
-  controlData?: any;
-  setControlData?: any;
-  isTest?: boolean;
-  pathName?: string;
-  setIsLoading?: (val: boolean) => void;
-  noInitialDataRequest?: boolean;
-}) {
-  if (!fields || fields.length === 0) return null;
-
-  const [formData, setFormData] = useState<any[]>([]);
-
-  //If anlama-testi get article that has questions
+  variant = "light",
+}: ControlBuilderProps) {
+  // Anlama testi only lists articles that have questions.
   const hasQuestion = pathName === "anlama-testi";
 
-  const lessonDisabledFields = [
-    "level",
-    "wordsPerFrame",
-    "type",
-    "frame",
-    "grid",
-    "distance",
-    "letterCount",
-    "scroll",
-    "difficultyLevel",
-  ];
+  const valueOf = (field: ControlField) =>
+    toText(controlData?.[field.inputKey] ?? field.value.value);
 
-  useEffect(() => {
-    let mapped = fields;
-    if (controlData) {
-      mapped = fields.map((fd: any) => {
-        const value = controlData[fd.inputKey];
-
-        const optionId =
-          fd.inputKey === "articleSelect" && controlData?.categorySelect
-            ? controlData?.categorySelect
-            : fd.optionId;
-
-        return value !== undefined
-          ? {
-              ...fd,
-              value: {
-                ...fd.value,
-                value:
-                  fd.value.type === "object"
-                    ? JSON.stringify(value)
-                    : value?.toString(),
-              },
-              ...(optionId ? { optionId } : {}),
-            }
-          : fd;
-      });
-    }
-    setFormData(mapped);
-  }, [fields, controlData]);
-
-  const handleChange = ({
-    targetValue,
-    inputKey,
-    selectedData,
-  }: {
-    targetValue: any;
-    inputKey: string;
-    selectedData: any;
-  }) => {
-    setFormData((prev) => {
-      return prev.map((field) => {
-        // update changed field
-        if (field.inputKey === inputKey) {
-          return {
-            ...field,
-            value: { ...field.value, value: targetValue },
-          };
-        }
-
-        // update dependent field
-        if (
-          inputKey === "categorySelect" &&
-          field.inputKey === "articleSelect"
-        ) {
-          return {
-            ...field,
-            optionId: targetValue,
-          };
-        }
-
-        return field;
-      });
-    });
-
-    if (setControlData) {
-      setControlData((prev: any) => {
-        if (inputKey !== "articleSelect") {
-          //Adjust frame base on grid size "aktif-gorme-alanini-genisletme-1"
-          if (inputKey === "grid") {
-            const gridValue = parseInt(targetValue);
-            const frameValue = parseInt(
-              formData?.find((item) => item.inputKey === "frame")?.value?.value,
-            );
-            if (frameValue < 5 && gridValue > 4) {
-              return {
-                ...prev,
-                [inputKey]: 5,
-              };
-            }
-          }
-
+  const handleChange = useCallback(
+    ({ targetValue, inputKey, selectedData }: ControlChange) => {
+      setControlData?.((prev: any) => {
+        if (inputKey === "articleSelect") {
           return {
             ...prev,
-            [inputKey]: normalizeValue(targetValue),
+            articleSelect: targetValue,
+            selectedData: selectedData?.data
+              ? JSON.parse(selectedData.data)
+              : selectedData,
           };
         }
 
-        return {
-          ...prev,
-          articleSelect: targetValue,
-          selectedData: selectedData?.data
-            ? JSON.parse(selectedData?.data)
-            : selectedData,
-        };
+        // "aktif-gorme-alanini-genisletme-1": a grid above 4 needs a frame of
+        // at least 5.
+        if (inputKey === "grid") {
+          const frameDefault = fields.find((f) => f.inputKey === "frame")
+            ?.value.value;
+          const frameValue = parseInt(toText(prev?.frame ?? frameDefault));
+          if (frameValue < 5 && parseInt(toText(targetValue)) > 4) {
+            return { ...prev, grid: 5 };
+          }
+        }
+
+        return { ...prev, [inputKey]: normalizeValue(targetValue) };
       });
-    }
-    // persist font change in localStorage
-    if (inputKey === "font") {
-      localStorage.setItem("font", targetValue);
-    }
-  };
 
-  const handleAsyncList = React.useCallback(
-    (inputKey: string, data: string[]) => {
-      if (!data?.length) return;
-      if (inputKey !== "letterCount" && inputKey !== "wordsPerFrame") return;
+      // Persist the font size across visits.
+      if (inputKey === "font") {
+        localStorage.setItem("font", toText(targetValue));
+      }
+    },
+    [setControlData, fields],
+  );
 
+  const handleWordList = useCallback(
+    (_inputKey: string, data: string[]) => {
       setControlData?.((prev: any) => {
         const current = prev?.wordList;
-
         const isSame =
           Array.isArray(current) &&
           current.length === data.length &&
           current.every((word: string, index: number) => word === data[index]);
 
-        if (isSame) return prev;
-
-        return { ...prev, wordList: [...data] };
+        return isSame ? prev : { ...prev, wordList: [...data] };
       });
     },
     [setControlData],
   );
 
+  const wordListField = useMemo(
+    () =>
+      fields.find(
+        (f): f is RangeControl =>
+          f.type === "range" && !!f.asyncList && WORD_LIST_KEYS.has(f.inputKey),
+      ),
+    [fields],
+  );
+  useDebouncedWordList({
+    field: wordListField,
+    value: wordListField ? valueOf(wordListField) : undefined,
+    enabled: !noInitialDataRequest,
+    setIsLoading,
+    onList: handleWordList,
+  });
+
+  if (!fields.length) return null;
+
   return (
     <div className={`w-full ${className}`}>
-      {formData.map((field: any, index: number) => {
-        if (field.type === "range") {
-          const disabled =
-            lessonDisabledFields.includes(field.inputKey) && isTest
-              ? true
-              : field.disabled;
-          return (
-            <TextInput
-              {...field}
-              key={field.inputKey + index}
-              placeholder={field.description}
-              type={field.type}
-              value={field.value}
-              inputKey={field.inputKey}
-              name={field.name}
-              onChange={handleChange}
-              min={field?.min}
-              max={field?.max}
-              step={field?.step}
-              required={field.required}
-              showRangeIcon={field?.showRangeIcon}
-              styleClass={field.styleClass}
-              description={field?.description}
-              colorList={field?.colorList}
-              asyncList={noInitialDataRequest ? null : field?.asyncList}
-              handleAsyncList={handleAsyncList}
-              setIsLoading={setIsLoading}
-              disabled={disabled}
-              wordList={field?.wordList}
-            />
-          );
-        }
+      {fields.map((field) => {
+        const value = valueOf(field);
 
-        if (field.type === "checkbox") {
-          return (
-            <CheckboxInput
-              key={field.inputKey + index}
-              type={field.type}
-              value={field.value}
-              inputKey={field.inputKey}
-              name={field.name}
-              onChange={handleChange}
-              required={field.required}
-              styleClass={field.styleClass}
-              description={field.description}
-            />
-          );
+        switch (field.type) {
+          case "range":
+            return (
+              <RangeInput
+                key={field.inputKey}
+                field={field}
+                value={value}
+                disabled={
+                  (isTest && LESSON_LOCKED_KEYS.has(field.inputKey)) ||
+                  field.disabled
+                }
+                variant={variant}
+                onChange={handleChange}
+              />
+            );
+          case "checkbox":
+            return (
+              <CheckboxInput
+                key={field.inputKey}
+                field={field}
+                value={value}
+                disabled={field.disabled}
+                variant={variant}
+                onChange={handleChange}
+              />
+            );
+          case "select":
+            return (
+              <Select
+                key={field.inputKey}
+                field={field}
+                value={value}
+                optionId={
+                  field.dependsOn
+                    ? toText(controlData?.[field.dependsOn]) || undefined
+                    : undefined
+                }
+                hasQuestion={hasQuestion}
+                disabled={isTest || field.disabled}
+                variant={variant}
+                setIsLoading={setIsLoading}
+                onChange={handleChange}
+              />
+            );
+          case "display":
+            return (
+              <ResultInput
+                key={field.inputKey}
+                resultDisplay={controlData?.resultDisplay}
+                variant={variant}
+              />
+            );
+          default:
+            return null;
         }
-
-        if (field.type === "select") {
-          return (
-            <Select
-              key={field.inputKey + index}
-              placeholder={field.placeholder}
-              options={field.options}
-              name={field.name}
-              value={field.value}
-              onChange={handleChange}
-              inputKey={field.inputKey}
-              styleClass={field.styleClass}
-              showLabel={field.showLabel}
-              required={field.required}
-              disabled={isTest ? true : field.disabled}
-              optionId={field?.optionId}
-              asyncOption={field?.asyncOption}
-              asyncOptionById={field?.asyncOptionById}
-              setIsLoading={setIsLoading}
-              hasQuestion={hasQuestion}
-            />
-          );
-        }
-        if (field.type === "display") {
-          return (
-            <ResultInput
-              key={field.inputKey + index}
-              resultDisplay={controlData.resultDisplay}
-            />
-          );
-        }
-
-        return null;
       })}
     </div>
   );
 }
+
+export default memo(ControlBuilder);

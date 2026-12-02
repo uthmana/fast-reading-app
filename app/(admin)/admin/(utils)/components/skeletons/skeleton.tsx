@@ -1,121 +1,64 @@
-export function TableSkeleton() {
+/**
+ * Loading placeholder shaped like the tableBuilder card: toolbar, light-blue
+ * header row and body rows.
+ */
+export function TableSkeleton({ columns = 5 }: { columns?: number }) {
+  const cols = Array.from({ length: columns }, (_, i) => i);
   return (
-    <div className={`relative flex w-full flex-col overflow-hidden`}>
-      <div className="flex w-full grow flex-col justify-between rounded-xl">
-        <HeaderSkeleton />
-        <div className="flex w-full flex-col divide-y rounded-lg bg-white px-6 py-5 dark:bg-navy-800">
-          {[1, 2, 3, 4, 5, 6, 7].map((item, idx) => {
-            if (item === 1) {
-              return <NewTableRowSkeleton key={idx} header={true} />;
-            }
-            return <NewTableRowSkeleton key={idx} />;
-          })}
+    <div
+      role="status"
+      className="w-full overflow-hidden rounded-xl border border-brand-tertiary-100 bg-white shadow-sm"
+    >
+      <span className="sr-only">Yükleniyor</span>
+      <div aria-hidden="true" className="animate-pulse">
+        <div className="flex items-center justify-between gap-3 border-b border-brand-tertiary-50 px-4 py-3">
+          <div className="h-10 w-full rounded-lg bg-brand-tertiary-50 sm:w-80" />
+          <div className="hidden h-9 w-24 rounded-lg bg-brand-tertiary-50 sm:block" />
+        </div>
+        <div className="flex gap-6 bg-brand-tertiary-10 px-4 py-3">
+          {cols.map((i) => (
+            <div key={i} className="h-3 flex-1 rounded bg-brand-tertiary-100" />
+          ))}
+        </div>
+        <div className="divide-y divide-brand-tertiary-50">
+          {[1, 2, 3, 4, 5, 6].map((row) => (
+            <div key={row} className="flex gap-6 px-4 py-4">
+              {cols.map((i) => (
+                <div key={i} className="flex flex-1 flex-col gap-1.5">
+                  <div className="h-2 w-3/4 rounded bg-brand-tertiary-50" />
+                  <div className="h-2 w-1/2 rounded bg-brand-tertiary-50" />
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
     </div>
   );
 }
 
+/** Placeholder rows rendered inside a tableBuilder `<tbody>` while loading. */
 export function TableCellSkeleton({
   columnLength = 1,
 }: {
   columnLength: number;
 }) {
-  const rows = Array.from({ length: columnLength + 1 }, (_, i) => i);
+  const cells = Array.from({ length: columnLength + 1 }, (_, i) => i);
 
   return (
     <>
-      {[1, 2, 3, 4, 5, 6, 7].map((item, pIdx) => (
-        <tr
-          key={pIdx}
-          className="border-b animate-pulse text-sm hover:bg-gray-200"
-        >
-          {rows.map((item, idx) => (
-            <td key={idx} className="py-4 px-2">
-              <div key={idx} className="flex  flex-col gap-1">
-                <div className="h-[6px] w-10 rounded-lg bg-gray-200  md:w-20" />
-                <div className="h-1 w-5 rounded-lg bg-gray-200 md:w-10" />
+      {[1, 2, 3, 4, 5, 6, 7].map((row) => (
+        <tr key={row} className="animate-pulse text-sm">
+          {cells.map((idx) => (
+            <td key={idx} className="px-3 py-4 first:pl-4 last:pr-4">
+              <div className="flex flex-col gap-1">
+                <div className="h-[6px] w-10 rounded-lg bg-brand-tertiary-50 md:w-20" />
+                <div className="h-1 w-5 rounded-lg bg-brand-tertiary-50 md:w-10" />
               </div>
             </td>
           ))}
         </tr>
       ))}
     </>
-  );
-}
-
-export function HeaderSkeleton() {
-  return (
-    <header className="relative mb-7 flex animate-pulse items-center justify-between gap-4 border-b bg-gray-100/0 py-3 dark:bg-navy-800/0">
-      <div className="h-[38px] w-[200px]  rounded-lg bg-gray-200"></div>
-      <div className="h-[34px] w-[100px]  rounded-lg bg-gray-200"></div>
-    </header>
-  );
-}
-
-export function NewTableRowSkeleton(props: { header?: boolean }) {
-  const { header } = props;
-  if (header) {
-    return (
-      <div className="grid w-full grid-cols-5 py-5">
-        {[1, 2, 3, 4, 5].map((item, idx) => {
-          return (
-            <div
-              key={idx}
-              className="h-2 w-10 animate-pulse rounded-lg bg-gray-200 md:h-3 md:w-20"
-            ></div>
-          );
-        })}
-      </div>
-    );
-  }
-  return (
-    <div className="grid w-full grid-cols-5 py-4">
-      {[1, 2, 3, 4, 5].map((item, idx) => {
-        return (
-          <div key={idx} className="flex animate-pulse flex-col gap-1">
-            <div className="h-1 w-10 rounded-lg bg-gray-100 md:h-2 md:w-20" />
-            <div className="h-1 w-6 rounded-lg bg-gray-100 md:h-2 md:w-16" />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-export function DashboardSkeleton() {
-  return (
-    <div className="w-full animate-pulse h-full mt-5 bg-[#f4f7fe] p-6 dark:bg-navy-800">
-      <div className="mb-5 flex flex-wrap gap-3">
-        {[1, 2, 3, 4].map((item, idx) => {
-          return <NewCardSkeleton key={idx} />;
-        })}
-      </div>
-      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <LargeBoxSkeleton />
-        <LargeBoxSkeleton />
-      </div>
-    </div>
-  );
-}
-
-export function NewCardSkeleton() {
-  return (
-    <div className="flex flex-1 items-center gap-2 rounded-xl bg-white p-6">
-      <div className="h-10 w-10 rounded-full bg-gray-200" />
-      <div className="flex flex-col gap-2">
-        <div className="h-2 w-20 rounded-md bg-gray-200" />
-        <div className="h-2 w-16 rounded-md bg-gray-200" />
-      </div>
-    </div>
-  );
-}
-
-export function LargeBoxSkeleton() {
-  return (
-    <div className="flex min-h-[300px] flex-col gap-2 rounded-lg bg-white p-8">
-      <div className="h-2 w-20 rounded-md bg-gray-200" />
-      <div className="h-2 w-16 rounded-md bg-gray-200" />
-    </div>
   );
 }

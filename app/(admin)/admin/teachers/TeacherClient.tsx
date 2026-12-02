@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useFormHandler } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useFormHandler";
+import { useFormHandler } from "../(utils)/hooks/useFormHandler";
 import { AuthDataTypes, TeacherTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
@@ -125,9 +125,6 @@ export default function page({ teachers: allTeachers, authData }: Props) {
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
           title="Öğretmen Ekle"
-          bodyClass="flex flex-col gap-3 pb-6 pt-0 !max-w-[700px] !w-[90%] max-h-[80%]"
-          overlayClass="z-10"
-          titleClass="border-b-2 border-blue-400 pt-6 pb-2 px-8 bg-[#f5f5f5]"
         >
           <FormBuilder
             id={userData?.role !== "ADMIN" ? "teacher" : "registerTeacher"}

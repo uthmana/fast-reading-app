@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { MdClose } from "react-icons/md";
 import {
   calculateQuizScore,
   calculateReadingSpeed,
   countWords,
 } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
-import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
 import Timer from "@/app/(ogrenci)/ogrenci/(utils)/components/timer/timer";
 import Quiz from "../../quiz/quiz";
+import {
+  IntroTestComplete,
+  TestConfirm,
+  TestNotice,
+  TestResult,
+} from "./testResultPanel";
 
 type FastReadingTestProps = {
   article: { id: string; title: string; description: string; tests: any };
@@ -44,6 +48,8 @@ type FastReadingTestProps = {
   saveProgress?: () => void;
   isLesson?: boolean;
   isReadingTestPause?: boolean;
+  /** The last intro test part is saved: show the "Tebrikler" panel. */
+  introCompleted?: boolean;
 };
 
 const MAXIMUM_READING_SPEED = 2000; // Maximum reading speed in words per minute
@@ -61,6 +67,7 @@ export default function FastReadingTest({
   saveProgress,
   isLesson,
   isReadingTestPause,
+  introCompleted,
 }: FastReadingTestProps) {
   const [isReading, setIsReading] = useState(false);
   const [counter, setCounter] = useState(0);
@@ -69,6 +76,24 @@ export default function FastReadingTest({
   const [result, setResult] = useState(
     {} as { countWord: number; wpm: number; correct: number },
   );
+  // Score waiting for the student to save or discard it.
+  const [pending, setPending] = useState<{
+    countWord: number;
+    wpm: number;
+    correct: number;
+    counter: number;
+  } | null>(null);
+  // Why the test can't be scored; closing it ends the test.
+  const [notice, setNotice] = useState<{ title: string; text: string } | null>(
+    null,
+  );
+
+  const showNotice = (title: string, text: string) => {
+    setIsReading(false);
+    setShowResult(false);
+    setIsTesting(true);
+    setNotice({ title, text });
+  };
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -99,22 +124,29 @@ export default function FastReadingTest({
 
   const handlePause = () => {
     if (!article?.description) {
-      alert("Makale bulunamadı, daha sonra tekra edin.");
-      onFinishTest(null);
+      showNotice(
+        "Makale bulunamadı",
+        "Okuma metni yüklenemedi. Lütfen daha sonra tekrar deneyin.",
+      );
       return;
     }
     setIsReading(false);
     setShowResult(false);
 
     if (readingStatus && readingStatus?.wpm >= MAXIMUM_READING_SPEED) {
-      alert("Erken durdurdunuz ölçüm yapılamadı.");
-      onFinishTest(null);
+      showNotice(
+        "Ölçüm yapılamadı",
+        "Testi çok erken durdurdunuz. Metni okuyup bitirdikten sonra durdurun.",
+      );
       return;
     }
 
     if (variant === "UNDERSTANDING") {
       if (!questions?.length) {
-        alert("Test bulunamadı, Diğer okuma metni seçmeniz gerekiyor.");
+        showNotice(
+          "Test bulunamadı",
+          "Bu metnin soruları yok. Lütfen başka bir okuma metni seçin.",
+        );
         return;
       }
       setIsTesting(true);
@@ -124,21 +156,35 @@ export default function FastReadingTest({
     const countWord = countWords(article?.description || "");
     const wpm = calculateReadingSpeed(countWord, counter);
 
-    if (
-      confirm(
-        `Hızlı okuma hızınız ${wpm} kelime/dakika olarak kaydedilsin mi ?`,
-      )
-    ) {
-      setResult({ countWord, wpm, correct: 0 });
-      setIsTesting(true);
-      setShowResult(true);
-      if (isLesson) {
-        saveProgress?.();
-      }
-      onFinishTest({ wpm, correct: 0, counter, variant });
-    } else {
-      onFinishTest(null);
+    setIsTesting(true);
+    setPending({ countWord, wpm, correct: 0, counter });
+  };
+
+  const handleSave = () => {
+    if (!pending) return;
+    const { countWord, wpm, correct, counter: duration } = pending;
+    setPending(null);
+    setResult({ countWord, wpm, correct });
+    setShowResult(true);
+    if (isLesson) {
+      saveProgress?.();
     }
+    onFinishTest(
+      variant === "UNDERSTANDING"
+        ? {
+            wpm,
+            correct,
+            counter: duration,
+            variant,
+            totalQuiz: questions?.length,
+          }
+        : { wpm, correct: 0, counter: duration, variant },
+    );
+  };
+
+  const handleDiscard = () => {
+    setPending(null);
+    onFinishTest(null);
   };
 
   const handleQuizFinished = (value: any) => {
@@ -156,25 +202,11 @@ export default function FastReadingTest({
       return;
     }
 
-    if (confirm(`Anlama oranınız ${correct}% olarak kaydedilsin mi ?`)) {
-      setResult({ countWord, wpm, correct });
-      setShowResult(true);
-      setIsTesting(true);
-      if (isLesson) {
-        saveProgress?.();
-      }
-
-      onFinishTest({
-        wpm,
-        correct,
-        counter,
-        variant,
-        totalQuiz: questions?.length,
-      });
-    } else {
-      onFinishTest(null);
-    }
+    setIsTesting(true);
+    setPending({ countWord, wpm, correct, counter });
   };
+
+  const isUnderstanding = variant === "UNDERSTANDING";
 
   return (
     <div className={`w-full px-4 py-5 ${className}`}>
@@ -200,43 +232,48 @@ export default function FastReadingTest({
               value={article?.description}
             />
           ) : (
-            <p className="font-semibold. text-center">
+            <p className="text-center font-semibold">
               Önce Kategori ve Makale seçmeniz gerekiyor
             </p>
           )}
-
-          {/* <Button
-            icon={<MdPauseCircle className="w-6 h-6 text-white" />}
-            className="max-w-fit my-4 ml-auto bg-red-600 hover:bg-red-700 shadow-lg"
-            onClick={handlePause}
-          /> */}
         </div>
       ) : (
-        <div className="w-full h-full flex flex-col items-center">
-          {variant === "UNDERSTANDING" ? (
-            <Quiz questions={questions} onFinish={handleQuizFinished} />
-          ) : null}
-
-          {showResult ? (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-4 py-4">
+          {introCompleted ? (
+            <IntroTestComplete />
+          ) : notice ? (
+            <TestNotice
+              title={notice.title}
+              text={notice.text}
+              onClose={() => {
+                setNotice(null);
+                onFinishTest(null);
+              }}
+            />
+          ) : (
             <>
-              {variant === "UNDERSTANDING" ? (
-                <p className="text-lg">
-                  Anlama oranınız {result.correct}% olarak kaydedilmiştir.
-                </p>
-              ) : (
-                <p className="text-lg">
-                  Hızlı okuma hızınız {result.wpm} kelime/dakika olarak
-                  kaydedilmiştir.
-                </p>
-              )}
+              {isUnderstanding ? (
+                <Quiz questions={questions} onFinish={handleQuizFinished} />
+              ) : null}
 
-              <Button
-                icon={<MdClose className="w-6 h-6 text-white" />}
-                className="max-w-fit my-4  bg-red-600 hover:bg-red-700 shadow-lg"
-                onClick={() => onFinishTest(null)}
-              />
+              {pending ? (
+                <TestConfirm
+                  score={pending}
+                  isUnderstanding={isUnderstanding}
+                  onSave={handleSave}
+                  onCancel={handleDiscard}
+                />
+              ) : null}
+
+              {showResult ? (
+                <TestResult
+                  score={result}
+                  isUnderstanding={isUnderstanding}
+                  onClose={() => onFinishTest(null)}
+                />
+              ) : null}
             </>
-          ) : null}
+          )}
         </div>
       )}
     </div>

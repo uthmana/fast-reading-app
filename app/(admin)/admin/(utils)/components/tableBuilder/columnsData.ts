@@ -1,3 +1,35 @@
+/** Cell styles; each has a renderer in `cellRenderers.tsx` ("string" and
+ * "registrationType" render the value, mapped through `objectMap`). */
+export type ColumnType =
+  | "string"
+  | "registrationType"
+  | "date"
+  | "fullDate"
+  | "boolean"
+  | "subscriber"
+  | "currency"
+  | "length"
+  | "category"
+  | "json"
+  | "progress"
+  | "studyGroup"
+  | "userInfo";
+
+export type TableColumn = {
+  id: string;
+  name: string;
+  type: ColumnType;
+  /** Display labels for raw values (also used by "boolean"). */
+  objectMap?: Readonly<Record<string, string>>;
+  /** One line, truncated at 10rem; full value in the tooltip. */
+  nowrap?: boolean;
+  /** Append the row count to the header. */
+  totalCount?: boolean;
+  /** "length": link prefix (row id is appended) and label. */
+  link?: string;
+  lengthName?: string;
+};
+
 export const columnsData = {
   usersColumn: [
     { id: "id", name: "#", type: "string" },
@@ -23,7 +55,7 @@ export const columnsData = {
     { id: "name", name: "Öğrenci Adı", type: "userInfo" },
     { id: "email", name: "E-posta", type: "string" },
     { id: "studyGroup", name: "Eğitim Grubu", type: "studyGroup" },
-    { id: "class", name: "Sınıf", type: "string" },
+    { id: "class", name: "Sınıf", type: "string", nowrap: true },
     { id: "endDate", name: "Bitiş Tarihi", type: "date" },
     { id: "progress", name: "Ödev", type: "progress" },
     { id: "active", name: "Durum", type: "boolean" },
@@ -32,9 +64,9 @@ export const columnsData = {
     { id: "id", name: "#", type: "string" },
     { id: "name", name: "Öğrenci Adı", type: "userInfo" },
     { id: "email", name: "E-posta", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroup", name: "Eğitim Grubu", type: "studyGroup" },
-    { id: "class", name: "Sınıf", type: "string" },
+    { id: "class", name: "Sınıf", type: "string", nowrap: true },
     { id: "endDate", name: "Bitiş Tarihi", type: "date" },
     { id: "progress", name: "Ödev", type: "progress" },
     { id: "active", name: "Durum", type: "boolean" },
@@ -52,7 +84,7 @@ export const columnsData = {
     { id: "id", name: "#", type: "string" },
     { id: "title", name: "Başlık", type: "string" },
     { id: "category", name: "kategori", type: "category" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroups", name: "Eğitim Grubu", type: "studyGroup" },
     { id: "hasQuestion", name: "Soru", type: "boolean" },
     { id: "tests", name: "Test", type: "json" },
@@ -67,13 +99,8 @@ export const columnsData = {
   adminCategoryColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "title", name: "Kategori Adı", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroups", name: "Eğitim Grubu", type: "studyGroup" },
-  ],
-  lessonColumn: [
-    { id: "id", name: "#", type: "string" },
-    { id: "title", name: "Başlık", type: "string" },
-    { id: "lessons", name: "Dersler", type: "exercisesJson" },
   ],
   classColumn: [
     { id: "id", name: "#", type: "string" },
@@ -91,7 +118,7 @@ export const columnsData = {
   adminClassColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "name", name: "Sınıf Adı", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "studyGroup", name: "Eğitim Grubu", type: "studyGroup" },
     {
       id: "students",
@@ -110,23 +137,23 @@ export const columnsData = {
   adminTeacherColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "name", name: "Öğretmen Ad Soyad", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "active", name: "Durum", type: "boolean" },
   ],
   allWordsColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "word", name: "kelime", type: "string" },
     { id: "similarWord", name: "Benzer", type: "string" },
-    { id: "studyGroups", name: "Eğitim Grup", type: "list" },
+    { id: "studyGroups", name: "Eğitim Grubu", type: "studyGroup" },
     { id: "wpc", name: "Seviye", type: "string" },
     { id: "lpw", name: "Harf", type: "string" },
   ],
   adminWordsColumn: [
     { id: "id", name: "#", type: "string" },
     { id: "word", name: "kelime", type: "string" },
-    { id: "subscriberName", name: "Kurum", type: "string" },
+    { id: "subscriberName", name: "Kurum", type: "string", nowrap: true },
     { id: "similarWord", name: "Benzer", type: "string" },
-    { id: "studyGroups", name: "Eğitim Grup", type: "list" },
+    { id: "studyGroups", name: "Eğitim Grubu", type: "studyGroup" },
     { id: "wpc", name: "Seviye", type: "string" },
     { id: "lpw", name: "Harf", type: "string" },
   ],
@@ -155,7 +182,7 @@ export const columnsData = {
       type: "registrationType",
       objectMap: { TRIAL_CLASS: "Öğrenci Kaydı", FRANCHISE: "Bayilik" },
     },
-    { id: "message", name: "Mesaj", type: "string" },
+    { id: "message", name: "Mesaj", type: "string", nowrap: true },
     {
       id: "isProcessed",
       name: "İşlem Durumu",
@@ -183,7 +210,6 @@ export const columnsData = {
     { id: "subscriber", name: "Kurum", type: "string" },
     { id: "endDate", name: "Bitiş Tarihi", type: "date" },
   ],
-} as const;
+} as const satisfies Record<string, readonly TableColumn[]>;
 
 export type ColumnsKey = keyof typeof columnsData;
-export type Column = (typeof columnsData)[ColumnsKey][number];
