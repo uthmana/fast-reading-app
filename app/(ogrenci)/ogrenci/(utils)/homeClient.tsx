@@ -176,88 +176,72 @@ export default function HomeClient({ user, progressSummary }: any) {
         lessons={progressSummary?.lessons}
       />
 
-      {isShowTermsAgreedPopUp ? (
-        <Popup
-          overlayClass="z-[51]"
-          showCloseIcon={false}
-          show={isShowTermsAgreedPopUp}
-          onClose={() => setIsShowTermsAgreedPopUp(false)}
-          bodyClass="!py-0"
-        >
-          <h1 className="mb-5 border-b border-brand-tertiary-100 bg-brand-tertiary-10 px-8 py-4 font-oswald text-xl font-semibold text-brand-primary-200">
-            Kullanım Sözleşmesi
-          </h1>
-          <div className="space-y-5 px-8 pb-8 text-justify text-sm leading-relaxed text-gray-700">
-            <p>
-              HappyBrains Etkin Hızlı Okuma (MY&EHO) yazılımına ilişkin telif
-              hakkı ve bu yazılımda yer alan bilgilerin ve yazılımların telif
-              hakları HappyBrains'a aittir. Tüm hakları saklıdır. Bu yazılımda
-              yer alan bilgi ve yazılım yeniden üretilemez, çoğaltılamaz,
-              kopyalanamaz, aktarılamaz, dağıtılamaz, depolanamaz,
-              değiştirilemez, indirilemez veya HappyBrains önceden yazılı bir
-              onay vermeden herhangi bir ticari amaçla, başka şekillerde
-              kullanılamaz.
-            </p>
-            <p>
-              Bu bilgi veya yazılım hiçbir koşulda üçüncü şahıslara tedarik
-              edilemez. Aksi takdirde Telif Hakları kanunu gereğince hukuki
-              işlem başlatıcaktır. Bu yazılım eğitim amaçlı hazırlanmış olup,
-              kullanıcılara hediye edilmiştir.
-            </p>
-            <Button
-              isSubmiting={isTermsPolicy}
-              loading={isTermsPolicy}
-              text="Okudum Onayladım"
-              onClick={handleUserPolicy}
-              className="!bg-brand-primary-100 hover:!bg-brand-primary-150 transition-colors"
-            />
-          </div>
-        </Popup>
-      ) : null}
+      <Popup
+        title="Kullanım Sözleşmesi"
+        showCloseIcon={false}
+        show={isShowTermsAgreedPopUp}
+        onClose={() => setIsShowTermsAgreedPopUp(false)}
+      >
+        <div className="space-y-5 text-justify text-sm leading-relaxed text-gray-700">
+          <p>
+            HappyBrains Etkin Hızlı Okuma (MY&EHO) yazılımına ilişkin telif
+            hakkı ve bu yazılımda yer alan bilgilerin ve yazılımların telif
+            hakları HappyBrains'a aittir. Tüm hakları saklıdır. Bu yazılımda
+            yer alan bilgi ve yazılım yeniden üretilemez, çoğaltılamaz,
+            kopyalanamaz, aktarılamaz, dağıtılamaz, depolanamaz,
+            değiştirilemez, indirilemez veya HappyBrains önceden yazılı bir
+            onay vermeden herhangi bir ticari amaçla, başka şekillerde
+            kullanılamaz.
+          </p>
+          <p>
+            Bu bilgi veya yazılım hiçbir koşulda üçüncü şahıslara tedarik
+            edilemez. Aksi takdirde Telif Hakları kanunu gereğince hukuki
+            işlem başlatıcaktır. Bu yazılım eğitim amaçlı hazırlanmış olup,
+            kullanıcılara hediye edilmiştir.
+          </p>
+          <Button
+            isSubmiting={isTermsPolicy}
+            loading={isTermsPolicy}
+            text="Okudum Onayladım"
+            onClick={handleUserPolicy}
+            className="!bg-brand-primary-100 font-semibold transition-colors hover:!bg-brand-primary-150"
+          />
+        </div>
+      </Popup>
 
-      {isShowIntroTestPopUp ? (
-        <Popup
-          overlayClass="z-[51]"
-          showCloseIcon={false}
-          show={isShowIntroTestPopUp}
-          onClose={() => setIsShowIntroTestPopUp(false)}
-          bodyClass="block !py-0 w-full"
-        >
-          <h1 className="mb-5 border-b border-brand-tertiary-100 bg-brand-tertiary-10 px-8 py-4 font-oswald text-xl font-semibold text-brand-primary-200">
-            Seviye Belirleme Testi
-          </h1>
-
-          <div className="space-y-5 px-8 pb-8 text-justify text-sm leading-relaxed text-gray-700">
-            <p>
-              Hızlı Okuma uygulamasına hoş geldiniz! Eğitim programımıza
-              başlamadan önce, okuma hızınızı ve anlama becerilerinizi
-              değerlendirmek için kısa bir seviye belirleme testi yapmanızı
-              öneriyoruz. Bu test, mevcut okuma seviyenizi anlamamıza ve size en
-              uygun eğitim materyallerini sunmamıza yardımcı olacaktır.
-            </p>
-            <p>
-              Üç farklı test (test1, test2, test3), okuma hızınızı ve anlama
-              becerilerinizi ölçmek için tasarlanmıştır. Testi tamamladıktan
-              sonra sonuçlarınızı analiz edecek ve eğitim programınızı
-              kişiselleştireceğiz. Bu sayede öğrenme deneyiminizi optimize
-              ederek hedeflerinize daha hızlı ulaşmanıza yardımcı olacağız.
-            </p>
-            <p>Hazırsanız, BAŞLA butonuna basarak hemen başlayabilirsiniz.</p>
-            <Link
-              href={`/ogrenci/okuma-anlama-testleri/anlama-testi?introtest=${(
-                user?.Student.introTestTaken + 1
-              ).toString()}`}
-              className="block"
-            >
-              <Button
-                icon={<MdPlayCircle className="w-6 h-6 text-white" />}
-                text="TEST BAŞLA"
-                className="!bg-brand-primary-100 hover:!bg-brand-primary-150 transition-colors"
-              />
-            </Link>
-          </div>
-        </Popup>
-      ) : null}
+      <Popup
+        title="Seviye Belirleme Testi"
+        showCloseIcon={false}
+        show={isShowIntroTestPopUp}
+        onClose={() => setIsShowIntroTestPopUp(false)}
+      >
+        <div className="space-y-5 text-justify text-sm leading-relaxed text-gray-700">
+          <p>
+            Hızlı Okuma uygulamasına hoş geldiniz! Eğitim programımıza
+            başlamadan önce, okuma hızınızı ve anlama becerilerinizi
+            değerlendirmek için kısa bir seviye belirleme testi yapmanızı
+            öneriyoruz. Bu test, mevcut okuma seviyenizi anlamamıza ve size en
+            uygun eğitim materyallerini sunmamıza yardımcı olacaktır.
+          </p>
+          <p>
+            Üç farklı test (test1, test2, test3), okuma hızınızı ve anlama
+            becerilerinizi ölçmek için tasarlanmıştır. Testi tamamladıktan
+            sonra sonuçlarınızı analiz edecek ve eğitim programınızı
+            kişiselleştireceğiz. Bu sayede öğrenme deneyiminizi optimize ederek
+            hedeflerinize daha hızlı ulaşmanıza yardımcı olacağız.
+          </p>
+          <p>Hazırsanız, Teste başla butonuna basarak hemen başlayabilirsiniz.</p>
+          <Link
+            href={`/ogrenci/okuma-anlama-testleri/anlama-testi?introtest=${(
+              (user?.Student?.introTestTaken ?? 0) + 1
+            ).toString()}`}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-secondary-300 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2"
+          >
+            <MdPlayCircle className="h-5 w-5" aria-hidden="true" />
+            Teste başla
+          </Link>
+        </div>
+      </Popup>
     </section>
   );
 }
