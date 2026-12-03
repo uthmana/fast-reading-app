@@ -9,12 +9,7 @@
   left: 0;
   transform-origin: top left;
 }
-/*
- * The bundled Oswald and Roboto files are Latin-only subsets (no İ Ş ş Ğ ğ).
- * Those letters fall back to Arial, which matches Roboto but not Oswald, so
- * Oswald is only used for text that can't contain them ("Sertifika", the
- * logo, digits); names, headings and labels use Roboto.
- */
+/* Oswald (title, holder name, seal year) for display text, Roboto for the rest. */
 .cert {
   --ink: #0b2545;
   --muted: #5d6578;
@@ -161,9 +156,10 @@
   margin-top: 8px;
   max-width: 100%;
   font:
-    700 54px/1.12 var(--font-roboto),
+    500 62px/1.1 var(--font-oswald),
     Arial,
     sans-serif;
+  letter-spacing: 0.01em;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
