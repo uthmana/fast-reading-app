@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import {
-  frameTransitionDuration,
-  speedMap,
-} from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { speedMap } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { usePauseFinish } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useExerciseHelpers";
+
+// Random NxN grid of 1–99
+const generateGrid = (n: number): number[][] =>
+  Array.from({ length: n }, () =>
+    Array.from({ length: n }, () => Math.floor(Math.random() * 99) + 1),
+  );
 
 type VisualFieldTrainerProps = {
   controls?: {
@@ -27,13 +31,6 @@ export default function VisualFieldTrainer({
   const speedMs = speedMap[controls?.level || 1];
   const [numbers, setNumbers] = useState<number[][]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // Generate random NxN grid
-  const generateGrid = (n: number): number[][] => {
-    return Array.from({ length: n }, () =>
-      Array.from({ length: n }, () => Math.floor(Math.random() * 99) + 1),
-    );
-  };
 
   useEffect(() => {
     // Always clear any existing interval
@@ -60,11 +57,7 @@ export default function VisualFieldTrainer({
     };
   }, [grid, speedMs, pause]);
 
-  useEffect(() => {
-    if (pause) {
-      onFinishTest?.(null);
-    }
-  }, [pause, onFinishTest]);
+  usePauseFinish(pause, onFinishTest);
 
   return (
     <div className="relative w-full h-full flex items-center justify-center overflow-hidden">

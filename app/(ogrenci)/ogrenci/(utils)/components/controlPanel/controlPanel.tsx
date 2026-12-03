@@ -56,19 +56,24 @@ export default function ControlPanel({
 
   // Memoised so ControlBuilder gets the same arrays on every render (the
   // panel re-renders each second while the reading timer runs).
-  const { isArticleControl, isControlItems } = useMemo(() => {
-    const fields = FIELDS_BY_SLUG[pathname] ?? EMPTY;
-    return {
-      isArticleControl: fields.filter(
-        (item) =>
-          ARTICLE_KEYS.has(item.inputKey) ||
-          (item.inputKey === "font" && isTestSlug),
-      ),
-      isControlItems: isTestSlug
+  const { isArticleControl, isControlItems, barControls, barScore } =
+    useMemo(() => {
+      const fields = FIELDS_BY_SLUG[pathname] ?? EMPTY;
+      const controls = isTestSlug
         ? EMPTY
-        : fields.filter((item) => !ARTICLE_KEYS.has(item.inputKey)),
-    };
-  }, [pathname, isTestSlug]);
+        : fields.filter((item) => !ARTICLE_KEYS.has(item.inputKey));
+      return {
+        isArticleControl: fields.filter(
+          (item) =>
+            ARTICLE_KEYS.has(item.inputKey) ||
+            (item.inputKey === "font" && isTestSlug),
+        ),
+        isControlItems: controls,
+        // Fullscreen bar: the score is pinned outside the scrolling sliders.
+        barControls: controls.filter((item) => item.type !== "display"),
+        barScore: controls.filter((item) => item.type === "display"),
+      };
+    }, [pathname, isTestSlug]);
 
   const isLessonLocked = !!lessonData?.id;
   const isDark = variant === "dark";
@@ -116,12 +121,12 @@ export default function ControlPanel({
               variant="dark"
             />
           ) : null}
-          {isControlItems.length > 0 ? (
+          {barControls.length > 0 ? (
             <ControlBuilder
               controlData={controlData}
               setControlData={setControlData}
               className={`flex items-center gap-4 ${itemClass}`}
-              fields={isControlItems}
+              fields={barControls}
               isTest={isLessonLocked}
               setIsLoading={setIsLoading}
               noInitialDataRequest={noInitialDataRequest}
@@ -129,6 +134,21 @@ export default function ControlPanel({
             />
           ) : null}
         </div>
+        {barScore.length > 0 ? (
+          // Always visible: own row on phones, fixed width beside the
+          // sliders from sm up (like the reading tests' live stats).
+          <div className="order-first basis-full sm:order-none sm:w-40 sm:basis-auto sm:shrink-0">
+            <ControlBuilder
+              controlData={controlData}
+              setControlData={setControlData}
+              className="w-full"
+              fields={barScore}
+              isTest={isLessonLocked}
+              noInitialDataRequest={true}
+              variant="dark"
+            />
+          </div>
+        ) : null}
         {isfastTest ? (
           // Own full-width row on mobile so the live stats are never scrolled away.
           <div className="order-first basis-full sm:order-none sm:basis-auto sm:shrink-0">

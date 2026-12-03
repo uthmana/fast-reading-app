@@ -2,6 +2,32 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { speedMap } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import {
+  useElementSize,
+  useLatestRef,
+  usePauseFinish,
+} from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useExerciseHelpers";
+
+// Two different random words from the pool ("..." until it has loaded).
+const pickDifferentWords = (pool?: string[]): [string, string] => {
+  if (!pool?.length) {
+    return ["...", "..."];
+  }
+
+  if (pool.length === 1) {
+    return [pool[0], pool[0]];
+  }
+
+  const leftIndex = Math.floor(Math.random() * pool.length);
+
+  let rightIndex = Math.floor(Math.random() * pool.length);
+
+  while (rightIndex === leftIndex) {
+    rightIndex = Math.floor(Math.random() * pool.length);
+  }
+
+  return [pool[leftIndex], pool[rightIndex]];
+};
 
 type LineLengthViewProps = {
   controls?: {
@@ -20,23 +46,25 @@ export default function LineLengthView({
   onFinishTest,
   pause = false,
 }: LineLengthViewProps) {
-  const [word, setWord] = useState("...");
-
-  const [leftWord, setLeftWord] = useState("...");
-  const [rightWord, setRightWord] = useState("...");
+  // Start on real words when the list is already loaded, not on "...".
+  const [initialWords] = useState(() =>
+    pickDifferentWords(controls?.wordList),
+  );
+  const [leftWord, setLeftWord] = useState(initialWords[0]);
+  const [rightWord, setRightWord] = useState(initialWords[1]);
 
   const [yOffset, setYOffset] = useState(0);
-  const distance =
-    controls?.distance && controls?.distance > 1
-      ? controls?.distance * 10
-      : (controls?.distance ?? 1 * 2);
-  const letterCount = controls?.letterCount || 3;
+  // Gap from the centre line: 10 px per step of the setting (1 → 10 px).
+  const distance = (controls?.distance ?? 1) * 10;
   const scroll = controls?.scroll ?? false;
   const level = controls?.level || 3;
   const rawSpeed = speedMap[level];
   const pool = controls?.wordList;
   const containerRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
+  // Cached sizes, so a tick doesn't force a layout read.
+  const containerSize = useElementSize(containerRef);
+  const wordSize = useElementSize(wordRef);
   const intervalMs = useMemo(() => {
     let ms =
       typeof rawSpeed === "number"
@@ -47,36 +75,20 @@ export default function LineLengthView({
     return Math.max(300, Math.min(10000, ms));
   }, [rawSpeed]);
 
-  const pickWord = () => {
-    if (!pool?.length) return "...";
-    return pool[Math.floor(Math.random() * pool.length)];
-  };
+  // Read by the timer through a ref, so a new list doesn't restart it.
+  const poolRef = useLatestRef(pool);
 
-  const pickDifferentWords = () => {
-    if (!pool?.length) {
-      return ["...", "..."];
-    }
-
-    if (pool.length === 1) {
-      return [pool[0], pool[0]];
-    }
-
-    const leftIndex = Math.floor(Math.random() * pool.length);
-
-    let rightIndex = Math.floor(Math.random() * pool.length);
-
-    while (rightIndex === leftIndex) {
-      rightIndex = Math.floor(Math.random() * pool.length);
-    }
-
-    return [pool[leftIndex], pool[rightIndex]];
-  };
-
+  // Skip the first run: the initial words already come from the pool.
+  const isFirstPoolRef = useRef(true);
   useEffect(() => {
-    const [left, right] = pickDifferentWords();
+    if (isFirstPoolRef.current) {
+      isFirstPoolRef.current = false;
+      return;
+    }
+    const [left, right] = pickDifferentWords(pool);
     setLeftWord(left);
     setRightWord(right);
-  }, [controls?.wordList]);
+  }, [pool]);
 
   useEffect(() => {
     if (!scroll) {
@@ -99,7 +111,7 @@ export default function LineLengthView({
 
   useEffect(() => {
     const intv = setInterval(() => {
-      const [left, right] = pickDifferentWords();
+      const [left, right] = pickDifferentWords(poolRef.current);
 
       setLeftWord(left);
       setRightWord(right);
@@ -109,12 +121,10 @@ export default function LineLengthView({
         return;
       }
 
-      const container = containerRef.current;
-      const wordEl = wordRef.current;
-      if (!container || !wordEl) return;
+      if (!containerRef.current || !wordRef.current) return;
 
-      const containerH = container.clientHeight;
-      const wordH = wordEl.clientHeight;
+      const containerH = containerSize.current.height;
+      const wordH = wordSize.current.height;
 
       const topLimit = -(containerH / 2) + wordH / 2;
       const bottomLimit = containerH / 2 - wordH / 2;
@@ -134,13 +144,9 @@ export default function LineLengthView({
     }, intervalMs);
 
     return () => clearInterval(intv);
-  }, [intervalMs, scroll, controls?.wordList, letterCount]);
+  }, [intervalMs, scroll, poolRef, containerSize, wordSize]);
 
-  useEffect(() => {
-    if (pause) {
-      onFinishTest?.(null);
-    }
-  }, [pause, onFinishTest]);
+  usePauseFinish(pause, onFinishTest);
 
   return (
     <div

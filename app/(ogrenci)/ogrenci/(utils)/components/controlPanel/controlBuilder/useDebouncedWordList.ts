@@ -4,8 +4,9 @@ import type { RangeControl } from "./types";
 const DEBOUNCE_MS = 1000;
 
 /**
- * Loads the exercise's word list for a slider's value, once the slider has
- * been still for a second. A newer value (or unmount) cancels the old request.
+ * Loads the exercise's word list for a slider's value: right away on mount,
+ * then once the slider has been still for a second. A newer value (or
+ * unmount) cancels the old request.
  */
 export function useDebouncedWordList({
   field,
@@ -25,6 +26,7 @@ export function useDebouncedWordList({
   const setIsLoadingRef = useRef(setIsLoading);
   onListRef.current = onList;
   setIsLoadingRef.current = setIsLoading;
+  const loadedOnceRef = useRef(false);
 
   const asyncList = field?.asyncList;
   const inputKey = field?.inputKey;
@@ -32,7 +34,9 @@ export function useDebouncedWordList({
   useEffect(() => {
     if (!enabled || !asyncList || !inputKey) return;
     const controller = new AbortController();
+    const delay = loadedOnceRef.current ? DEBOUNCE_MS : 0;
     const timer = setTimeout(async () => {
+      loadedOnceRef.current = true;
       setIsLoadingRef.current?.(true);
       try {
         const words = await asyncList(
@@ -45,7 +49,7 @@ export function useDebouncedWordList({
       } finally {
         setIsLoadingRef.current?.(false);
       }
-    }, DEBOUNCE_MS);
+    }, delay);
 
     return () => {
       clearTimeout(timer);
