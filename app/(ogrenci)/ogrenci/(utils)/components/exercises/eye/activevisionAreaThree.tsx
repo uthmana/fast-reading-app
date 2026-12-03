@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { speedMap } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { usePauseFinish } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useExerciseHelpers";
 
 export const COLOR_MAP = [
   "#2ecc71",
@@ -14,6 +15,10 @@ export const COLOR_MAP = [
   "#8e44ad",
   "#ff69b4",
 ];
+
+// Larger → Outer, Smaller → Inner
+const SIZES = [550, 500, 450, 400, 350, 300, 250, 200, 150, 100];
+const BORDER_WIDTH = 4;
 
 type ActivevisionAreaThreeProps = {
   controls?: {
@@ -29,52 +34,36 @@ export default function ActivevisionAreaThree({
   onFinishTest,
   pause = false,
 }: ActivevisionAreaThreeProps) {
-  const borderWidth = 4;
   const level = controls?.level || 3;
-  const step = 60;
-  const jump = step * 2;
   const speedMs = speedMap[level];
-  const [colorIndex, setColorIndex] = useState<number>(1);
-
-  useEffect(() => {
-    if (controls?.perspectivecolor !== undefined) {
-      setColorIndex(controls.perspectivecolor);
-    }
-  }, [controls?.perspectivecolor]);
-
+  const colorIndex = controls?.perspectivecolor ?? 1;
   const strokeColor = COLOR_MAP[colorIndex - 1] || COLOR_MAP[0];
-
-  // Larger → Outer, Smaller → Inner
-  const sizes = [550, 500, 450, 400, 350, 300, 250, 200, 150, 100];
 
   const [count, setCount] = useState(1);
 
   useEffect(() => {
     const t = setInterval(() => {
-      setCount((p) => (p >= sizes.length ? 1 : p + 1));
+      setCount((p) => (p >= SIZES.length ? 1 : p + 1));
     }, speedMs);
 
     return () => clearInterval(t);
   }, [speedMs]);
 
-  useEffect(() => {
-    if (pause) {
-      onFinishTest?.(null);
-    }
-  }, [pause, onFinishTest]);
+  usePauseFinish(pause, onFinishTest);
 
   return (
     <div className="relative w-full h-full flex items-center justify-center">
-      {/* NESTED, CENTERED SQUARES */}
-      {sizes.slice(sizes.length - count).map((size, idx) => (
+      {/* NESTED, CENTERED SQUARES — keyed by size so a step only adds or
+          removes one square instead of resizing all of them. */}
+      {SIZES.slice(SIZES.length - count).map((size) => (
         <div
-          key={idx}
-          className="shadow-lg"
+          key={size}
+          className="shadow-lg pointer-events-none"
           style={{
             position: "absolute",
             width: size,
             height: size,
-            border: `${borderWidth}px solid ${strokeColor}`,
+            border: `${BORDER_WIDTH}px solid ${strokeColor}`,
             borderRadius: 4,
             top: "50%",
             left: "50%",
