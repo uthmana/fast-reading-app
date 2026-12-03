@@ -26,6 +26,11 @@ export const tttkb = localFont({
   variable: "--font-tttkb",
   display: "swap",
   preload: true,
+  // TTKB draws small letters for its size (x-height 0.40em vs Verdana's
+  // 0.55em), so the same font-size looked ~25% smaller than for older
+  // students. Scale the glyphs so lowercase matches Verdana; font-size values
+  // in the exercises stay as they are.
+  declarations: [{ prop: "size-adjust", value: "135%" }],
 });
 
 export const verdana = localFont({
