@@ -47,6 +47,32 @@ const letterCountMap: Record<number, [number, number]> = {
   6: [24, 30],
 };
 
+// Letters are scattered over the same area as before (top 0–80 %, left
+// 0–90 % of the board), but each one gets its own cell of an 8 × 6 grid and
+// a random offset inside it, so two letters can never overlap. 48 cells is
+// more than the most letters a round can have (30, difficulty 6).
+const GRID_COLS = 8;
+const GRID_ROWS = 6;
+const AREA_TOP = 80;
+const AREA_LEFT = 90;
+// Offset stays within the first 40 % of a cell, leaving room for the glyph
+// before the next cell starts.
+const CELL_JITTER = 0.4;
+
+function scatterPositions(count: number) {
+  const cells = Array.from({ length: GRID_COLS * GRID_ROWS }, (_, i) => i);
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  const cellW = AREA_LEFT / GRID_COLS;
+  const cellH = AREA_TOP / GRID_ROWS;
+  return cells.slice(0, count).map((cell) => ({
+    left: (cell % GRID_COLS) * cellW + Math.random() * cellW * CELL_JITTER,
+    top: Math.floor(cell / GRID_COLS) * cellH + Math.random() * cellH * CELL_JITTER,
+  }));
+}
+
 export default function FindTheNumber({
   onFinishTest,
   setControlData,
@@ -88,22 +114,11 @@ export default function FindTheNumber({
     const firstCount = Math.floor(Math.random() * (totalLetters - 1)) + 1;
     const secondCount = totalLetters - firstCount;
 
+    const positions = scatterPositions(totalLetters);
     const newLetters = [
-      ...Array(firstCount)
-        .fill(null)
-        .map(() => ({
-          letter: first,
-          top: Math.random() * 80,
-          left: Math.random() * 90,
-        })),
-      ...Array(secondCount)
-        .fill(null)
-        .map(() => ({
-          letter: second,
-          top: Math.random() * 80,
-          left: Math.random() * 90,
-        })),
-    ].sort(() => Math.random() - 0.5);
+      ...Array<string>(firstCount).fill(first),
+      ...Array<string>(secondCount).fill(second),
+    ].map((letter, i) => ({ letter, ...positions[i] }));
 
     setLetters(newLetters);
     setTargetLetter(firstCount >= secondCount ? first : second);
