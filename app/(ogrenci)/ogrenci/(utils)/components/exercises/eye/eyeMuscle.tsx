@@ -41,7 +41,8 @@ function getEyeMusclePosition(
 
   const leftSide = 38;
   const rightSide = parentWidth;
-  const centerSide = parentWidth / 2 + 38;
+  // Halfway between the left and right positions, i.e. the middle of the board.
+  const centerSide = (leftSide + rightSide) / 2;
   const topEdge = -8;
   const bottomEdge = parentHeight + 8;
 
