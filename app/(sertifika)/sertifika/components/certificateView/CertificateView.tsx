@@ -139,6 +139,102 @@ function ActionButton({
   );
 }
 
+/**
+ * The certificate laid out for phones, where the scaled-down A4 canvas is too
+ * small to read. Same content and look; downloads and print still use the A4
+ * canvas. aria-hidden because the canvas section carries an sr-only summary.
+ */
+function MobileCertificate({
+  cert,
+  verifyUrl,
+  completion,
+  year,
+}: {
+  cert: Certificate;
+  verifyUrl: string;
+  completion: string | null;
+  year: number | null;
+}) {
+  return (
+    <section
+      aria-hidden="true"
+      className="overflow-hidden rounded-xl border border-brand-tertiary-100 bg-white shadow-sm sm:hidden print:hidden"
+    >
+      <div className="flex items-center justify-between gap-4 border-b-4 border-brand-secondary-300 bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100 px-5 py-5 text-white">
+        <div className="min-w-0">
+          <Icon name="logo" logoText={companyInfo.logo} className="h-8" />
+          <p className="mt-2 text-[10px] font-medium tracking-[0.3em] text-white/70">
+            {brand.tagline}
+          </p>
+        </div>
+        <div className="w-16 shrink-0 [&>svg]:h-auto [&>svg]:w-full">
+          <Seal year={year} />
+        </div>
+      </div>
+
+      <div className="px-5 py-6">
+        <p className="text-xs font-bold tracking-[0.25em] text-brand-secondary-300">
+          {(cert.heading ?? "Başarı Sertifikası").toLocaleUpperCase("tr-TR")}
+        </p>
+        <p className="mt-1 font-oswald text-5xl font-medium leading-none text-brand-primary-200">
+          Sertifika
+        </p>
+        <p className="mt-5 text-sm text-gray-500">
+          Bu sertifika, aşağıda adı geçen katılımcıya verilmiştir.
+        </p>
+        <p className="mt-1 break-words font-oswald text-3xl font-medium leading-tight text-brand-primary-200">
+          {cert.holderName}
+        </p>
+        <div className="mt-3 h-1 w-14 rounded-full bg-gradient-to-r from-brand-secondary-300 to-brand-secondary-150" />
+        <p className="mt-3 font-bold text-brand-primary-100">
+          {cert.program} Eğitimi
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-gray-700">
+          {cert.description}
+        </p>
+
+        <div className="mt-6 grid grid-cols-2 gap-4">
+          <div className="border-t border-gray-300 pt-2">
+            <p className="font-bold text-brand-primary-200">{brand.name}</p>
+            <p className="mt-0.5 text-[10px] font-medium tracking-widest text-gray-500">
+              {brand.signerLabel.toLocaleUpperCase("tr-TR")}
+            </p>
+          </div>
+          <div className="border-t border-gray-300 pt-2">
+            <p className="font-bold text-brand-primary-200">
+              {completion ?? "—"}
+            </p>
+            <p className="mt-0.5 text-[10px] font-medium tracking-widest text-gray-500">
+              EĞİTİM BİTİŞ TARİHİ
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center gap-4 rounded-lg bg-brand-tertiary-10 p-3">
+          <div className="shrink-0 rounded-md bg-white p-1.5 leading-none shadow-sm">
+            <QRCodeSVG
+              value={verifyUrl}
+              size={84}
+              level="M"
+              marginSize={0}
+              bgColor="#ffffff"
+              fgColor={brand.ink}
+            />
+          </div>
+          <div className="min-w-0 text-xs text-gray-500">
+            <p>Doğrulamak için okutun</p>
+            <p className="font-bold text-brand-primary-200">{cert.serial}</p>
+            <p className="mt-2 break-all">
+              {brand.website.replace(/^https?:\/\//, "")}
+            </p>
+            <p className="break-all">{brand.email}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function CertificateView({
   cert,
   verifyUrl,
@@ -308,9 +404,21 @@ export default function CertificateView({
         </div>
       </section>
 
+      <MobileCertificate
+        cert={cert}
+        verifyUrl={verifyUrl}
+        completion={completion}
+        year={year}
+      />
+
+      {/*
+        The A4 canvas. On phones it's moved off-screen (not hidden: the PNG/PDF
+        export copies its computed styles, so display:none or visibility:hidden
+        would export a blank image) and MobileCertificate is shown instead.
+      */}
       <section
         aria-label="Sertifika önizlemesi"
-        className="min-w-0 rounded-xl border border-brand-tertiary-100 bg-white p-3 shadow-sm sm:p-5 print:border-0 print:p-0 print:shadow-none"
+        className="min-w-0 rounded-xl border border-brand-tertiary-100 bg-white p-3 shadow-sm max-sm:pointer-events-none max-sm:absolute max-sm:left-[-10000px] max-sm:top-0 max-sm:w-[1123px] max-sm:p-0 sm:p-5 print:border-0 print:p-0 print:shadow-none"
       >
         <p className="sr-only">
           {`${cert.holderName}, ${cert.program} eğitimini ${completion ?? ""} tarihinde tamamladı. Seri numarası ${cert.serial}.`}
