@@ -82,10 +82,14 @@ function getEyeMusclePosition(
     case 4: {
       const columns = 17;
       const col = Math.floor(step / 2) % columns;
-      // Same as the former `left: N%` of the container width.
-      const percent = 5 + (col * 90) / (columns - 1);
+      // Columns spread evenly from 5% to 95% of the width, but never past the
+      // left/right positions the other types use, so on a narrow (phone)
+      // board the icon isn't half cut off at the edges. On wide boards 5% is
+      // already inside them, so nothing changes there.
+      const first = Math.max(width * 0.05, leftSide);
+      const last = Math.min(width * 0.95, rightSide);
       return {
-        x: (width * percent) / 100,
+        x: first + ((last - first) * col) / (columns - 1),
         y: step % 2 === 0 ? topEdge : bottomEdge,
       };
     }
