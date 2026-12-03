@@ -149,7 +149,7 @@ export const controlFields = {
     {
       type: "range",
       inputKey: "letterCount",
-      value: { key: "letterCount", type: "number", value: 1 },
+      value: { key: "letterCount", type: "number", value: 2 },
       name: "Harf Sayısı",
       min: "1",
       max: "10",
