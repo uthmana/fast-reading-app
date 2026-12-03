@@ -5231,14 +5231,14 @@ export const lessonData = [
         minDuration: 180,
         isDone: false,
         config: [
-          { group: "ILKOKUL_2_3", level: 1300, distance: 2, letterCount: 1 },
+          { group: "ILKOKUL_2_3", level: 1300, distance: 2, letterCount: 2 },
           { group: "ILKOKUL_4", level: 1300, distance: 1, letterCount: 2 },
           { group: "ORTAOKUL", level: 1100, distance: 1, letterCount: 3 },
           { group: "LISE", level: 1000, distance: 1, letterCount: 4 },
           { group: "UNIVERSITE", level: 1000, distance: 2, letterCount: 4 },
           { group: "DOKTORA", level: 1000, distance: 2, letterCount: 4 },
           { group: "GENEL", level: 1100, distance: 1, letterCount: 3 },
-          { group: "DISLEKSI", level: 1300, distance: 2, letterCount: 1 },
+          { group: "DISLEKSI", level: 1300, distance: 2, letterCount: 2 },
         ],
       },
       {
@@ -6073,14 +6073,14 @@ export const lessonData = [
         minDuration: 180,
         isDone: false,
         config: [
-          { group: "ILKOKUL_2_3", level: 1300, distance: 2, letterCount: 1 },
+          { group: "ILKOKUL_2_3", level: 1300, distance: 2, letterCount: 2 },
           { group: "ILKOKUL_4", level: 1300, distance: 1, letterCount: 2 },
           { group: "ORTAOKUL", level: 1100, distance: 1, letterCount: 3 },
           { group: "LISE", level: 1000, distance: 1, letterCount: 4 },
           { group: "UNIVERSITE", level: 1000, distance: 2, letterCount: 4 },
           { group: "DOKTORA", level: 1000, distance: 2, letterCount: 4 },
           { group: "GENEL", level: 1100, distance: 1, letterCount: 3 },
-          { group: "DISLEKSI", level: 1300, distance: 2, letterCount: 1 },
+          { group: "DISLEKSI", level: 1300, distance: 2, letterCount: 2 },
         ],
       },
       {
