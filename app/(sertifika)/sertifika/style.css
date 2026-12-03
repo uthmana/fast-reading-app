@@ -9,11 +9,7 @@
   left: 0;
   transform-origin: top left;
 }
-/*
- * Oswald (title, holder name, seal year) for display text, Roboto for the
- * rest. The bundled Roboto files are a Latin-only subset, so its İ Ş Ğ fall
- * back to Arial, which looks close enough at text sizes.
- */
+/* Oswald (title, holder name, seal year) for display text, Roboto for the rest. */
 .cert {
   --ink: #0b2545;
   --muted: #5d6578;
