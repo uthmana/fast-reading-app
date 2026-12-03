@@ -41,9 +41,13 @@ function getEyeMusclePosition(
 
   const leftSide = 38;
   const rightSide = parentWidth;
-  const centerSide = parentWidth / 2 + 38;
+  // Halfway between the left and right positions, i.e. the middle of the board.
+  const centerSide = (leftSide + rightSide) / 2;
   const topEdge = -8;
   const bottomEdge = parentHeight + 8;
+  // Halfway between the top and bottom positions: the icon's centre sits on
+  // the board's vertical centre.
+  const middleY = (topEdge + bottomEdge) / 2;
 
   const pick = (coords: Point[]) => coords[step % coords.length];
 
@@ -58,11 +62,11 @@ function getEyeMusclePosition(
     case 2:
       return pick([
         { x: leftSide, y: topEdge },
-        { x: leftSide, y: bottomEdge / 2 },
+        { x: leftSide, y: middleY },
         { x: leftSide, y: bottomEdge },
         { x: centerSide, y: bottomEdge },
         { x: rightSide, y: bottomEdge },
-        { x: rightSide, y: bottomEdge / 2 },
+        { x: rightSide, y: middleY },
         { x: rightSide, y: topEdge },
         { x: centerSide, y: topEdge },
       ]);
@@ -78,10 +82,14 @@ function getEyeMusclePosition(
     case 4: {
       const columns = 17;
       const col = Math.floor(step / 2) % columns;
-      // Same as the former `left: N%` of the container width.
-      const percent = 5 + (col * 90) / (columns - 1);
+      // Columns spread evenly from 5% to 95% of the width, but never past the
+      // left/right positions the other types use, so on a narrow (phone)
+      // board the icon isn't half cut off at the edges. On wide boards 5% is
+      // already inside them, so nothing changes there.
+      const first = Math.max(width * 0.05, leftSide);
+      const last = Math.min(width * 0.95, rightSide);
       return {
-        x: (width * percent) / 100,
+        x: first + ((last - first) * col) / (columns - 1),
         y: step % 2 === 0 ? topEdge : bottomEdge,
       };
     }
@@ -95,10 +103,10 @@ function getEyeMusclePosition(
     case 6:
       return pick([
         { x: leftSide, y: topEdge },
-        { x: centerSide, y: bottomEdge / 2 },
+        { x: centerSide, y: middleY },
         { x: rightSide, y: bottomEdge },
         { x: rightSide, y: topEdge },
-        { x: centerSide, y: bottomEdge / 2 },
+        { x: centerSide, y: middleY },
         { x: leftSide, y: bottomEdge },
       ]);
     default:

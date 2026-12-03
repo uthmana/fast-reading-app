@@ -1,11 +1,10 @@
-import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
 import {
   COLORS,
   speedMap,
 } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import { useFeedbackSound } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useFeedbackSound";
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import { MdKeyboardArrowLeft, MdKeyboardArrowRight } from "react-icons/md";
+import AnswerButtons from "./answerButtons";
 
 export default function FindTheColor({
   onFinishTest,
@@ -133,24 +132,7 @@ export default function FindTheColor({
         )}
       </div>
 
-      <div className="flex gap-4 sm:gap-12 mx-auto justify-center">
-        <Button
-          icon={<MdKeyboardArrowLeft className="w-8 h-8 text-white" />}
-          text="Doğru"
-          className={`w-[140px] sm:w-[200px] flex items-start justify-center outline-none transition-transform bg-green-600 hover:bg-green-700 shadow-lg 
-            ${selectedAnswer === 1 ? "scale-105" : "scale-95"}`}
-          onClick={() => handleAnswer(1)}
-        />
-
-        <Button
-          icon={<MdKeyboardArrowRight className="w-8 h-8 text-white" />}
-          text="Yanlış"
-          iconPosition="right"
-          className={`flex items-center justify-center outline-none w-[140px] sm:w-[200px] transition-transform bg-red-600 hover:bg-red-700 shadow-lg
-            ${selectedAnswer === 0 ? "scale-105" : "scale-95"}`}
-          onClick={() => handleAnswer(0)}
-        />
-      </div>
+      <AnswerButtons selected={selectedAnswer} onAnswer={handleAnswer} />
     </div>
   );
 }

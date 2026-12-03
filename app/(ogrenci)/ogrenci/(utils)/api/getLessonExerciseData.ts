@@ -36,12 +36,10 @@ export const getLessonExerciseData = async ({
         const speedKey = Object.keys(speedMap).find(
           (key) => speedMap[Number(key)] === currentControl?.level,
         );
+        // Other settings (distance, letterCount, type…) are used as stored.
         exerciseControls = {
           ...currentControl,
           level: speedKey,
-          ...(currentControl?.distance
-            ? { distance: currentControl * 12 }
-            : {}),
         };
       }
 

@@ -7,6 +7,7 @@ import {
   speedMap,
 } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import { useAudioSound } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useAudioSound";
+import { useLatestRef } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useExerciseHelpers";
 
 type TachistoProps = {
   autoStart?: boolean;
@@ -45,6 +46,11 @@ export default function LevelUp({
   const { level, wordList, font, wordsPerFrame } = controls;
   const levelMapped = speedMap[level];
   const { playSound } = useAudioSound("/audios/LevelUp.mp3");
+  // Read through refs: the lesson page passes new copies of these on every
+  // re-render (e.g. a font change), which must not restart a running test.
+  const onFinishTestRef = useLatestRef(onFinishTest);
+  const saveProgressRef = useLatestRef(saveProgress);
+  const playSoundRef = useLatestRef(playSound);
 
   const sleep = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -63,7 +69,7 @@ export default function LevelUp({
     }, 0);
 
     if (isLesson) {
-      saveProgress?.();
+      saveProgressRef.current?.();
     }
 
     const resultData = {
@@ -78,10 +84,10 @@ export default function LevelUp({
     };
 
     setIsTesting(false);
-    onFinishTest?.(resultData);
+    onFinishTestRef.current?.(resultData);
     setResultMessage(resultData);
     if (isLesson) {
-      playSound();
+      playSoundRef.current();
     }
   };
 
@@ -137,16 +143,7 @@ export default function LevelUp({
       // Invalidate this run so it cannot continue after a dependency change.
       runIdRef.current++;
     };
-  }, [
-    wordList,
-    levelMapped,
-    wordsPerFrame,
-    pause,
-    autoStart,
-    isLesson,
-    saveProgress,
-    onFinishTest,
-  ]);
+  }, [wordList, levelMapped, wordsPerFrame, pause, autoStart, isLesson]);
 
   /** ================= UI ================= */
   return (

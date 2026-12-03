@@ -107,6 +107,13 @@ export default function Whiteboard({
       return;
     }
     setPlayError("");
+    // Exercises with a score (brain exercises) start every play from 0.
+    if (controlData?.resultDisplay) {
+      setControlData?.((prev: any) => ({
+        ...prev,
+        resultDisplay: { right: 0, wrong: 0, net: 0 },
+      }));
+    }
     setIsPlaying(true);
     onPause?.(false);
   };

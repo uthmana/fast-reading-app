@@ -1,9 +1,8 @@
 "use client";
 
-import Button from "@/app/(ogrenci)/ogrenci/(utils)/components/button/button";
 import Countdown from "@/app/(ogrenci)/ogrenci/(utils)/components/countDown/countDown";
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import { MdThumbUp } from "react-icons/md";
+import { MdCheck } from "react-icons/md";
 import { speedMap } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import { useFeedbackSound } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useFeedbackSound";
 
@@ -48,6 +47,32 @@ const letterCountMap: Record<number, [number, number]> = {
   6: [24, 30],
 };
 
+// Letters are scattered over the same area as before (top 0–80 %, left
+// 0–90 % of the board), but each one gets its own cell of an 8 × 6 grid and
+// a random offset inside it, so two letters can never overlap. 48 cells is
+// more than the most letters a round can have (30, difficulty 6).
+const GRID_COLS = 8;
+const GRID_ROWS = 6;
+const AREA_TOP = 80;
+const AREA_LEFT = 90;
+// Offset stays within the first 40 % of a cell, leaving room for the glyph
+// before the next cell starts.
+const CELL_JITTER = 0.4;
+
+function scatterPositions(count: number) {
+  const cells = Array.from({ length: GRID_COLS * GRID_ROWS }, (_, i) => i);
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  const cellW = AREA_LEFT / GRID_COLS;
+  const cellH = AREA_TOP / GRID_ROWS;
+  return cells.slice(0, count).map((cell) => ({
+    left: (cell % GRID_COLS) * cellW + Math.random() * cellW * CELL_JITTER,
+    top: Math.floor(cell / GRID_COLS) * cellH + Math.random() * cellH * CELL_JITTER,
+  }));
+}
+
 export default function FindTheNumber({
   onFinishTest,
   setControlData,
@@ -89,22 +114,11 @@ export default function FindTheNumber({
     const firstCount = Math.floor(Math.random() * (totalLetters - 1)) + 1;
     const secondCount = totalLetters - firstCount;
 
+    const positions = scatterPositions(totalLetters);
     const newLetters = [
-      ...Array(firstCount)
-        .fill(null)
-        .map(() => ({
-          letter: first,
-          top: Math.random() * 80,
-          left: Math.random() * 90,
-        })),
-      ...Array(secondCount)
-        .fill(null)
-        .map(() => ({
-          letter: second,
-          top: Math.random() * 80,
-          left: Math.random() * 90,
-        })),
-    ].sort(() => Math.random() - 0.5);
+      ...Array<string>(firstCount).fill(first),
+      ...Array<string>(secondCount).fill(second),
+    ].map((letter, i) => ({ letter, ...positions[i] }));
 
     setLetters(newLetters);
     setTargetLetter(firstCount >= secondCount ? first : second);
@@ -178,15 +192,18 @@ export default function FindTheNumber({
         ))}
       </div>
 
-      <div className="flex flex-col items-center w-full py-2 gap-1">
-        <div>
-          <b className="text-xxl"> {targetLetter}</b> Kaç tane?
-        </div>
+      <div className="flex w-full flex-col items-center gap-2 px-3 py-3">
+        <p className="flex items-center gap-2 font-semibold text-brand-primary-200">
+          <span className="inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-brand-primary-200 px-2 font-oswald text-xl text-white">
+            {targetLetter}
+          </span>
+          kaç tane?
+        </p>
 
-        <div className="flex gap-1 items-center">
+        <div className="flex items-center gap-2">
           <Countdown
             key={start as any}
-            className="!py-0 h-8 !px-2"
+            className="h-10 !rounded-lg !bg-brand-tertiary-50 !px-3 !py-0 !text-brand-primary-200 !opacity-100 ring-1 ring-brand-tertiary-100 tabular-nums [&_svg]:!text-brand-primary-100"
             text=""
             initial={countValue}
             start={start}
@@ -194,7 +211,7 @@ export default function FindTheNumber({
             onFinish={handleCountDownFinish}
           />
 
-          <form onSubmit={handleSubmit} className="flex items-center">
+          <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <input
               type="number"
               inputMode="numeric"
@@ -203,15 +220,15 @@ export default function FindTheNumber({
               aria-label={`${targetLetter} kaç tane?`}
               value={userAnswer}
               onChange={(e) => setUserAnswer(e.target.value)}
-              className="h-8 w-20 border border-brand-tertiary-100 bg-white px-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-primary-50"
+              className="h-10 w-20 rounded-lg border border-brand-tertiary-100 bg-white px-3 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none text-base font-semibold tabular-nums text-brand-primary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50"
             />
-            <Button
-              icon={<MdThumbUp className="w-4 h-4 text-white" />}
-              iconPosition="right"
-              text="Doğrula"
-              className="max-w-fit rounded-none h-8 border !px-2 text-sm bg-green-600 hover:bg-green-700"
+            <button
               type="submit"
-            />
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-secondary-300 px-4 text-sm font-semibold text-white shadow-md transition hover:bg-brand-secondary-200 hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary-300 focus-visible:ring-offset-2"
+            >
+              Doğrula
+              <MdCheck className="h-5 w-5" aria-hidden="true" />
+            </button>
           </form>
         </div>
       </div>

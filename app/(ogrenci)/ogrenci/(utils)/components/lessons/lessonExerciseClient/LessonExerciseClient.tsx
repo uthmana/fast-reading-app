@@ -41,7 +41,8 @@ export default function LessonExerciseClient({
     type: 1,
     wordsPerFrame: 1,
     objectIcon: 1,
-    letterCount: 1,
+    // Satır boyu starts at 2: there are no 1-letter words to show.
+    letterCount: 2,
     distance: 1,
     difficultyLevel: 1,
     wordList: [] as string[],

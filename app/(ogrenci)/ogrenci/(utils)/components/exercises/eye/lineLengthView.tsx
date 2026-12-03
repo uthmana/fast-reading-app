@@ -54,10 +54,8 @@ export default function LineLengthView({
   const [rightWord, setRightWord] = useState(initialWords[1]);
 
   const [yOffset, setYOffset] = useState(0);
-  const distance =
-    controls?.distance && controls?.distance > 1
-      ? controls?.distance * 10
-      : (controls?.distance ?? 1 * 2);
+  // Gap from the centre line: 10 px per step of the setting (1 → 10 px).
+  const distance = (controls?.distance ?? 1) * 10;
   const scroll = controls?.scroll ?? false;
   const level = controls?.level || 3;
   const rawSpeed = speedMap[level];
