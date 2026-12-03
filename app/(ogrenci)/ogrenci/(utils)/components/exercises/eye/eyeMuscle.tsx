@@ -45,6 +45,9 @@ function getEyeMusclePosition(
   const centerSide = (leftSide + rightSide) / 2;
   const topEdge = -8;
   const bottomEdge = parentHeight + 8;
+  // Halfway between the top and bottom positions: the icon's centre sits on
+  // the board's vertical centre.
+  const middleY = (topEdge + bottomEdge) / 2;
 
   const pick = (coords: Point[]) => coords[step % coords.length];
 
@@ -59,11 +62,11 @@ function getEyeMusclePosition(
     case 2:
       return pick([
         { x: leftSide, y: topEdge },
-        { x: leftSide, y: bottomEdge / 2 },
+        { x: leftSide, y: middleY },
         { x: leftSide, y: bottomEdge },
         { x: centerSide, y: bottomEdge },
         { x: rightSide, y: bottomEdge },
-        { x: rightSide, y: bottomEdge / 2 },
+        { x: rightSide, y: middleY },
         { x: rightSide, y: topEdge },
         { x: centerSide, y: topEdge },
       ]);
@@ -96,10 +99,10 @@ function getEyeMusclePosition(
     case 6:
       return pick([
         { x: leftSide, y: topEdge },
-        { x: centerSide, y: bottomEdge / 2 },
+        { x: centerSide, y: middleY },
         { x: rightSide, y: bottomEdge },
         { x: rightSide, y: topEdge },
-        { x: centerSide, y: bottomEdge / 2 },
+        { x: centerSide, y: middleY },
         { x: leftSide, y: bottomEdge },
       ]);
     default:
