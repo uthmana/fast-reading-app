@@ -4328,7 +4328,9 @@ export const allWords = [
   "yer alan her türlü yazı",
   "gizlilik içinde görevine devam et",
   "Eğitim Bitti...",
-  // Short words so Satır boyu has lists at 2 and 3 letters.
+  // Short words so Satır boyu has lists at 2 and 3 letters. Words.word is
+  // utf8mb4_unicode_ci (ç=c, ş=s, ö=o, ü=u), so each listed word must not
+  // collide with another one, e.g. only one of uç/üç.
   "ev",
   "at",
   "ot",
@@ -4349,13 +4351,9 @@ export const allWords = [
   "et",
   "ön",
   "uç",
-  "üç",
   "ün",
   "ut",
-  "on",
   "iz",
-  "is",
-  "un",
   "göz",
   "yüz",
   "kol",
@@ -4392,7 +4390,6 @@ export const allWords = [
   "kaz",
   "muz",
   "nar",
-  "çam",
   "gül",
   "nal",
   "ada",
@@ -4411,7 +4408,6 @@ export const allWords = [
   "kök",
   "dal",
   "şal",
-  "sal",
   "mum",
 ];
 
