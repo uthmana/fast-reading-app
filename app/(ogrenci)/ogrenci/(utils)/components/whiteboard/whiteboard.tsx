@@ -222,7 +222,6 @@ export default function Whiteboard({
         readingStatus={readingStatus}
         controlData={controlData}
         setControlData={setControlData}
-        noInitialDataRequest={true}
       />
 
       {/* Fullscreen exercise */}
@@ -239,14 +238,18 @@ export default function Whiteboard({
             font={controlData?.font}
             innerRef={readingContainerRef}
             isLoading={isLoading}
+            loaderVariant="subtle"
           >
             {children}
           </WoodenFrame>
 
+          {/* The page's settings panel stays mounted underneath and loads
+              the word list, so this one doesn't request it again. */}
           <ControlPanel
             variant="dark"
             className="shrink-0"
             setIsLoading={setIsLoading}
+            noInitialDataRequest={true}
             controlData={controlData}
             setControlData={setControlData}
             isfastTest={isfastTest}
