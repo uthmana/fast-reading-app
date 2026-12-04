@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import prisma from "@/prisma/prisma";
 import { forbidden, requireAuth, sessionStudentId } from "@/app/(auth)/api/auth/apiAuth";
+import { isTestExercise } from "@/app/(ogrenci)/ogrenci/(utils)/constants/exerciseTests";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -45,6 +46,11 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// Allowance for clock and network delay on the minimum time check.
+const SLACK_SEC = 5;
+// An exercise opened longer ago than this has to be opened again.
+const MAX_OPEN_MS = 24 * 60 * 60 * 1000;
+
 export async function PUT(req: Request) {
   // Only the student who owns the lesson can mark its exercises done.
   const auth = await requireAuth(["STUDENT"]);
@@ -65,9 +71,22 @@ export async function PUT(req: Request) {
 
     const owned = await prisma.lessonExercise.findFirst({
       where: { id, lessonId, lesson: { studentId } },
-      select: { id: true },
+      select: { id: true, pathName: true, minDuration: true, isDone: true, updatedAt: true },
     });
     if (!owned) return forbidden();
+
+    // The countdown runs in the browser, so also check on the server that
+    // minDuration has passed since the student opened the exercise (the
+    // page stores that time in updatedAt). The open must also be recent:
+    // a row nobody opened still has its creation time there. Tests have no
+    // countdown.
+    if (!owned.isDone && !isTestExercise(owned.pathName)) {
+      const elapsedMs = Date.now() - (owned.updatedAt?.getTime() ?? 0);
+      const minMs = Math.max(0, owned.minDuration - SLACK_SEC) * 1000;
+      if (elapsedMs < minMs || elapsedMs > MAX_OPEN_MS) {
+        return NextResponse.json({ error: "Süre dolmadı" }, { status: 400 });
+      }
+    }
 
     // Mark exercise as done
     const updatedExercise = await prisma.lessonExercise.update({

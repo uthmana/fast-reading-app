@@ -319,6 +319,25 @@ if (withQuestions) {
   results.push({ ok: true, label: "(no global article with questions — answer checks skipped)", why: "skip" });
 }
 
+// ---------------------------------------------------------------- 12. exercises
+// Read-only.
+section("12. Exercise word lists");
+const wordsPath = `/api/words?onlywords=true&limit=20&where=${q({ wpc: 1 })}`;
+const wordSamples = [];
+for (let i = 0; i < 3; i++) wordSamples.push((await call("STUDENT", "GET", wordsPath)).json);
+await expect("word list is plain strings, at most 20", "STUDENT", "GET", wordsPath,
+  (r) => r.status === 200 && Array.isArray(r.json) && r.json.length <= 20 && r.json.every((w) => typeof w === "string") || `got ${r.status}`);
+if (wordSamples.every((s) => Array.isArray(s) && s.length === 20)) {
+  const keys = wordSamples.map((s) => [...s].sort().join("|"));
+  results.push({
+    ok: new Set(keys).size > 1,
+    label: "[STUDENT] GET /api/words — limited list is a random sample, not the same 20 words",
+    why: new Set(keys).size > 1 ? "samples differ" : "3 calls returned the same 20 words",
+  });
+} else {
+  results.push({ ok: true, label: "(fewer than 20 words for this group — sampling check skipped)", why: "skip" });
+}
+
 // ---------------------------------------------------------------- report
 let pass = 0, fail = 0;
 for (const r of results) {

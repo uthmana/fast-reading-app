@@ -94,6 +94,22 @@ export const getLessonExerciseData = async ({
       return { lessonConfigData, exerciseControls };
     }
 
+    // Opening time for PUT /api/lessonExercises, which refuses to mark the
+    // exercise done before minDuration has passed. updatedAt holds it (no
+    // schema change); only the owning student's visit counts.
+    if (user && isStudent(user) && !rest.isDone) {
+      try {
+        const openedAt = new Date();
+        await prisma.lessonExercise.update({
+          where: { id },
+          data: { updatedAt: openedAt },
+        });
+        rest.updatedAt = openedAt;
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
     if (Array.isArray(config) && config.length > 0) {
       // Staff have no study group: preview with the first config entry.
       const { group: _group, ...currentControl } = pickConfig(

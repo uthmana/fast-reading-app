@@ -1,6 +1,6 @@
 import prisma from "@/prisma/prisma";
 import { NextRequest, NextResponse } from "next/server";
-import { Words } from "@prisma/client";
+import { Prisma, Words } from "@prisma/client";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import {
   STAFF,
@@ -13,7 +13,28 @@ import {
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
-import { shuffleArray } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
+import { shuffleArray } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/shuffle";
+
+/**
+ * Exercise word list: just the words, shuffled. With `take`, a random sample
+ * of the whole pool, so a short list (seviye yükselt asks for 20) isn't the
+ * same few words every time.
+ */
+async function loadWordList(where: Prisma.WordsWhereInput | undefined, take?: number) {
+  if (take) {
+    const ids = await prisma.words.findMany({ where, select: { id: true } });
+    const picked = shuffleArray(ids)
+      .slice(0, take)
+      .map((row) => row.id);
+    const rows = await prisma.words.findMany({
+      where: { id: { in: picked } },
+      select: { word: true },
+    });
+    return shuffleArray(rows.map((row) => row.word));
+  }
+  const rows = await prisma.words.findMany({ where, select: { word: true } });
+  return shuffleArray(rows.map((row) => row.word));
+}
 
 const MAX_LIMIT = 100;
 
@@ -43,28 +64,31 @@ export async function GET(req: NextRequest) {
 
     if (where) {
       try {
-        const words = await prisma.words.findMany({
-          where: scoped({
-            ...where,
-            ...(studyGroup && {
-              studyGroups: {
-                some: {
-                  group: studyGroup,
-                },
+        const filter = scoped({
+          ...where,
+          ...(studyGroup && {
+            studyGroups: {
+              some: {
+                group: studyGroup,
               },
-            }),
+            },
           }),
+        });
+
+        if (onlywordsParam === "true") {
+          return NextResponse.json(await loadWordList(filter, take), {
+            status: 200,
+          });
+        }
+
+        const words = await prisma.words.findMany({
+          where: filter,
           include: {
             studyGroups: true,
           },
           take,
           orderBy: { updatedAt: "desc" },
         });
-
-        if (onlywordsParam === "true") {
-          const wordList = words.map((item) => item.word);
-          return NextResponse.json(shuffleArray(wordList), { status: 200 });
-        }
         return NextResponse.json(words, { status: 200 });
       } catch (err) {
         return NextResponse.json(
@@ -78,27 +102,30 @@ export async function GET(req: NextRequest) {
     // all); students also get global ones.
     const listScope = (w: Record<string, any>) =>
       isStudent(user) ? scoped(w) : scopeWhere(user, w);
-    const words = await prisma.words.findMany({
-      where: listScope({
-        ...(studyGroup && {
-          studyGroups: {
-            some: {
-              group: studyGroup,
-            },
+    const listWhere = listScope({
+      ...(studyGroup && {
+        studyGroups: {
+          some: {
+            group: studyGroup,
           },
-        }),
+        },
       }),
+    });
+
+    if (onlywordsParam === "true") {
+      return NextResponse.json(await loadWordList(listWhere, take), {
+        status: 200,
+      });
+    }
+
+    const words = await prisma.words.findMany({
+      where: listWhere,
       include: {
         studyGroups: true,
       },
       take,
       orderBy: { updatedAt: "desc" },
     });
-
-    if (onlywordsParam === "true") {
-      const wordList = words.map((item) => item.word);
-      return NextResponse.json(shuffleArray(wordList), { status: 200 });
-    }
 
     return NextResponse.json(words, { status: 200 });
   } catch (e) {
