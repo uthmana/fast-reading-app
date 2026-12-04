@@ -8606,7 +8606,7 @@ export const lessonData = [
           { group: "ILKOKUL_4", level: 400 },
           { group: "ORTAOKUL", level: 400 },
           { group: "LISE", level: 350 },
-          { group: "UNIVERSITE", level: 530 },
+          { group: "UNIVERSITE", level: 350 },
           { group: "DOKTORA", level: 350 },
           { group: "GENEL", level: 400 },
           { group: "DISLEKSI", level: 500 },
