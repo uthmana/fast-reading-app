@@ -70,7 +70,8 @@ export async function PUT(req: Request) {
     }
 
     const owned = await prisma.lessonExercise.findFirst({
-      where: { id, lessonId, lesson: { studentId } },
+      // Only exercises of the student's own, unlocked lessons.
+      where: { id, lessonId, lesson: { studentId, isLocked: false } },
       select: { id: true, pathName: true, minDuration: true, isDone: true, updatedAt: true },
     });
     if (!owned) return forbidden();

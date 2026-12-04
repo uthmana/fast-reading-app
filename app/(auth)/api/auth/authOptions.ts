@@ -1,6 +1,6 @@
 import { Role } from "@prisma/client";
 import prisma from "@/prisma/prisma";
-import { NextAuthOptions } from "next-auth";
+import { NextAuthOptions, type Session } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { getInputTypeValue } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
 import {
@@ -9,6 +9,45 @@ import {
   recordFailure,
 } from "@/app/api/(utils)/rateLimit";
 import { LOGIN_ERRORS } from "./loginErrors";
+
+type StudentRow = { id: number; studyGroup: string; introTestTaken: number };
+
+/** Only what the app reads from session.user.student. */
+const toSessionStudent = ({ id, studyGroup, introTestTaken }: StudentRow) => ({
+  id,
+  studyGroup,
+  introTestTaken,
+});
+
+/**
+ * The student's current session fields, and whether they may still use the
+ * portal (active and not past endDate, as checked at login). Null when there
+ * is no such student or the query fails: the token is then left as it is.
+ */
+async function loadSessionStudent(userId: number) {
+  if (!Number.isInteger(userId)) return null;
+  try {
+    const student = await prisma.student.findUnique({
+      where: { userId },
+      select: {
+        id: true,
+        studyGroup: true,
+        introTestTaken: true,
+        endDate: true,
+        user: { select: { active: true } },
+      },
+    });
+    if (!student) return null;
+    const expired = !!student.endDate && student.endDate < new Date();
+    return {
+      student: toSessionStudent(student),
+      blocked: student.user.active === false || expired,
+    };
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
 
 // Wrong guesses allowed per account before it is locked for the window.
 const MAX_LOGIN_FAILURES = 5;
@@ -102,7 +141,7 @@ export const authOptions: NextAuthOptions = {
           role: user.role as Role,
           name: user.name ?? "",
           username: user.username ?? "",
-          student: user.Student ?? null,
+          student: user.Student ? toSessionStudent(user.Student) : null,
           subscriberId,
         };
       },
@@ -129,6 +168,17 @@ export const authOptions: NextAuthOptions = {
         token.subscriberId = user.subscriberId;
       }
 
+      // A student's record can change while they're logged in (intro test,
+      // study group, deactivation, end date): read it again so the session
+      // never acts on a stale copy.
+      if (token.role === "STUDENT" && token.id) {
+        const fresh = await loadSessionStudent(Number(token.id));
+        if (fresh) {
+          token.student = fresh.student;
+          token.blocked = fresh.blocked;
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
@@ -138,8 +188,10 @@ export const authOptions: NextAuthOptions = {
         session.user.name = token.name as string;
         session.user.username = token.username as string;
         session.user.id = token.id as string;
-        session.user.student = token.student ?? null;
+        session.user.student =
+          (token.student as Session["user"]["student"]) ?? null;
         session.user.subscriberId = token.subscriberId as number;
+        session.user.blocked = token.blocked === true;
       }
 
       return session;

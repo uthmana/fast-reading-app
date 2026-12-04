@@ -80,7 +80,10 @@ export const getLessonExerciseData = async ({
       where: { id },
       include: {
         lesson: {
-          select: { student: { select: { id: true, subscriberId: true } } },
+          select: {
+            isLocked: true,
+            student: { select: { id: true, subscriberId: true } },
+          },
         },
       },
     });
@@ -91,6 +94,11 @@ export const getLessonExerciseData = async ({
     // pathName is "/<category>/<slug>"; slugs are unique across categories.
     const isThisExercise = rest.pathName.split("/").pop() === slug;
     if (!isThisExercise || !(await canOpenLesson(user, lesson?.student))) {
+      return { lessonConfigData, exerciseControls };
+    }
+    // A student's locked lesson opens as a free exercise (the lesson list
+    // hides its links; this covers a typed URL).
+    if (user && isStudent(user) && lesson?.isLocked) {
       return { lessonConfigData, exerciseControls };
     }
 
@@ -135,7 +143,7 @@ export const getLessonExerciseData = async ({
       exerciseControls,
     };
   } catch (error) {
-    console.log(error);
+    console.error(error);
     return { lessonConfigData, exerciseControls };
   }
 };
