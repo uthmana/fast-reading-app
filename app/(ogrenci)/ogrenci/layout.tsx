@@ -30,15 +30,13 @@ export default async function RootLayout({
   const session: { user: { id: string; role: string; name: string } } | any =
     await getServerSession(authOptions);
 
-  if (!session?.user?.id) {
+  // blocked: deactivated or past endDate since logging in; logging in
+  // again shows why.
+  if (!session?.user?.id || session.user.blocked) {
     redirect("/ogrenci-giris");
   }
 
   const menuItems = await getMenuItems();
-
-  if (!menuItems || menuItems.length === 0) {
-    throw new Error("Menu items not found");
-  }
 
   return (
     <html
@@ -46,10 +44,40 @@ export default async function RootLayout({
       className={`${oswald.variable} ${tttkb.variable} ${verdana.variable} ${roboto.variable}`}
     >
       <body className="bg-gray-100 w-full h-full">
-        <SessionProvider>
-          <ClientLayout menuItems={menuItems}>{children}</ClientLayout>
-        </SessionProvider>
+        {menuItems.length ? (
+          <SessionProvider>
+            <ClientLayout menuItems={menuItems}>{children}</ClientLayout>
+          </SessionProvider>
+        ) : (
+          // The menu (and the pages built from it) couldn't load. A segment
+          // error.tsx can't catch a layout error, so say so here.
+          <MenuUnavailable />
+        )}
       </body>
     </html>
+  );
+}
+
+function MenuUnavailable() {
+  return (
+    <main className="flex min-h-screen items-center justify-center p-4">
+      <section
+        role="alert"
+        className="w-full max-w-md rounded-xl border border-brand-tertiary-100 bg-white p-6 text-center shadow-sm"
+      >
+        <h1 className="font-oswald text-xl font-normal text-brand-primary-200">
+          Platform şu anda yüklenemiyor
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-gray-600">
+          Lütfen birkaç dakika sonra sayfayı yenileyin.
+        </p>
+        <a
+          href="/ogrenci"
+          className="mt-5 inline-flex items-center justify-center rounded-lg bg-brand-secondary-300 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2"
+        >
+          Yenile
+        </a>
+      </section>
+    </main>
   );
 }

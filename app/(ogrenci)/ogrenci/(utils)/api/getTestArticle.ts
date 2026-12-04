@@ -1,22 +1,28 @@
 import prisma from "@/prisma/prisma";
+import {
+  scopeContentWhere,
+  type AuthUser,
+} from "@/app/(auth)/api/auth/apiAuth";
+import { withoutAnswers } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
 
 type Props = {
-  studyGroup: string;
+  user?: AuthUser;
   hasQuestion?: boolean;
 };
 
-export const getTestArticle = async ({
-  studyGroup,
-  hasQuestion = true,
-}: Props) => {
-  const where: any = {
-    hasQuestion: hasQuestion,
-    studyGroups: {
-      some: {
-        studyGroup: studyGroup,
-      },
-    },
-  };
+/**
+ * A random article with questions for the user's study group, from the
+ * global articles or the user's own kurum. Answers are removed: the test is
+ * scored by /api/attempts.
+ */
+export const getTestArticle = async ({ user, hasQuestion = true }: Props) => {
+  if (!user) return null;
+
+  const studyGroup = user.student?.studyGroup;
+  const where = scopeContentWhere(user, {
+    hasQuestion,
+    ...(studyGroup ? { studyGroups: { some: { studyGroup } } } : {}),
+  });
 
   try {
     const total = await prisma.article.count({ where });
@@ -27,16 +33,11 @@ export const getTestArticle = async ({
     const testArticle = await prisma.article.findFirst({
       where,
       skip: randomIndex,
-      include: {
-        category: {
-          select: { id: true, title: true },
-        },
-        studyGroups: true,
-      },
-      orderBy: { subscriberId: "desc" },
+      select: { id: true, title: true, description: true, tests: true },
+      orderBy: { id: "asc" },
     });
 
-    return testArticle;
+    return testArticle && withoutAnswers(testArticle);
   } catch (error) {
     console.error(error);
     return null;

@@ -14,10 +14,12 @@ import ControlPanelGuideSelectNew from "@/app/(ogrenci)/ogrenci/(utils)/componen
 import Whiteboard from "../../whiteboard/whiteboard";
 import { fetchData } from "../../../lib/fetchData/fetchData";
 import type { Session } from "next-auth";
+import type { ControlData } from "../../controlPanel/controlBuilder/types";
 
 type LessonExerciseClientType = {
   lessonConfigData?: any;
-  exerciseControls?: any;
+  /** Lesson settings for this exercise (getLessonExerciseData). */
+  exerciseControls?: Partial<ControlData> | null;
   session?: Session | null;
   pathname?: string;
 };
@@ -35,7 +37,7 @@ export default function LessonExerciseClient({
   // Remaining lesson time, read only when an article finishes. A ref so the
   // per-second tick doesn't re-render this client and the exercise.
   const countDownDurationRef = useRef(0);
-  const [controlData, setControlData] = useState({
+  const [controlData, setControlData] = useState<ControlData>({
     font: "16",
     level: 1,
     type: 1,
@@ -49,7 +51,6 @@ export default function LessonExerciseClient({
     categorySelect: "",
     articleSelect: "",
     selectedData: null,
-    selectedArticle: null,
     resultDisplay: {
       right: 0,
       wrong: 0,
@@ -79,7 +80,7 @@ export default function LessonExerciseClient({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    setControlData((prev: any) => ({
+    setControlData((prev) => ({
       ...prev,
       font: localStorage?.getItem("font") || "16",
     }));
@@ -194,7 +195,7 @@ export default function LessonExerciseClient({
         onFinishTest={onFinishTest}
         isLesson={isLesson}
         saveProgress={saveProgress}
-        article={controlData.selectedData as any}
+        article={controlData.selectedData}
         isPrimaryStudent={isPrimaryStudent}
         className={isPrimaryStudent ? " font-tttkb " : "font-verdana"}
       />

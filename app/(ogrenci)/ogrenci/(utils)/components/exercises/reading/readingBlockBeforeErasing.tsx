@@ -20,7 +20,6 @@ type ReadingBlockBeforeErasingType = {
     font: string;
     level: number;
     wordsPerFrame: number;
-    selectedArticle?: any;
   };
   className?: string;
   scrollcontainerref?: React.RefObject<HTMLDivElement | null>;

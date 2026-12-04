@@ -12,6 +12,7 @@ import {
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
+import { withoutAnswers } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 
 export async function GET(req: NextRequest) {
@@ -20,6 +21,9 @@ export async function GET(req: NextRequest) {
   const { user } = auth;
   // Global articles (subscriberId null) plus the caller's subscriber's own.
   const scoped = (w?: Record<string, any>) => scopeContentWhere(user, w);
+  // Students never get the answers: tests are scored by /api/attempts.
+  const forUser = <T extends { tests?: unknown }>(article: T) =>
+    isStudent(user) ? withoutAnswers(article) : article;
 
   try {
     const { searchParams } = new URL(req.url);
@@ -44,9 +48,11 @@ export async function GET(req: NextRequest) {
         );
       }
 
-      return NextResponse.json(article, { status: 200 });
+      return NextResponse.json(forUser(article), { status: 200 });
     }
 
+    // Options for the article dropdown: titles only. The chosen article is
+    // then loaded by id.
     if (categoryId) {
       const article = await prisma.article.findMany({
         where: scoped({
@@ -61,6 +67,7 @@ export async function GET(req: NextRequest) {
           }),
         }),
         orderBy: { subscriberId: "desc" },
+        select: { id: true, title: true },
       });
 
       if (!article) {
@@ -99,7 +106,9 @@ export async function GET(req: NextRequest) {
             },
             orderBy: { subscriberId: "desc" },
           });
-          return NextResponse.json(articles, { status: 200 });
+          return NextResponse.json(articles && forUser(articles), {
+            status: 200,
+          });
         }
 
         const articles = await prisma.article.findMany({
@@ -112,7 +121,7 @@ export async function GET(req: NextRequest) {
             studyGroups: true,
           },
         });
-        return NextResponse.json(articles, { status: 200 });
+        return NextResponse.json(articles.map(forUser), { status: 200 });
       } catch (err) {
         return NextResponse.json(
           { error: "Invalid 'where' parameter" },
@@ -133,7 +142,7 @@ export async function GET(req: NextRequest) {
         },
       },
     });
-    return NextResponse.json(articles, { status: 200 });
+    return NextResponse.json(articles.map(forUser), { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
     const { userMessage, technicalMessage } = extractPrismaErrMsg(e);

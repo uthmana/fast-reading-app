@@ -1,48 +1,51 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  calculateQuizScore,
+  MAXIMUM_READING_SPEED,
   calculateReadingSpeed,
   countWords,
-} from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
+} from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
 import Timer from "@/app/(ogrenci)/ogrenci/(utils)/components/timer/timer";
+import type { SelectedArticle } from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlBuilder/types";
+import type { ReadingStatusStore } from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlBuilder/readingStatusStore";
 import Quiz from "../../quiz/quiz";
 import {
   IntroTestComplete,
   TestConfirm,
   TestNotice,
   TestResult,
+  type TestScore,
 } from "./testResultPanel";
 
+/** What the test hands to the page; /api/attempts scores it. */
+export type TestSubmission = {
+  variant: string;
+  articleId: number;
+  durationSec: number;
+  /** Question index → chosen option id (comprehension tests). */
+  answers?: Record<string, string>;
+};
+
 type FastReadingTestProps = {
-  article: { id: string; title: string; description: string; tests: any };
+  /** Null until an article is chosen or loaded. */
+  article: SelectedArticle | null;
+  /**
+   * Called with the result to save (resolves with the score the server
+   * computed, or null if it failed), or with null when the test stops.
+   */
   onFinishTest: (
-    v: {
-      wpm: number;
-      correct: number;
-      counter: number;
-      variant: string;
-      totalQuiz?: number;
-    } | null,
-  ) => void;
+    v: TestSubmission | null,
+  ) => Promise<TestScore | null> | void;
   questions: any;
   control: {
     categorySelect: string;
     articleSelect: string;
-    font: string;
+    font: string | number;
     level: number;
     wordsPerFrame: number;
   };
   variant?: string;
-  readingStatus?: {
-    counter: number;
-    totalWords: number;
-    wpm: number;
-  };
-  setReadingStatus?: (v: {
-    counter: number;
-    totalWords: number;
-    wpm: number;
-  }) => void;
+  /** Live stats shown in the control panel. */
+  readingStatus?: ReadingStatusStore;
   introTest?: string | undefined | null;
   className?: string;
   saveProgress?: () => void;
@@ -52,7 +55,11 @@ type FastReadingTestProps = {
   introCompleted?: boolean;
 };
 
-const MAXIMUM_READING_SPEED = 2000; // Maximum reading speed in words per minute
+type Pending = {
+  wpm: number;
+  counter: number;
+  answers?: Record<string, string>;
+};
 
 export default function FastReadingTest({
   article,
@@ -60,7 +67,6 @@ export default function FastReadingTest({
   questions = [],
   control,
   variant = "FASTREADING",
-  setReadingStatus,
   readingStatus,
   introTest = "",
   className = "",
@@ -70,22 +76,22 @@ export default function FastReadingTest({
   introCompleted,
 }: FastReadingTestProps) {
   const [isReading, setIsReading] = useState(false);
-  const [counter, setCounter] = useState(0);
   const [isTesting, setIsTesting] = useState(false);
   const [showResult, setShowResult] = useState(false);
-  const [result, setResult] = useState(
-    {} as { countWord: number; wpm: number; correct: number },
-  );
+  const [isSaving, setIsSaving] = useState(false);
+  const [result, setResult] = useState<TestScore>({ wpm: 0, correct: 0 });
   // Score waiting for the student to save or discard it.
-  const [pending, setPending] = useState<{
-    countWord: number;
-    wpm: number;
-    correct: number;
-    counter: number;
-  } | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
   // Why the test can't be scored; closing it ends the test.
   const [notice, setNotice] = useState<{ title: string; text: string } | null>(
     null,
+  );
+  // Reading time in seconds. A ref: the timer ticks every second and only
+  // the live stats need to update, not this component.
+  const counterRef = useRef(0);
+  const totalWords = useMemo(
+    () => countWords(article?.description || ""),
+    [article?.description],
   );
 
   const showNotice = (title: string, text: string) => {
@@ -109,12 +115,20 @@ export default function FastReadingTest({
     }
   }, [article?.description, control.font]);
 
+  // A new article starts the clock again (the Timer remounts on its id).
   useEffect(() => {
-    if (!setReadingStatus) return;
-    const countWord = countWords(article?.description || "");
-    const wpm = calculateReadingSpeed(countWord || 1, counter || 1);
-    setReadingStatus({ counter: counter || 1, totalWords: countWord, wpm });
-  }, [counter, article?.description]);
+    counterRef.current = 0;
+    readingStatus?.set({ counter: 0, totalWords, wpm: 0 });
+  }, [article?.id, totalWords, readingStatus]);
+
+  const handleTick = (seconds: number) => {
+    counterRef.current = seconds;
+    readingStatus?.set({
+      counter: seconds || 1,
+      totalWords,
+      wpm: calculateReadingSpeed(totalWords || 1, seconds || 1),
+    });
+  };
 
   useEffect(() => {
     if (isReadingTestPause) {
@@ -133,7 +147,9 @@ export default function FastReadingTest({
     setIsReading(false);
     setShowResult(false);
 
-    if (readingStatus && readingStatus?.wpm >= MAXIMUM_READING_SPEED) {
+    const counter = counterRef.current;
+    const wpm = calculateReadingSpeed(totalWords || 1, counter || 1);
+    if (wpm >= MAXIMUM_READING_SPEED) {
       showNotice(
         "Ölçüm yapılamadı",
         "Testi çok erken durdurdunuz. Metni okuyup bitirdikten sonra durdurun.",
@@ -153,33 +169,36 @@ export default function FastReadingTest({
       return;
     }
 
-    const countWord = countWords(article?.description || "");
-    const wpm = calculateReadingSpeed(countWord, counter);
-
     setIsTesting(true);
-    setPending({ countWord, wpm, correct: 0, counter });
+    setPending({ wpm, counter });
   };
 
-  const handleSave = () => {
-    if (!pending) return;
-    const { countWord, wpm, correct, counter: duration } = pending;
+  const submission = (counter: number, answers?: Record<string, string>) => ({
+    variant,
+    articleId: Number(article?.id),
+    durationSec: counter,
+    ...(answers ? { answers } : {}),
+  });
+
+  const handleSave = async () => {
+    if (!pending || isSaving) return;
+    const { counter, answers } = pending;
+    setIsSaving(true);
+    const score = await onFinishTest(submission(counter, answers));
+    setIsSaving(false);
     setPending(null);
-    setResult({ countWord, wpm, correct });
-    setShowResult(true);
+    if (!score) {
+      showNotice(
+        "Sonuç kaydedilemedi",
+        "Bir sorun oluştu. Lütfen testi tekrar deneyin.",
+      );
+      return;
+    }
     if (isLesson) {
       saveProgress?.();
     }
-    onFinishTest(
-      variant === "UNDERSTANDING"
-        ? {
-            wpm,
-            correct,
-            counter: duration,
-            variant,
-            totalQuiz: questions?.length,
-          }
-        : { wpm, correct: 0, counter: duration, variant },
-    );
+    setResult(score);
+    setShowResult(true);
   };
 
   const handleDiscard = () => {
@@ -187,23 +206,22 @@ export default function FastReadingTest({
     onFinishTest(null);
   };
 
-  const handleQuizFinished = (value: any) => {
-    const correctAnswers = article?.tests?.map(
-      (item: { answer: string }, index: number) => ({ [index]: item.answer }),
-    );
-
-    const countWord = countWords(article?.description || "");
-    const wpm = calculateReadingSpeed(countWord, counter);
-    const correct = calculateQuizScore(value, correctAnswers);
+  // The answers go to the server; it knows which ones are correct.
+  const handleQuizFinished = (answers: Record<string, string>) => {
+    const counter = counterRef.current;
 
     if (introTest) {
-      onFinishTest({ wpm, correct, counter, variant });
+      onFinishTest(submission(counter, answers));
       setIsTesting(true);
       return;
     }
 
     setIsTesting(true);
-    setPending({ countWord, wpm, correct, counter });
+    setPending({
+      wpm: calculateReadingSpeed(totalWords || 1, counter || 1),
+      counter,
+      answers,
+    });
   };
 
   const isUnderstanding = variant === "UNDERSTANDING";
@@ -212,8 +230,9 @@ export default function FastReadingTest({
     <div className={`w-full px-4 py-5 ${className}`}>
       <div className="w-full text-right top-0 absolute left-0">
         <Timer
+          key={article?.id}
           className="drop-shadow w-fit ml-auto rounded opacity-0"
-          onValue={(v) => setCounter(v)}
+          onValue={handleTick}
           start={isReading}
         />
       </div>
@@ -224,8 +243,8 @@ export default function FastReadingTest({
               id="textareaRef"
               ref={textareaRef}
               style={{
-                fontSize: `${parseInt(control.font)}px`,
-                lineHeight: `${parseInt(control.font) * 1.5}px`,
+                fontSize: `${parseInt(String(control.font))}px`,
+                lineHeight: `${parseInt(String(control.font)) * 1.5}px`,
               }}
               readOnly
               className="w-full  resize-none bg-transparent outline-none"
@@ -258,8 +277,9 @@ export default function FastReadingTest({
 
               {pending ? (
                 <TestConfirm
-                  score={pending}
+                  score={{ wpm: pending.wpm, correct: null }}
                   isUnderstanding={isUnderstanding}
+                  isSaving={isSaving}
                   onSave={handleSave}
                   onCancel={handleDiscard}
                 />
