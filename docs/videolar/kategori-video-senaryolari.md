@@ -1,5 +1,7 @@
 # Kategori Tanıtım Videoları – Çekim Senaryoları
 
+> Videoları yapay zekâ ile üretmek için hazır promptlar: [ai-video-promptlari.md](ai-video-promptlari.md)
+
 Dört egzersiz kategorisi için tanıtım videolarının senaryoları. Her video 2–3 dakikadır ve her yaş grubuna uygundur.
 
 **Ortak kurallar**
