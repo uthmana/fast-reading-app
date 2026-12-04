@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Reveal from "./reveal";
+import SectionHeading from "./sectionHeading";
 
 // Screenshots are 1440×900 captures exported to ~1200px wide.
 const SCREEN_WIDTH = 1200;
@@ -30,6 +31,13 @@ const screens = [
 export default function Product() {
   return (
     <div className="mx-auto my-16 w-full px-6">
+      <SectionHeading
+        tone="dark"
+        eyebrow="Platform"
+        title="Öğrenciden kuruma, tek platform"
+        description="Öğrenci kendi gelişimini takip eder, kurum tüm öğrencilerini yönetir, kursu bitiren doğrulanabilir sertifikasını alır."
+        className="mb-12"
+      />
       <ul className="landing-container mx-auto grid gap-6 md:grid-cols-3">
         {screens.map((screen, index) => (
           <li
