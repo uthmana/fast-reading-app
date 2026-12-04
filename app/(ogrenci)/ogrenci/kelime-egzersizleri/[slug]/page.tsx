@@ -39,10 +39,10 @@ export default async function Page({
 }) {
   const { q } = await searchParams;
   const session = await getServerSession(authOptions);
-  const studyGroup = session?.user?.student?.studyGroup;
   const { lessonConfigData, exerciseControls } = await getLessonExerciseData({
     lessonExerciseId: q ?? "",
-    studyGroup,
+    slug: params.slug,
+    user: session?.user,
   });
 
   if (lessonConfigData?.isDone) {

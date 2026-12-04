@@ -44,7 +44,8 @@ export default async function Page({
 
   const { lessonConfigData, exerciseControls } = await getLessonExerciseData({
     lessonExerciseId: q ?? "",
-    studyGroup,
+    slug: params.slug,
+    user: session?.user,
   });
 
   const testArticle = await getTestArticle({ studyGroup });

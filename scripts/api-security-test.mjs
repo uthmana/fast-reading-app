@@ -122,6 +122,7 @@ for (const role of ["SUBSCRIBER", "TEACHER"]) {
   await expect("staff cannot submit a test attempt", role, "POST", "/api/attempts", 403, { wpm: 1 });
   await expect("staff cannot mark lesson exercises done", role, "PUT", "/api/lessonExercises", 403, { id: FAKE });
 }
+await expect("student cannot mark a lesson exercise they don't own done", "STUDENT", "PUT", "/api/lessonExercises", 403, { id: FAKE, lessonId: FAKE });
 await expect("teacher cannot manage teachers", "TEACHER", "POST", "/api/teachers", 403, {});
 await expect("teacher cannot delete teachers", "TEACHER", "DELETE", "/api/teachers", 403, { id: FAKE });
 

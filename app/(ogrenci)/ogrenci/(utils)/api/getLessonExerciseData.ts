@@ -1,5 +1,12 @@
 import prisma from "@/prisma/prisma";
 import { speedMap } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import {
+  isAdmin,
+  isStudent,
+  sessionStudentId,
+  teacherOwnsStudent,
+  type AuthUser,
+} from "@/app/(auth)/api/auth/apiAuth";
 
 type ConfigEntry = { group: string; level?: number; [key: string]: unknown };
 
@@ -23,14 +30,41 @@ const pickConfig = (config: ConfigEntry[], studyGroup?: string) => {
   );
 };
 
-type Props = {
-  studyGroup: string;
-  lessonExerciseId: string;
+/**
+ * Whether `user` may open a lesson belonging to this student, with the same
+ * rules as the API: students only their own, ADMIN all, SUBSCRIBER its own
+ * tenant, TEACHER students in its classes.
+ */
+const canOpenLesson = async (
+  user: AuthUser | undefined,
+  owner: { id: number; subscriberId: number | null } | null | undefined,
+) => {
+  if (!user || !owner) return false;
+  if (isStudent(user)) return sessionStudentId(user) === owner.id;
+  if (isAdmin(user)) return true;
+  if (user.role !== "SUBSCRIBER" && user.role !== "TEACHER") return false;
+  if (!user.subscriberId || owner.subscriberId !== Number(user.subscriberId)) {
+    return false;
+  }
+  return teacherOwnsStudent(user, owner.id);
 };
 
+type Props = {
+  lessonExerciseId: string;
+  /** The page's exercise slug; the lesson exercise must be this exercise. */
+  slug: string;
+  user?: AuthUser;
+};
+
+/**
+ * Lesson settings for `?q=<lessonExerciseId>`. Returns nulls (the page then
+ * runs as a free exercise: no timer, nothing saved) when the id is invalid,
+ * belongs to another exercise, or the caller doesn't own the lesson.
+ */
 export const getLessonExerciseData = async ({
   lessonExerciseId,
-  studyGroup,
+  slug,
+  user,
 }: Props) => {
   let lessonConfigData = null;
   let exerciseControls = null;
@@ -42,36 +76,43 @@ export const getLessonExerciseData = async ({
   }
 
   try {
-    if (lessonExerciseId) {
-      const lessonData = await prisma.lessonExercise.findUnique({
-        where: {
-          id: parseInt(lessonExerciseId),
+    const lessonData = await prisma.lessonExercise.findUnique({
+      where: { id },
+      include: {
+        lesson: {
+          select: { student: { select: { id: true, subscriberId: true } } },
         },
-      });
-      const { config, ...rest } = lessonData as any;
+      },
+    });
+    if (!lessonData) return { lessonConfigData, exerciseControls };
 
-      if (Array.isArray(config) && config.length > 0) {
-        // Staff have no study group: preview with the first config entry.
-        const { group: _group, ...currentControl } = pickConfig(
-          config,
-          studyGroup,
-        );
-        const speedKey = Object.keys(speedMap).find(
-          (key) => speedMap[Number(key)] === currentControl.level,
-        );
-        // Other settings (distance, letterCount, type…) are used as stored.
-        // Drop an unknown speed so the exercise keeps its default level
-        // instead of running with no delay.
-        const { level: _level, ...settings } = currentControl;
-        exerciseControls = speedKey
-          ? { ...settings, level: Number(speedKey) }
-          : settings;
-      }
+    const { config, lesson, ...rest } = lessonData;
 
-      if (rest) {
-        lessonConfigData = rest;
-      }
+    // pathName is "/<category>/<slug>"; slugs are unique across categories.
+    const isThisExercise = rest.pathName.split("/").pop() === slug;
+    if (!isThisExercise || !(await canOpenLesson(user, lesson?.student))) {
+      return { lessonConfigData, exerciseControls };
     }
+
+    if (Array.isArray(config) && config.length > 0) {
+      // Staff have no study group: preview with the first config entry.
+      const { group: _group, ...currentControl } = pickConfig(
+        config as ConfigEntry[],
+        user?.student?.studyGroup,
+      );
+      const speedKey = Object.keys(speedMap).find(
+        (key) => speedMap[Number(key)] === currentControl.level,
+      );
+      // Other settings (distance, letterCount, type…) are used as stored.
+      // Drop an unknown speed so the exercise keeps its default level
+      // instead of running with no delay.
+      const { level: _level, ...settings } = currentControl;
+      exerciseControls = speedKey
+        ? { ...settings, level: Number(speedKey) }
+        : settings;
+    }
+
+    lessonConfigData = rest;
 
     return {
       lessonConfigData,
