@@ -5,6 +5,8 @@ type Props = {
   /** "edges" fades top/bottom only; "radial" fades toward every edge. */
   fade?: "edges" | "radial";
   glow?: Glow;
+  /** false keeps only the glow (used by the footer). */
+  grid?: boolean;
 };
 
 const glowPosition: Record<Exclude<Glow, "none">, string> = {
@@ -22,6 +24,7 @@ export default function SectionBackground({
   tone = "light",
   fade = "edges",
   glow = "none",
+  grid = true,
 }: Props) {
   const dark = tone === "dark";
 
@@ -44,11 +47,13 @@ export default function SectionBackground({
           />
         </>
       )}
-      <div
-        className={`section-grid absolute inset-0 ${dark ? "section-grid-dark" : ""} ${
-          fade === "radial" ? "section-grid-radial" : ""
-        }`}
-      />
+      {grid && (
+        <div
+          className={`section-grid absolute inset-0 ${dark ? "section-grid-dark" : ""} ${
+            fade === "radial" ? "section-grid-radial" : ""
+          }`}
+        />
+      )}
     </div>
   );
 }
