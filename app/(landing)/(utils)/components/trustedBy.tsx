@@ -5,7 +5,7 @@ export default function TrustedBy() {
   if (partners.length === 0) return null;
 
   return (
-    <div className="relative z-10 w-full px-6">
+    <div className="relative z-10 mb-12 w-full px-6 sm:mb-16">
       <div className="mx-auto max-w-5xl px-5 py-6 sm:px-8 sm:py-7">
         <div className="flex items-center justify-center gap-3">
           <span className="h-px w-8 bg-white/25 sm:w-12" />
