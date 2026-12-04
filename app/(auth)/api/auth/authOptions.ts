@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { Role } from "@prisma/client";
 import prisma from "@/prisma/prisma";
 import { NextAuthOptions, type Session } from "next-auth";
@@ -23,8 +24,9 @@ const toSessionStudent = ({ id, studyGroup, introTestTaken }: StudentRow) => ({
  * The student's current session fields, and whether they may still use the
  * portal (active and not past endDate, as checked at login). Null when there
  * is no such student or the query fails: the token is then left as it is.
+ * Cached per server render: the layout and the page both read the session.
  */
-async function loadSessionStudent(userId: number) {
+const loadSessionStudent = cache(async (userId: number) => {
   if (!Number.isInteger(userId)) return null;
   try {
     const student = await prisma.student.findUnique({
@@ -47,7 +49,7 @@ async function loadSessionStudent(userId: number) {
     console.error(error);
     return null;
   }
-}
+});
 
 // Wrong guesses allowed per account before it is locked for the window.
 const MAX_LOGIN_FAILURES = 5;
