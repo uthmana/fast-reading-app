@@ -1,58 +1,71 @@
-"use client";
+import Image from "next/image";
+import Reveal from "./reveal";
 
-import dynamic from "next/dynamic";
+// Screenshots are 1440×900 captures exported to ~1200px wide.
+const SCREEN_WIDTH = 1200;
+const SCREEN_HEIGHT = 750;
 
-// Client-only: the demo runs timers, so skip SSR and show a same-size skeleton.
-const ProductDemo = dynamic(() => import("./productDemo/productDemo"), {
-  ssr: false,
-  loading: () => (
-    <div
-      aria-hidden="true"
-      className="h-[430px] animate-pulse rounded-[2rem] bg-brand-primary-200/60 ring-1 ring-white/20 sm:h-[470px]"
-    />
-  ),
-});
-
-const callouts = [
+const screens = [
   {
-    title: "Gerçek egzersiz ekranı",
-    desc: "Öğrencilerin kullandığı egzersizlerin canlı önizlemesi.",
+    src: "/images/screens/student-home.webp",
+    alt: "Öğrenci paneli ana sayfası: okuma hızı, anlama ve ders ilerlemesi grafikleri",
+    title: "Öğrenci paneli",
+    desc: "Hız, anlama ve ders ilerlemesi tek ekranda.",
   },
   {
-    title: "Seviyeye göre hız",
-    desc: "Kelime sayısı ve hız, öğrencinin seviyesine göre ayarlanır.",
+    src: "/images/screens/admin-students.webp",
+    alt: "Kurum paneli öğrenci listesi",
+    title: "Kurum paneli",
+    desc: "Öğrencileri, grupları ve ilerlemeyi yönetin.",
   },
   {
-    title: "Anında sonuç",
-    desc: "Okuma testinden sonra hız ve anlama sonucu hemen görülür.",
+    src: "/images/screens/certificate.webp",
+    alt: "Kurs tamamlama sertifikası",
+    title: "Sertifika",
+    desc: "Kursu bitiren öğrenciye doğrulanabilir sertifika.",
   },
 ];
 
+/** Hero bottom: screenshots of the student portal, admin panel and certificate. */
 export default function Product() {
   return (
-    <div className="w-full mx-auto my-16 px-6">
-      <div className="landing-container mx-auto">
-        <div className="rounded-[2.5rem] border border-white/20 p-3 sm:p-6">
-          <ProductDemo theme="dark" />
-        </div>
-
-        <ul className="mt-6 grid gap-4 sm:grid-cols-3">
-          {callouts.map((item, index) => (
-            <li
-              key={item.title}
-              className="flex gap-3 rounded-2xl border border-white/15 bg-white/5 p-4 text-white backdrop-blur-sm"
-            >
-              <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-brand-secondary-150 text-sm font-bold text-brand-primary-200">
-                {index + 1}
-              </span>
-              <div>
-                <p className="font-semibold">{item.title}</p>
-                <p className="text-sm text-brand-tertiary-50">{item.desc}</p>
+    <div className="mx-auto my-16 w-full px-6">
+      <ul className="landing-container mx-auto grid gap-6 md:grid-cols-3">
+        {screens.map((screen, index) => (
+          <li
+            key={screen.src}
+            className={`min-w-0 ${index === 1 ? "md:-translate-y-4" : ""}`}
+          >
+            <Reveal delay={index * 0.1}>
+              <div className="rounded-2xl border border-white/15 bg-white/5 p-2 backdrop-blur-sm">
+                <div aria-hidden="true" className="flex gap-1.5 px-2 pb-2 pt-1">
+                  <span className="h-2 w-2 rounded-full bg-white/30" />
+                  <span className="h-2 w-2 rounded-full bg-white/30" />
+                  <span className="h-2 w-2 rounded-full bg-white/30" />
+                </div>
+                <Image
+                  src={screen.src}
+                  alt={screen.alt}
+                  width={SCREEN_WIDTH}
+                  height={SCREEN_HEIGHT}
+                  sizes="(min-width: 768px) 33vw, 100vw"
+                  className="h-auto w-full rounded-xl"
+                />
               </div>
-            </li>
-          ))}
-        </ul>
-      </div>
+
+              <div className="mt-4 flex gap-3 px-1 text-white">
+                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-brand-secondary-150 text-sm font-bold text-brand-primary-200">
+                  {index + 1}
+                </span>
+                <div>
+                  <p className="font-semibold">{screen.title}</p>
+                  <p className="text-sm text-brand-tertiary-50">{screen.desc}</p>
+                </div>
+              </div>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
