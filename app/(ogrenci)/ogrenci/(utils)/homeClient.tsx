@@ -195,7 +195,7 @@ export default function HomeClient({
           <p>
             HappyBrains Etkin Hızlı Okuma (MY&EHO) yazılımına ilişkin telif
             hakkı ve bu yazılımda yer alan bilgilerin ve yazılımların telif
-            hakları HappyBrains'a aittir. Tüm hakları saklıdır. Bu yazılımda
+            hakları HappyBrains&apos;a aittir. Tüm hakları saklıdır. Bu yazılımda
             yer alan bilgi ve yazılım yeniden üretilemez, çoğaltılamaz,
             kopyalanamaz, aktarılamaz, dağıtılamaz, depolanamaz,
             değiştirilemez, indirilemez veya HappyBrains önceden yazılı bir

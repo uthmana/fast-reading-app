@@ -15,8 +15,6 @@ export default function AudioPlayer({
 }: {
   playlists: AudioTrack[];
 }) {
-  if (!playlists || playlists.length === 0) return null;
-
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -24,6 +22,7 @@ export default function AudioPlayer({
   const currentSrc = playlists[currentIndex];
 
   useEffect(() => {
+    if (!currentSrc) return;
     if (!audioRef.current) {
       audioRef.current = new Audio(currentSrc.src);
       audioRef.current.onended = () => setIsPlaying(false);
@@ -40,6 +39,9 @@ export default function AudioPlayer({
       if (audioRef.current) audioRef.current.pause();
     };
   }, [currentSrc]);
+
+  // Hooks must run on every render, so the empty-playlist exit comes after them.
+  if (!playlists || playlists.length === 0) return null;
 
   const playSound = () => {
     if (!audioRef.current) return;

@@ -11,7 +11,9 @@ Turkish-language speed-reading platform (Next.js 14 App Router, React 18, Tailwi
 ```bash
 npm run dev            # dev server on :3000
 npm run build          # prisma generate + next build
-npm run lint           # next lint
+npm run lint           # ESLint (next/core-web-vitals, .eslintrc.json) over app, prisma, scripts, types, middleware.ts; next build fails on lint errors
+npm run lint:fix       # same, with --fix
+# pre-commit hook (husky + lint-staged): ESLint runs on staged JS/TS files and blocks the commit on any error (warnings pass). Installed by `npm install` via the `prepare` script.
 npx tsc --noEmit       # type-check (no separate script)
 npx prisma generate    # regenerate client after schema.prisma changes
 npx prisma db push     # sync schema to DB (prisma/migrations is gitignored)
