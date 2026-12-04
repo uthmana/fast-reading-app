@@ -1,6 +1,11 @@
+import { cache } from "react";
 import { prisma } from "@/prisma/prisma";
 
-const getMenuItems = async () => {
+/**
+ * The active student menu with its active sub items. Cached per request: the
+ * layout, generateMetadata and pages all ask for it.
+ */
+const getMenuItems = cache(async () => {
   try {
     return await prisma.menuItem.findMany({
       where: {
@@ -24,6 +29,6 @@ const getMenuItems = async () => {
     console.error(error);
     return [];
   }
-};
+});
 
 export default getMenuItems;
