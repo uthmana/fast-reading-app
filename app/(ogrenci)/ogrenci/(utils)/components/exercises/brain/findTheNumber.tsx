@@ -142,14 +142,25 @@ export default function FindTheNumber({
     }
   }, [pause, onFinishTest]);
 
+  // Functional updates: the score is computed from the latest state, and
+  // nothing else in controlData is overwritten with an old copy.
+  const addResult = (isCorrect: boolean) =>
+    setControlData((prev: any) => {
+      const { right, wrong } = prev.resultDisplay;
+      return {
+        ...prev,
+        resultDisplay: {
+          right: isCorrect ? right + 1 : right,
+          wrong: isCorrect ? wrong : wrong + 1,
+          net: isCorrect ? right + 1 - wrong : right - (wrong + 1),
+        },
+      };
+    });
+
   const handleCountDownFinish = () => {
-    const { right, wrong } = controlsRef.current.resultDisplay;
     if (!answeredRef.current) {
       // no answer submitted — count as wrong
-      setControlData({
-        ...controlsRef.current,
-        resultDisplay: { right, wrong: wrong + 1, net: right - (wrong + 1) },
-      });
+      addResult(false);
     }
     answeredRef.current = false; // reset for next round
     generateLetters();
@@ -164,18 +175,9 @@ export default function FindTheNumber({
       (l) => l.letter === targetLetter,
     ).length;
     const isCorrect = parseInt(userAnswer) === correctCount;
-    const { right, wrong } = controls.resultDisplay;
 
     playFeedback(isCorrect);
-
-    setControlData({
-      ...controls,
-      resultDisplay: {
-        right: isCorrect ? right + 1 : right,
-        wrong: isCorrect ? wrong : wrong + 1,
-        net: isCorrect ? right + 1 - wrong : right - (wrong + 1),
-      },
-    });
+    addResult(isCorrect);
     generateLetters();
   };
   return (
