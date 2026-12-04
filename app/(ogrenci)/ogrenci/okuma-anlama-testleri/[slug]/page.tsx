@@ -40,15 +40,16 @@ export default async function Page({
 }) {
   const { q, introtest } = await searchParams;
   const session = await getServerSession(authOptions);
-  const studyGroup = session?.user?.student?.studyGroup;
 
-  const { lessonConfigData, exerciseControls } = await getLessonExerciseData({
-    lessonExerciseId: q ?? "",
-    slug: params.slug,
-    user: session?.user,
-  });
-
-  const testArticle = await getTestArticle({ studyGroup });
+  const [{ lessonConfigData, exerciseControls }, testArticle] =
+    await Promise.all([
+      getLessonExerciseData({
+        lessonExerciseId: q ?? "",
+        slug: params.slug,
+        user: session?.user,
+      }),
+      getTestArticle({ user: session?.user }),
+    ]);
 
   if (lessonConfigData?.isDone) {
     redirect("/ogrenci/dersler");

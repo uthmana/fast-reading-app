@@ -10,12 +10,13 @@ import WoodenFrame from "../woodenFrame/woodenFrame";
 import Icon, { categoryIcon } from "../icons/Icon";
 import { useLessonTimer } from "../countDown/lessonTimer";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
+import type { ReadingStatusStore } from "../controlPanel/controlBuilder/readingStatusStore";
 
 interface WhiteboardProps {
   description: ReactElement;
   pause?: boolean;
   isfastTest?: boolean;
-  readingStatus?: any;
+  readingStatus?: ReadingStatusStore;
   controlData?: any;
   setControlData?: any;
   children?: React.ReactNode;

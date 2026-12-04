@@ -124,9 +124,22 @@ export async function PUT(req: Request) {
     const ownId = sessionStudentId(user);
     if (!ownId) return forbidden();
     id = ownId;
+    // The intro test only moves one part forward at a time, so a student
+    // can't skip parts with ?introtest=3. Other values (e.g. the current
+    // one, sent with termsAgreed) are ignored.
+    let nextIntroTest: number | undefined;
+    if (introTestTaken !== undefined) {
+      const current = await prisma.student.findUnique({
+        where: { id: ownId },
+        select: { introTestTaken: true },
+      });
+      if (current && introTestTaken === current.introTestTaken + 1) {
+        nextIntroTest = introTestTaken;
+      }
+    }
     data = {
       ...(termsAgreed !== undefined ? { termsAgreed } : {}),
-      ...(introTestTaken !== undefined ? { introTestTaken } : {}),
+      ...(nextIntroTest !== undefined ? { introTestTaken: nextIntroTest } : {}),
     };
   } else {
     const { startDate, endDate, studyGroup } = body;

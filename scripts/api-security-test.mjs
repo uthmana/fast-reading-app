@@ -286,6 +286,31 @@ section("10. Certificate links need a valid signature");
     `/sertifika?serial=${serial}&sig=${sign(serial)}`, notFound);
 }
 
+// ---------------------------------------------------------------- 11. reading tests
+// Only requests that must be rejected, plus reads: no attempt is saved.
+section("11. Reading tests are scored on the server");
+await expect("client-sent score without a variant", "STUDENT", "POST", "/api/attempts", 400, { wpm: 1900, correct: 100 });
+await expect("unknown variant", "STUDENT", "POST", "/api/attempts", 400, { variant: "BOGUS", wpm: 1 });
+await expect("reading test without an article", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTREADING", durationSec: 60, wpm: 1900 });
+await expect("comprehension test on a missing article", "STUDENT", "POST", "/api/attempts", 400, { variant: "UNDERSTANDING", articleId: FAKE, durationSec: 60, answers: {} });
+await expect("reading time out of range", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTREADING", articleId: FAKE, durationSec: 0 });
+await expect("seviye yükselt: wpm out of range", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTVISION", wpm: 99999, wpf: 1, correct: 50, durationSec: 500 });
+await expect("seviye yükselt: score over 100", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTVISION", wpm: 10, wpf: 1, correct: 500, durationSec: 500 });
+await expect("staff preview is scored, not saved (missing article)", "ADMIN", "POST", "/api/attempts", 400, { preview: true, variant: "FASTREADING", articleId: FAKE, durationSec: 60 });
+
+const withQuestions = (asList((await call("ADMIN", "GET", `/api/articles?where=${q({ hasQuestion: true })}`)).json) ?? [])
+  .find((a) => a.subscriberId === null && Array.isArray(a.tests) && a.tests.length);
+if (withQuestions) {
+  await expect("article by id has no answers", "STUDENT", "GET", `/api/articles?id=${withQuestions.id}`,
+    (r) => r.status !== 200 ? `got ${r.status}` : !/"answer"/.test(r.text) || "answers sent to a student");
+  await expect("random test article has no answers", "STUDENT", "GET", `/api/articles?random=true&where=${q({ hasQuestion: true })}`,
+    (r) => r.status !== 200 ? `got ${r.status}` : !/"answer"/.test(r.text) || "answers sent to a student");
+  await expect("staff still get answers (article editor)", "ADMIN", "GET", `/api/articles?id=${withQuestions.id}`,
+    (r) => r.status === 200 && /"answer"/.test(r.text) || "answers missing for staff");
+} else {
+  results.push({ ok: true, label: "(no global article with questions — answer checks skipped)", why: "skip" });
+}
+
 // ---------------------------------------------------------------- report
 let pass = 0, fail = 0;
 for (const r of results) {

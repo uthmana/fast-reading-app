@@ -7,6 +7,7 @@ import ControlBuilder from "./controlBuilder/controlBuilder";
 import { controlFields } from "./controlBuilder/controlFields";
 import ControlReader from "./controlBuilder/controlReader";
 import type { ControlField, ControlVariant } from "./controlBuilder/types";
+import type { ReadingStatusStore } from "./controlBuilder/readingStatusStore";
 
 export type { ControlVariant };
 
@@ -18,7 +19,8 @@ interface ControlPanelProps {
   className?: string;
   setIsLoading?: any;
   isfastTest?: boolean;
-  readingStatus?: any;
+  /** Live reading test stats (reading tests only). */
+  readingStatus?: ReadingStatusStore;
   controlData?: any;
   setControlData?: any;
   lessonData?: { id: string; minDuration: string; order: string };
@@ -152,7 +154,7 @@ export default function ControlPanel({
         {isfastTest ? (
           // Own full-width row on mobile so the live stats are never scrolled away.
           <div className="order-first basis-full sm:order-none sm:basis-auto sm:shrink-0">
-            <ControlReader readingStatus={readingStatus} variant="dark" />
+            <ControlReader store={readingStatus} variant="dark" />
           </div>
         ) : null}
         {endActions ? (
@@ -212,7 +214,7 @@ export default function ControlPanel({
       ) : null}
 
       {isfastTest ? (
-        <ControlReader readingStatus={readingStatus} variant="light" />
+        <ControlReader store={readingStatus} variant="light" />
       ) : null}
 
       {pauseButton}
