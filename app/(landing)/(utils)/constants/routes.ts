@@ -42,3 +42,29 @@ export const routes: NavItem[] = [
     ],
   },
 ];
+
+const childrenOf = (label: string) =>
+  routes.find((item) => item.label === label)?.children ?? [];
+
+export type FooterColumn = { title: string; links: NavItem[] };
+
+/** Footer link columns; blog and Kurumsal links come from the header routes. */
+export const footerColumns: FooterColumn[] = [
+  {
+    title: "Platform",
+    links: [
+      { label: "Hızlı Okuma", href: "/#hizliokuma" },
+      { label: "Eğitim Grubu", href: "/#egitim-grubu" },
+      { label: "Nasıl Çalışır", href: "/#nasil-calisir" },
+      { label: "Kurumlar İçin", href: "/#kurumlar-icin" },
+      { label: "Eğitmenlerimiz", href: "/#egitmenlerimiz" },
+      { label: "Güvenlik", href: "/#guvenlik" },
+      { label: "Sık Sorulan Sorular", href: "/#sss" },
+    ],
+  },
+  { title: "Kaynaklar", links: childrenOf("Hızlı Okuma") },
+  {
+    title: "Kurumsal",
+    links: [...childrenOf("Kurumsal"), { label: "Bayilik", href: "/bayilik" }],
+  },
+];

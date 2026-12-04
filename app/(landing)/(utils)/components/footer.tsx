@@ -1,14 +1,21 @@
 import Link from "next/link";
+import type { IconType } from "react-icons";
+import { FaInstagram, FaLinkedinIn, FaWhatsapp, FaYoutube } from "react-icons/fa";
+import { MdAccessTime, MdEmail, MdLocationOn, MdPhone } from "react-icons/md";
 import YearNow from "./yearNow";
+import SectionBackground from "./sectionBackground";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
 import { contact, isFilled } from "../constants/landingContent";
+import { footerColumns } from "../constants/routes";
+
+type SocialLink = { label: string; href: string; icon: IconType };
 
 const socialLinks = [
-  { label: "Instagram", href: companyInfo.social?.instagram },
-  { label: "YouTube", href: companyInfo.social?.youtube },
-  { label: "LinkedIn", href: companyInfo.social?.linkedin },
-].filter((link): link is { label: string; href: string } => isFilled(link.href));
+  { label: "Instagram", href: companyInfo.social?.instagram, icon: FaInstagram },
+  { label: "YouTube", href: companyInfo.social?.youtube, icon: FaYoutube },
+  { label: "LinkedIn", href: companyInfo.social?.linkedin, icon: FaLinkedinIn },
+].filter((link): link is SocialLink => isFilled(link.href));
 
 const legalLine = [
   companyInfo.legalName,
@@ -20,31 +27,54 @@ const legalLine = [
   .filter(isFilled)
   .join(" · ");
 
+const focusRing =
+  "rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary-150";
+const linkClass = `inline-block py-0.5 transition hover:text-white ${focusRing}`;
+const contactIcon = "mt-0.5 h-4 w-4 flex-shrink-0 text-brand-secondary-150";
+
+function ColumnHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-brand-secondary-150">
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-secondary-300" />
+      {children}
+    </h2>
+  );
+}
+
 export default function Footer() {
   return (
-    <footer className="bg-brand-primary-200 text-brand-tertiary-50">
-      {/* Main footer */}
-      <div className="mx-auto landing-container px-6 py-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="relative isolate overflow-hidden border-t border-white/10 bg-brand-primary-200 text-brand-tertiary-50">
+      <SectionBackground tone="dark" glow="left" grid={false} />
+
+      {/* Phones: brand on top, then two pairs of columns. md: brand row + 4 columns. lg: 5 columns. */}
+      <div className="landing-container mx-auto grid grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-4 md:gap-x-8 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.3fr] lg:gap-x-10 lg:py-16">
         {/* Brand */}
-        <div>
-          <div className="text-xl font-bold text-white">
-            <Icon name="logo" logoText={companyInfo.logo} className="h-10" />
+        <div className="col-span-2 min-w-0 md:col-span-4 md:flex md:items-start md:justify-between md:gap-8 lg:col-span-1 lg:block">
+          <div>
+            <Link
+              href="/"
+              aria-label={`${companyInfo.name} ana sayfa`}
+              className={`inline-block text-xl font-bold text-white ${focusRing}`}
+            >
+              <Icon name="logo" logoText={companyInfo.logo} className="h-9 sm:h-10" />
+            </Link>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed sm:text-base">
+              {companyInfo.name}, öğrenciler ve eğitmenler için geliştirilmiş
+              modern hızlı okuma ve odaklanma eğitim platformudur.
+            </p>
           </div>
-          <p className="mt-4 text-base leading-relaxed">
-            {companyInfo.name}, öğrenciler ve eğitmenler için geliştirilmiş
-            modern hızlı okuma ve odaklanma eğitim platformudur.
-          </p>
           {socialLinks.length > 0 && (
-            <ul className="mt-5 flex flex-wrap gap-3 text-sm">
-              {socialLinks.map((link) => (
-                <li key={link.label}>
+            <ul className="mt-5 flex flex-wrap gap-3 md:mt-0 lg:mt-5">
+              {socialLinks.map(({ label, href, icon: SocialIcon }) => (
+                <li key={label}>
                   <a
-                    href={link.href}
+                    href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-md border border-white/20 px-3 py-1.5 hover:border-brand-secondary-150 hover:text-brand-secondary-150 transition"
+                    aria-label={label}
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-white ring-1 ring-white/15 transition hover:bg-brand-secondary-300 hover:ring-brand-secondary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary-150"
                   >
-                    {link.label}
+                    <SocialIcon aria-hidden="true" className="h-4 w-4" />
                   </a>
                 </li>
               ))}
@@ -52,160 +82,90 @@ export default function Footer() {
           )}
         </div>
 
-        {/* Quick Links */}
-        <div>
-          <h2 className="font-semibold text-white mb-4">Hızlı Bağlantılar</h2>
-          <ul className="space-y-2 text-base">
-            <li>
-              <Link
-                href="/#hizliokuma"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Hızlı Okuma
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/#egitim-grubu"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Eğitim Grubu
-              </Link>
-            </li>
-
-            <li>
-              <Link
-                href="/#nasil-calisir"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Nasıl Çalışır
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/#egitmenlerimiz"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Eğitmenlerimiz
-              </Link>
-            </li>
-
-            <li>
-              <Link
-                href="/#kurumlar-icin"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Kurumlar İçin
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/#sss"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Sık Sorulan Sorular
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/bayilik"
-                className="block hover:text-brand-secondary-150 transition"
-              >
-                Bayilik
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        {/* Corporate */}
-        <div>
-          <h2 className="font-semibold text-white mb-4">Kurumsal</h2>
-          <ul className="space-y-2 text-base">
-            <li>
-              <Link
-                href="/kurumsal/hakkimizda"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Hakkımızda
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/kurumsal/gizlilik-politikasi"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Gizlilik Politikası
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/kurumsal/kullanim-sartlari"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                Kullanım Şartları
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/kurumsal/iletisim"
-                className="hover:text-brand-secondary-150 transition"
-              >
-                İletişim
-              </Link>
-            </li>
-          </ul>
-        </div>
+        {/* Link columns */}
+        {footerColumns.map((column) => (
+          <nav key={column.title} aria-label={column.title} className="min-w-0">
+            <ColumnHeading>{column.title}</ColumnHeading>
+            <ul className="mt-4 space-y-3 text-sm leading-snug sm:text-base">
+              {column.links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href!} className={linkClass}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
 
         {/* Contact */}
-        <div>
-          <h2 className="font-semibold text-white mb-4">İletişim</h2>
-          <address className="not-italic space-y-2 text-base">
+        <div className="min-w-0">
+          <ColumnHeading>İletişim</ColumnHeading>
+          <address className="mt-4 space-y-3 text-sm not-italic leading-snug">
             {contact.phone && (
-              <p>
-                <a href={contact.phoneHref} className="hover:text-brand-secondary-150 transition">
+              <p className="flex gap-2">
+                <MdPhone aria-hidden="true" className={contactIcon} />
+                <a href={contact.phoneHref} className={`transition hover:text-white ${focusRing}`}>
                   {contact.phone}
                 </a>
               </p>
             )}
+            {contact.whatsappHref && (
+              <p className="flex gap-2">
+                <FaWhatsapp aria-hidden="true" className={contactIcon} />
+                <a
+                  href={contact.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`transition hover:text-white ${focusRing}`}
+                >
+                  WhatsApp ile yazın
+                </a>
+              </p>
+            )}
             {contact.email && (
-              <p>
-                <a href={`mailto:${contact.email}`} className="hover:text-brand-secondary-150 transition">
+              <p className="flex gap-2">
+                <MdEmail aria-hidden="true" className={contactIcon} />
+                <a
+                  href={`mailto:${contact.email}`}
+                  className={`min-w-0 transition [overflow-wrap:anywhere] hover:text-white ${focusRing}`}
+                >
                   {contact.email}
                 </a>
               </p>
             )}
             {isFilled(companyInfo.address) && (
-              <p className="text-sm leading-relaxed">
+              <p className="flex gap-2">
+                <MdLocationOn aria-hidden="true" className={contactIcon} />
                 {isFilled(companyInfo.mapUrl) ? (
                   <a
                     href={companyInfo.mapUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-brand-secondary-150 transition"
+                    className={`min-w-0 leading-relaxed transition [overflow-wrap:anywhere] hover:text-white ${focusRing}`}
                   >
                     {companyInfo.address}
                   </a>
                 ) : (
-                  companyInfo.address
+                  <span className="min-w-0 leading-relaxed [overflow-wrap:anywhere]">
+                    {companyInfo.address}
+                  </span>
                 )}
               </p>
             )}
             {isFilled(companyInfo.workingHours) && (
-              <p className="text-sm">{companyInfo.workingHours}</p>
+              <p className="flex gap-2">
+                <MdAccessTime aria-hidden="true" className={contactIcon} />
+                <span className="min-w-0">{companyInfo.workingHours}</span>
+              </p>
             )}
           </address>
 
-          <div className="mt-5 flex flex-wrap gap-2 text-sm">
-            <Link
-              href="/ogrenci-giris"
-              className="btn btn-primary btn-sm"
-            >
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:flex-col">
+            <Link href="/ogrenci-giris" className="btn btn-primary btn-sm w-full sm:w-auto">
               Öğrenci Giriş
             </Link>
-            <Link
-              href="/kurum-giris"
-              className="btn btn-ghost btn-sm"
-            >
+            <Link href="/kurum-giris" className="btn btn-ghost btn-sm w-full sm:w-auto">
               Eğitmen Giriş
             </Link>
           </div>
@@ -213,9 +173,9 @@ export default function Footer() {
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-white/10">
-        <div className="mx-auto landing-container px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-          <div className="text-center sm:text-left">
+      <div className="relative border-t border-white/10">
+        <div className="landing-container mx-auto flex flex-col items-center gap-3 px-6 py-6 text-center text-sm md:flex-row md:justify-between md:text-left">
+          <div>
             <span>
               © <YearNow /> {companyInfo.name}. Tüm hakları saklıdır.
             </span>
@@ -224,17 +184,11 @@ export default function Footer() {
             )}
           </div>
 
-          <div className="flex gap-4">
-            <Link
-              href="/kurumsal/gizlilik-politikasi"
-              className="hover:text-brand-secondary-150 hover:underline transition"
-            >
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+            <Link href="/kurumsal/gizlilik-politikasi" className={`transition hover:text-white hover:underline ${focusRing}`}>
               Gizlilik Politikası
             </Link>
-            <Link
-              href="/kurumsal/kullanim-sartlari"
-              className="hover:text-brand-secondary-150  hover:underline  transition"
-            >
+            <Link href="/kurumsal/kullanim-sartlari" className={`transition hover:text-white hover:underline ${focusRing}`}>
               Kullanım Şartları
             </Link>
           </div>
