@@ -48,8 +48,8 @@ export default function Hero() {
         </div>
       </div>
 
-      <TrustedBy />
       <Product />
+      <TrustedBy />
     </section>
   );
 }
