@@ -5,6 +5,7 @@ import {
   countWords,
 } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
 import Timer from "@/app/(ogrenci)/ogrenci/(utils)/components/timer/timer";
+import type { SelectedArticle } from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlBuilder/types";
 import type { ReadingStatusStore } from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlBuilder/readingStatusStore";
 import Quiz from "../../quiz/quiz";
 import {
@@ -25,7 +26,8 @@ export type TestSubmission = {
 };
 
 type FastReadingTestProps = {
-  article: { id: number; title: string; description: string; tests: any };
+  /** Null until an article is chosen or loaded. */
+  article: SelectedArticle | null;
   /**
    * Called with the result to save (resolves with the score the server
    * computed, or null if it failed), or with null when the test stops.
@@ -37,7 +39,7 @@ type FastReadingTestProps = {
   control: {
     categorySelect: string;
     articleSelect: string;
-    font: string;
+    font: string | number;
     level: number;
     wordsPerFrame: number;
   };
@@ -241,8 +243,8 @@ export default function FastReadingTest({
               id="textareaRef"
               ref={textareaRef}
               style={{
-                fontSize: `${parseInt(control.font)}px`,
-                lineHeight: `${parseInt(control.font) * 1.5}px`,
+                fontSize: `${parseInt(String(control.font))}px`,
+                lineHeight: `${parseInt(String(control.font)) * 1.5}px`,
               }}
               readOnly
               className="w-full  resize-none bg-transparent outline-none"

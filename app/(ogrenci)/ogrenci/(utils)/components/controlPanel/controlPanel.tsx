@@ -6,7 +6,12 @@ import { MdLockOutline, MdPauseCircle, MdTune } from "react-icons/md";
 import ControlBuilder from "./controlBuilder/controlBuilder";
 import { controlFields } from "./controlBuilder/controlFields";
 import ControlReader from "./controlBuilder/controlReader";
-import type { ControlField, ControlVariant } from "./controlBuilder/types";
+import type {
+  ControlData,
+  ControlField,
+  ControlVariant,
+  SetControlData,
+} from "./controlBuilder/types";
 import type { ReadingStatusStore } from "./controlBuilder/readingStatusStore";
 
 export type { ControlVariant };
@@ -17,12 +22,12 @@ const ARTICLE_KEYS = new Set(["articleSelect", "categorySelect"]);
 
 interface ControlPanelProps {
   className?: string;
-  setIsLoading?: any;
+  setIsLoading?: (val: boolean) => void;
   isfastTest?: boolean;
   /** Live reading test stats (reading tests only). */
   readingStatus?: ReadingStatusStore;
-  controlData?: any;
-  setControlData?: any;
+  controlData?: ControlData;
+  setControlData?: SetControlData;
   lessonData?: { id: string; minDuration: string; order: string };
   showPauseButton?: boolean;
   onPause?: (val: boolean) => void;

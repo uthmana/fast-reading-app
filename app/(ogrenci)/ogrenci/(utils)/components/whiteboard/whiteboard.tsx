@@ -12,14 +12,18 @@ import { useLessonTimer } from "../countDown/lessonTimer";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
 import { isTestExercise } from "@/app/(ogrenci)/ogrenci/(utils)/constants/exerciseTests";
 import type { ReadingStatusStore } from "../controlPanel/controlBuilder/readingStatusStore";
+import type {
+  ControlData,
+  SetControlData,
+} from "../controlPanel/controlBuilder/types";
 
 interface WhiteboardProps {
   description: ReactElement;
   pause?: boolean;
   isfastTest?: boolean;
   readingStatus?: ReadingStatusStore;
-  controlData?: any;
-  setControlData?: any;
+  controlData?: ControlData;
+  setControlData?: SetControlData;
   children?: React.ReactNode;
   saveProgress?: () => void;
   lessonData?: {
@@ -99,14 +103,14 @@ export default function Whiteboard({
   }, [controlData?.articleSelect]);
 
   const handlePlay = () => {
-    if (isArticleSelectReq && !controlData.articleSelect) {
+    if (isArticleSelectReq && !controlData?.articleSelect) {
       setPlayError("Önce kategori ve makale seçmeniz gerekiyor.");
       return;
     }
     setPlayError("");
     // Exercises with a score (brain exercises) start every play from 0.
     if (controlData?.resultDisplay) {
-      setControlData?.((prev: any) => ({
+      setControlData?.((prev) => ({
         ...prev,
         resultDisplay: { right: 0, wrong: 0, net: 0 },
       }));

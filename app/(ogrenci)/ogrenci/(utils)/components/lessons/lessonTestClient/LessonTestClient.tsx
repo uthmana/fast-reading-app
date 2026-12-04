@@ -5,6 +5,7 @@ import {
   isValidPathname,
 } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
 import { useEffect, useState } from "react";
+import type { Session } from "next-auth";
 import { ExerciseDescription } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
 import FastReadingTest, {
@@ -12,6 +13,7 @@ import FastReadingTest, {
 } from "../../exercises/fastReadingTest/fastReadingTest";
 import type { TestScore } from "../../exercises/fastReadingTest/testResultPanel";
 import { createReadingStatusStore } from "../../controlPanel/controlBuilder/readingStatusStore";
+import type { ControlData } from "../../controlPanel/controlBuilder/types";
 import NotFound from "@/app/(ogrenci)/ogrenci/not-found";
 import { fetchData } from "../../../lib/fetchData/fetchData";
 import ControlPanelGuide from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlPanelGuide/controlPanelGuide";
@@ -19,8 +21,9 @@ import Whiteboard from "@/app/(ogrenci)/ogrenci/(utils)/components/whiteboard/wh
 
 type LessonTestClientType = {
   lessonConfigData?: any;
-  exerciseControls?: any;
-  session?: any;
+  /** Lesson settings for this test (getLessonExerciseData). */
+  exerciseControls?: Partial<ControlData> | null;
+  session?: Session | null;
   pathname?: string;
   introTest?: string;
   testArticle?: {
@@ -48,14 +51,14 @@ export default function LessonTestClient({
   // Live stats: a store, so the per-second update doesn't re-render the board.
   const [readingStatus] = useState(createReadingStatusStore);
 
-  const [controlData, setControlData] = useState({
+  const [controlData, setControlData] = useState<ControlData>({
     font: "16",
     level: 1,
     wordsPerFrame: 2,
     objectIcon: 1,
     categorySelect: "",
     articleSelect: "",
-    selectedData: testArticle,
+    selectedData: testArticle ?? null,
     ...(exerciseControls ? exerciseControls : {}),
   });
 
@@ -84,7 +87,7 @@ export default function LessonTestClient({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    setControlData((prev: any) => ({
+    setControlData((prev) => ({
       ...prev,
       font: localStorage.getItem("font") || "16",
     }));
@@ -218,7 +221,7 @@ export default function LessonTestClient({
         questions={questions}
         isReadingTestPause={isReadingTestPause}
         onFinishTest={onFinishTest}
-        article={controlData.selectedData as any}
+        article={controlData.selectedData}
         readingStatus={readingStatus}
         introTest={introTest}
         saveProgress={saveProgress}

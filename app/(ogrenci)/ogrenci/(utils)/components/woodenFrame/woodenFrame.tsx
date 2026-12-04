@@ -57,13 +57,14 @@ export default function WoodenFrame({
   className?: string;
   innerClassName?: string;
   children?: React.ReactNode;
-  font?: string;
+  /** Font size in px; a string from localStorage or a slider number. */
+  font?: string | number;
   innerRef?: RefObject<HTMLDivElement>;
   isLoading?: boolean;
   loaderVariant?: LoaderVariant;
 }) {
   const showLoader = useLoaderVisible(!!isLoading, loaderVariant);
-  const fontSize = font ? parseInt(font) : NaN;
+  const fontSize = font ? parseInt(String(font)) : NaN;
   const fontStyle = Number.isNaN(fontSize)
     ? undefined
     : { fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.5}px` };

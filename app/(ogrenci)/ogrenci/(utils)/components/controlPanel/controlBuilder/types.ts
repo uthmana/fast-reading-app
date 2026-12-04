@@ -64,3 +64,43 @@ export type ControlChange = {
   inputKey: string;
   selectedData?: Option;
 };
+
+/** Brain exercise score shown in the control panel. */
+export type ResultDisplay = { right: number; wrong: number; net: number };
+
+/** The article an exercise or test reads (answers are never included). */
+export type SelectedArticle = {
+  id: number;
+  title?: string;
+  description: string;
+  tests?: unknown;
+};
+
+/**
+ * Settings of the running exercise, owned by LessonExerciseClient /
+ * LessonTestClient and edited by the control panel. Slider values arrive as
+ * numbers (normalizeValue); `font` is a string from localStorage until the
+ * slider is moved. Per-exercise keys are optional.
+ */
+export type ControlData = {
+  font: string | number;
+  level: number;
+  wordsPerFrame: number;
+  categorySelect: string;
+  articleSelect: string;
+  selectedData: SelectedArticle | null;
+  type?: number;
+  objectIcon?: number;
+  letterCount?: number;
+  distance?: number;
+  difficultyLevel?: number;
+  frame?: number;
+  grid?: number;
+  color?: number;
+  perspectivecolor?: number;
+  scroll?: boolean;
+  wordList?: string[];
+  resultDisplay?: ResultDisplay;
+};
+
+export type SetControlData = React.Dispatch<React.SetStateAction<ControlData>>;
