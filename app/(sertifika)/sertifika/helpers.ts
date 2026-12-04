@@ -1,4 +1,5 @@
 import prisma from "@/prisma/prisma";
+import { isCourseComplete } from "./completion";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 
 export const brand = {
@@ -42,11 +43,7 @@ export const verifyStudent = async (
       return { isVerified: false, cert: null };
     }
 
-    const isAllLessonsCompleted = studentData.lessons.every(
-      (item: any) => item.isLocked === false,
-    );
-
-    if (!isAllLessonsCompleted) {
+    if (!isCourseComplete(studentData.lessons)) {
       return { isVerified: false, cert: null };
     }
 

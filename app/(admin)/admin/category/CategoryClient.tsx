@@ -13,7 +13,7 @@ type Props = {
   authData: AuthDataTypes;
 };
 
-export default function page({ categories: categoryData, authData }: Props) {
+export default function CategoryClient({ categories: categoryData, authData }: Props) {
   const [isLoading, setIsloading] = useState(false);
   const [categories, setCategories] = useState(categoryData);
   const [isShowPopUp, setIsShowPopUp] = useState(false);

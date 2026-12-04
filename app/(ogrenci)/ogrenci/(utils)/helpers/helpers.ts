@@ -3,6 +3,13 @@ import { studyGroupOptions } from "@/app/(ogrenci)/ogrenci/(utils)/constants/con
 import { MenuPropsTypes } from "@/app/(ogrenci)/ogrenci/(utils)/types/menu";
 import * as XLSX from "xlsx";
 
+export {
+  calculateQuizScore,
+  calculateReadingSpeed,
+  countWords,
+} from "./readingTest";
+export { shuffleArray } from "./shuffle";
+
 type UserWhereInput =
   | { email: string }
   | { username: string }
@@ -20,23 +27,6 @@ export const formatDateTime = (data: any, fullDate: boolean = false) => {
   const year = date.getFullYear();
 
   return `${day}.${month}.${year}`;
-};
-
-type CorrectAnswer = Record<string, string>;
-
-export const calculateQuizScore = (
-  values: Record<string, string>,
-  correctAnswers: CorrectAnswer[],
-): number => {
-  if (correctAnswers.length === 0) return 0;
-
-  const correctCount = correctAnswers.reduce((count, answer) => {
-    const [key, correctValue] = Object.entries(answer)[0];
-
-    return count + (values[key] === correctValue ? 1 : 0);
-  }, 0);
-
-  return Math.round((correctCount / correctAnswers.length) * 100);
 };
 
 export const convertToISO8601 = (dateString: string) => {
@@ -67,26 +57,6 @@ export const exportToExcel = (tableData: any, fileName = "table-data.xlsx") => {
   saveAs(data, fileName);
 };
 
-export const countWords = (text: string) => {
-  if (!text || typeof text !== "string") return 0;
-  return text.trim().split(/\s+/).length;
-};
-
-export const calculateReadingSpeed = (wordCount: number, seconds: number) => {
-  if (
-    typeof wordCount !== "number" ||
-    typeof seconds !== "number" ||
-    seconds <= 0
-  ) {
-    throw new Error(
-      "Invalid input: wordCount and seconds must be positive numbers",
-    );
-  }
-
-  const speed = (wordCount * 60) / seconds;
-  return Math.round(speed);
-};
-
 export const getInputTypeValue = (value: string): UserWhereInput | null => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const usernameRegex = /^[a-zA-Z0-9_]{3,16}$/;
@@ -110,18 +80,6 @@ export const formatNumberLocale = (num: number, locale = "tr") => {
   });
   return nFormat.format(num);
 };
-
-export function shuffleArray<T>(array: T[]): T[] {
-  const shuffled = [...array];
-
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-
-  return shuffled;
-}
 
 export function isValidPathname(
   pathname: string,

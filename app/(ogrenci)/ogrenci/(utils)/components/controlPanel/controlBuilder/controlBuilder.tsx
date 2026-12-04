@@ -1,13 +1,16 @@
 "use client";
 
-import React, { memo, useCallback, useMemo } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import RangeInput from "../controlPanelFormInputs/rangeInput";
 import CheckboxInput from "../controlPanelFormInputs/checkboxInput";
 import Select from "../controlPanelFormInputs/select";
 import ResultInput from "../controlPanelFormInputs/resultInput";
 import { useDebouncedWordList } from "./useDebouncedWordList";
+import { getArticleById } from "./controlRequests";
 import type {
   ControlChange,
+  ControlData,
+  SetControlData,
   ControlField,
   ControlVariant,
   RangeControl,
@@ -43,14 +46,18 @@ function normalizeValue(val: any) {
   return val;
 }
 
+/** A setting by its field key (fields name keys as strings). */
+const controlValue = (data: ControlData | undefined, key: string) =>
+  (data as Record<string, unknown> | undefined)?.[key];
+
 const toText = (val: unknown) =>
   val === undefined || val === null ? "" : String(val);
 
 type ControlBuilderProps = {
   fields: readonly ControlField[];
   className?: string;
-  controlData?: any;
-  setControlData?: React.Dispatch<React.SetStateAction<any>>;
+  controlData?: ControlData;
+  setControlData?: SetControlData;
   isTest?: boolean;
   pathName?: string;
   setIsLoading?: (val: boolean) => void;
@@ -77,20 +84,59 @@ function ControlBuilder({
   const hasQuestion = pathName === "anlama-testi";
 
   const valueOf = (field: ControlField) =>
-    toText(controlData?.[field.inputKey] ?? field.value.value);
+    toText(controlValue(controlData, field.inputKey) ?? field.value.value);
+
+  // The dropdown only lists titles: load the chosen article by id. A newer
+  // choice aborts the previous request.
+  const articleRequestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => articleRequestRef.current?.abort(), []);
+
+  const loadArticle = useCallback(
+    (id: string) => {
+      articleRequestRef.current?.abort();
+      articleRequestRef.current = null;
+      if (!id) return;
+      const controller = new AbortController();
+      articleRequestRef.current = controller;
+      setIsLoading?.(true);
+      getArticleById(id, controller.signal)
+        .then((article) => {
+          if (controller.signal.aborted) return;
+          setControlData?.((prev) =>
+            prev?.articleSelect === id
+              ? { ...prev, selectedData: article }
+              : prev,
+          );
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) console.error(error);
+        })
+        .finally(() => {
+          // Only the latest request (or one cut short by unmounting)
+          // clears the loader.
+          if (articleRequestRef.current === controller) {
+            articleRequestRef.current = null;
+            setIsLoading?.(false);
+          }
+        });
+    },
+    [setControlData, setIsLoading],
+  );
 
   const handleChange = useCallback(
-    ({ targetValue, inputKey, selectedData }: ControlChange) => {
-      setControlData?.((prev: any) => {
-        if (inputKey === "articleSelect") {
-          return {
-            ...prev,
-            articleSelect: targetValue,
-            selectedData: selectedData?.data
-              ? JSON.parse(selectedData.data)
-              : selectedData,
-          };
-        }
+    ({ targetValue, inputKey }: ControlChange) => {
+      if (inputKey === "articleSelect") {
+        const id = toText(targetValue);
+        setControlData?.((prev) => ({
+          ...prev,
+          articleSelect: id,
+          selectedData: null,
+        }));
+        loadArticle(id);
+        return;
+      }
+
+      setControlData?.((prev) => {
 
         // "aktif-gorme-alanini-genisletme-1": a grid above 4 needs a frame of
         // at least 5.
@@ -111,12 +157,12 @@ function ControlBuilder({
         localStorage.setItem("font", toText(targetValue));
       }
     },
-    [setControlData, fields],
+    [setControlData, fields, loadArticle],
   );
 
   const handleWordList = useCallback(
     (_inputKey: string, data: string[]) => {
-      setControlData?.((prev: any) => {
+      setControlData?.((prev) => {
         const current = prev?.wordList;
         const isSame =
           Array.isArray(current) &&
@@ -186,7 +232,8 @@ function ControlBuilder({
                 value={value}
                 optionId={
                   field.dependsOn
-                    ? toText(controlData?.[field.dependsOn]) || undefined
+                    ? toText(controlValue(controlData, field.dependsOn)) ||
+                      undefined
                     : undefined
                 }
                 hasQuestion={hasQuestion}
@@ -200,7 +247,7 @@ function ControlBuilder({
             return (
               <ResultInput
                 key={field.inputKey}
-                resultDisplay={controlData?.resultDisplay}
+                resultDisplay={controlData?.resultDisplay ?? null}
                 variant={variant}
               />
             );

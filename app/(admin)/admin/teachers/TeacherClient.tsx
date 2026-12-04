@@ -24,7 +24,7 @@ const formartTeacherData = (allTeachers: TeacherTypes[]) => {
   });
 };
 
-export default function page({ teachers: allTeachers, authData }: Props) {
+export default function TeacherClient({ teachers: allTeachers, authData }: Props) {
   const [isLoading, setIsloading] = useState(false);
   const [teachers, setTeachers] = useState(
     formartTeacherData(allTeachers) ?? [],

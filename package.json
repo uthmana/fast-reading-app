@@ -6,8 +6,10 @@
     "dev": "next dev",
     "build": "npx prisma generate && next build",
     "start": "next start",
-    "lint": "next lint",
-    "test:api": "node scripts/api-security-test.mjs"
+    "lint": "next lint --dir app --dir prisma --dir scripts --dir types --file middleware.ts",
+    "lint:fix": "next lint --fix --dir app --dir prisma --dir scripts --dir types --file middleware.ts",
+    "test:api": "node scripts/api-security-test.mjs",
+    "prepare": "husky"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -41,10 +43,15 @@
     "@types/react-dom": "^18",
     "autoprefixer": "^10",
     "eslint": "^8",
-    "eslint-config-next": "14.0.0",
+    "eslint-config-next": "^14.2.35",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "postcss": "^8",
     "tailwindcss": "^3",
     "tsx": "^4.20.6",
     "typescript": "^5"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs}": "eslint"
   }
 }

@@ -1,14 +1,16 @@
 import React from "react";
 import { IoMdClock } from "react-icons/io";
 import { MdSpeed, MdTitle } from "react-icons/md";
+import { useReadingStatus, type ReadingStatusStore } from "./readingStatusStore";
 
 export default function ControlReader({
-  readingStatus,
+  store,
   variant = "light",
 }: {
-  readingStatus: { counter: number; totalWords: number; wpm: number };
+  store?: ReadingStatusStore;
   variant?: "light" | "dark";
 }) {
+  const readingStatus = useReadingStatus(store);
   const isDark = variant === "dark";
   const stats = [
     {

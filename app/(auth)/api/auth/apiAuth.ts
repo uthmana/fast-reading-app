@@ -25,7 +25,8 @@ export const forbidden = () =>
 export async function requireAuth(roles?: readonly string[]): Promise<AuthResult> {
   const session = await getServerSession(authOptions);
   const user = session?.user;
-  if (!user?.role) return { error: unauthorized() };
+  // A student deactivated or past endDate since logging in.
+  if (!user?.role || user.blocked) return { error: unauthorized() };
   if (roles && !roles.includes(user.role)) return { error: forbidden() };
   return { user };
 }

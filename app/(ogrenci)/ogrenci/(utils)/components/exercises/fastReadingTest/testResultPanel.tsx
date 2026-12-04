@@ -64,7 +64,8 @@ function ScoreTiles({
   score,
   isUnderstanding,
 }: {
-  score: TestScore;
+  /** `correct` is null before saving: the server scores the answers. */
+  score: { wpm: number; correct: number | null };
   isUnderstanding: boolean;
 }) {
   return (
@@ -80,12 +81,20 @@ function ScoreTiles({
           icon={
             <MdFactCheck
               className="h-6 w-6"
-              style={{ color: percentColor(score.correct) }}
+              style={
+                score.correct === null
+                  ? undefined
+                  : { color: percentColor(score.correct) }
+              }
               aria-hidden="true"
             />
           }
           description="Anlama oranı"
-          title={`%${score.correct}`}
+          title={
+            score.correct === null
+              ? "Kaydedince hesaplanır"
+              : `%${score.correct}`
+          }
         />
       ) : null}
     </div>
@@ -101,11 +110,13 @@ const secondaryBtn =
 export function TestConfirm({
   score,
   isUnderstanding,
+  isSaving = false,
   onSave,
   onCancel,
 }: {
-  score: TestScore;
+  score: { wpm: number; correct: number | null };
   isUnderstanding: boolean;
+  isSaving?: boolean;
   onSave: () => void;
   onCancel: () => void;
 }) {
@@ -117,12 +128,23 @@ export function TestConfirm({
     >
       <ScoreTiles score={score} isUnderstanding={isUnderstanding} />
       <div className="mt-5 flex flex-col-reverse justify-center gap-3 sm:flex-row">
-        <button type="button" onClick={onCancel} className={secondaryBtn}>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={isSaving}
+          className={`${secondaryBtn} disabled:opacity-60`}
+        >
           Vazgeç
         </button>
-        <button type="button" onClick={onSave} className={primaryBtn}>
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={isSaving}
+          aria-busy={isSaving || undefined}
+          className={`${primaryBtn} disabled:opacity-60`}
+        >
           <MdCheckCircle className="h-5 w-5" aria-hidden="true" />
-          Kaydet
+          {isSaving ? "Kaydediliyor…" : "Kaydet"}
         </button>
       </div>
     </Panel>

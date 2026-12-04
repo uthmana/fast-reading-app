@@ -11,7 +11,9 @@ Turkish-language speed-reading platform (Next.js 14 App Router, React 18, Tailwi
 ```bash
 npm run dev            # dev server on :3000
 npm run build          # prisma generate + next build
-npm run lint           # next lint
+npm run lint           # ESLint (next/core-web-vitals, .eslintrc.json) over app, prisma, scripts, types, middleware.ts; next build fails on lint errors
+npm run lint:fix       # same, with --fix
+# pre-commit hook (husky + lint-staged): ESLint runs on staged JS/TS files and blocks the commit on any error (warnings pass). Installed by `npm install` via the `prepare` script.
 npx tsc --noEmit       # type-check (no separate script)
 npx prisma generate    # regenerate client after schema.prisma changes
 npx prisma db push     # sync schema to DB (prisma/migrations is gitignored)
@@ -36,6 +38,7 @@ Each group is a separate app with its own layout and its own `(utils)` folder (c
 ### Auth & multi-tenancy
 
 - Roles: `ADMIN`, `SUBSCRIBER` (institution/tenant), `TEACHER`, `STUDENT`. JWT session carries `role`, `id`, `username`, `student`, and `subscriberId` (resolved in `authorize` from the user's Subscriber, Student→Subscriber, or Teacher→subscriber). Session type augmentation lives in `types/next-auth.d.ts`.
+- `session.user.student` is only `{ id, studyGroup, introTestTaken }`, and the `jwt` callback re-reads it from the database on every session read, so it is never stale (intro test, study group). It also sets `session.user.blocked` when the student was deactivated or passed `endDate` after logging in: `requireAuth` returns 401 and the student layout redirects to `/ogrenci-giris`. Keep the session small; load anything else with the `(utils)/api` helpers.
 - `middleware.ts` redirects unauthenticated users to `/`, keeps everyone except ADMIN/SUBSCRIBER/TEACHER out of `/admin` (the admin `layout.tsx` checks this again server-side), and returns 401 for `/api/*` without a session (except `POST /api/registration`, used by public landing forms; `/api/auth` is excluded from the matcher). `/sertifika` is public so anyone can verify a certificate from its QR code, but it only opens links carrying `sig`, an HMAC of the guessable serial under `CERTIFICATE_SECRET` (falls back to `NEXTAUTH_SECRET`); build links with `certificatePath` / `getStudentCertificatePath` in `app/(sertifika)/sertifika/certificateLink.ts`, on the server.
 - Every API handler starts with `requireAuth(roles?)` from `app/(auth)/api/auth/apiAuth.ts`. The same file has the ownership/tenant helpers: `sessionStudentId` (students act only on their own records; ignore client-sent student ids), `scopeWhere` / `scopeContentWhere` (merge client `where` with the caller's subscriber; content with `subscriberId: null` is global), `tenantSubscriberId` (non-admins always write their own subscriberId), and `isOwned` (check before update/delete by id).
 - Passwords are plain text **on purpose** (admins copy them from the student/teacher edit forms to share with users). Admin pages get them via server-side `dataRequest.ts`; `/api` responses strip them with `omit: OMIT_PASSWORD` (same file).
@@ -53,11 +56,14 @@ The admin shell (`navigation/Navigation.tsx`) is a navy `sideBar` (an off-canvas
 
 ### Student exercises & lessons
 
-- Exercise category pages (`goz-egzersizleri`, `beyin-egzersizleri`, `kelime-egzersizleri`, `metin-egzersizleri`, `okuma-anlama-testleri`) use `[slug]` routes. The slug is the exercise `pathName`, dispatched by the switch in `(utils)/components/exercises/index.tsx` (`RenderExercise`). Adding an exercise = new component + a case there + a `MenuSubItem`/`Exercise` row (seeded from `prisma/mockData.ts`).
+- Exercise category pages (`goz-egzersizleri`, `beyin-egzersizleri`, `kelime-egzersizleri`, `metin-egzersizleri`, `okuma-anlama-testleri`) use `[slug]` routes. The four exercise categories' `[slug]/page.tsx` re-export `(utils)/lib/exercisePage/exercisePage.tsx`; change the page there. The slug is the exercise `pathName`, dispatched by the switch in `(utils)/components/exercises/index.tsx` (`RenderExercise`). Adding an exercise = new component + a case there + a `MenuSubItem`/`Exercise` row (seeded from `prisma/mockData.ts`).
 - The student sidebar menu comes from the DB (`MenuItem`/`MenuSubItem`, via `(utils)/api/getMenuItems.ts`), not from code constants.
+- The course is complete (Dersler certificate link, `/sertifika` check) only when every exercise of every lesson is done: `isCourseComplete` in `app/(sertifika)/sertifika/completion.ts`. Locked lessons' exercises open as free exercises and can't be marked done.
 - Lessons: each student owns `Lesson` rows containing `LessonExercise` rows (`pathName`, `minDuration`, `isDone`, `config` JSON). `config` is an array of per-`StudyGroup` settings; `getLessonExerciseData` picks the entry matching the student's study group and maps `level` through `speedMap` (`(utils)/constants/constants.ts`). A lesson exercise is opened via `?q=<lessonExerciseId>`.
 - Exercise settings UI is driven by `controlPanel/controlBuilder` (`controlFields.ts`).
+- Lesson time is also checked on the server: when a student opens their lesson exercise, `getLessonExerciseData` stores the time in `LessonExercise.updatedAt`, and `PUT /api/lessonExercises` refuses until `minDuration` has passed (and within 24 h of that open). Tests in `constants/exerciseTests.ts` are exempt. The board stops a running exercise when the tab is hidden.
 - Test results (WPM, correct answers, `variant` FASTREADING/COMPREHENSION) are stored as `Attempt` rows via `/api/attempts`; progress pages and `/api/progressSummary` read them.
+- Reading tests are scored on the server: the client posts `{ variant, articleId, durationSec, answers }` and `/api/attempts` computes `wpm`/`correct` with `helpers/readingTest.ts` (shared with the client, no browser imports). Students never receive `Article.tests[].answer`: strip it with `withoutAnswers` wherever an article reaches a student (`/api/articles` does this for STUDENT, `getTestArticle` always). Staff can score without saving via `preview: true`. The article dropdown lists titles only; the chosen article loads by id.
 
 ### Data layer notes
 

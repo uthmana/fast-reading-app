@@ -31,11 +31,17 @@ const config: Config = {
           from: { transform: "rotate(-90deg)" },
           to: { transform: "rotate(var(--gauge-angle))" },
         },
+        // Music player "now playing" bars.
+        equalizer: {
+          "0%, 100%": { transform: "scaleY(0.35)" },
+          "50%": { transform: "scaleY(1)" },
+        },
       },
       animation: {
         "gauge-needle": "gaugeNeedle 1.2s cubic-bezier(0.22, 1, 0.36, 1) both",
         reading: "readingFlow 6s ease-in-out infinite",
         focus: "focusPulse 4s ease-in-out infinite",
+        equalizer: "equalizer 0.9s ease-in-out infinite",
       },
       colors: {
         // "brand-primary-200": "#052921",

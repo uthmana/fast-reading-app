@@ -1,14 +1,19 @@
 "use client";
 
 import {
-  countWords,
   getFullPathFromSlug,
   isValidPathname,
 } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
 import { useEffect, useState } from "react";
+import type { Session } from "next-auth";
 import { ExerciseDescription } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
-import FastReadingTest from "../../exercises/fastReadingTest/fastReadingTest";
+import FastReadingTest, {
+  type TestSubmission,
+} from "../../exercises/fastReadingTest/fastReadingTest";
+import type { TestScore } from "../../exercises/fastReadingTest/testResultPanel";
+import { createReadingStatusStore } from "../../controlPanel/controlBuilder/readingStatusStore";
+import type { ControlData } from "../../controlPanel/controlBuilder/types";
 import NotFound from "@/app/(ogrenci)/ogrenci/not-found";
 import { fetchData } from "../../../lib/fetchData/fetchData";
 import ControlPanelGuide from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlPanelGuide/controlPanelGuide";
@@ -16,11 +21,17 @@ import Whiteboard from "@/app/(ogrenci)/ogrenci/(utils)/components/whiteboard/wh
 
 type LessonTestClientType = {
   lessonConfigData?: any;
-  exerciseControls?: any;
-  session?: any;
+  /** Lesson settings for this test (getLessonExerciseData). */
+  exerciseControls?: Partial<ControlData> | null;
+  session?: Session | null;
   pathname?: string;
   introTest?: string;
-  testArticle?: { title?: string; description: string; tests?: any } | null;
+  testArticle?: {
+    id: number;
+    title?: string;
+    description: string;
+    tests?: any;
+  } | null;
 };
 
 export default function LessonTestClient({
@@ -37,20 +48,17 @@ export default function LessonTestClient({
   const [isReadingTestPause, setIsReadingTestPause] = useState(false);
   const [introCompleted, setIntroCompleted] = useState(false);
   const [questions, setQuestions] = useState(testArticle?.tests ?? ([] as any));
-  const [readingStatus, setReadingStatus] = useState({
-    counter: 0,
-    totalWords: 0,
-    wpm: 0,
-  });
+  // Live stats: a store, so the per-second update doesn't re-render the board.
+  const [readingStatus] = useState(createReadingStatusStore);
 
-  const [controlData, setControlData] = useState({
+  const [controlData, setControlData] = useState<ControlData>({
     font: "16",
     level: 1,
     wordsPerFrame: 2,
     objectIcon: 1,
     categorySelect: "",
     articleSelect: "",
-    selectedData: testArticle,
+    selectedData: testArticle ?? null,
     ...(exerciseControls ? exerciseControls : {}),
   });
 
@@ -79,7 +87,7 @@ export default function LessonTestClient({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    setControlData((prev: any) => ({
+    setControlData((prev) => ({
       ...prev,
       font: localStorage.getItem("font") || "16",
     }));
@@ -87,12 +95,6 @@ export default function LessonTestClient({
 
   useEffect(() => {
     if (!controlData.selectedData) return;
-    if (controlData?.selectedData?.description) {
-      const countWord = countWords(
-        controlData?.selectedData?.description || "",
-      );
-      setReadingStatus({ counter: 0, totalWords: countWord, wpm: 0 });
-    }
     setQuestions(controlData.selectedData?.tests);
   }, [controlData.selectedData, setQuestions]);
 
@@ -100,104 +102,73 @@ export default function LessonTestClient({
     return <NotFound />;
   }
 
+  const postAttempt = (payload: Record<string, unknown>) =>
+    fetchData({ apiPath: "/api/attempts", method: "POST", payload });
+
+  // The server scores the test from the article and the answers and returns
+  // the saved attempt (or, for staff, a preview that isn't saved).
   const onFinishTest = async (
-    val: {
-      wpm: number;
-      correct: number;
-      counter: number;
-      variant: string;
-      totalQuiz?: number;
-    } | null,
-  ) => {
+    val: TestSubmission | null,
+  ): Promise<TestScore | null> => {
     setStopPlaying(false);
     setIsReadingTestPause(false);
     if (!val) {
-      //setPause(true);
       setStopPlaying(true);
-      return;
+      return null;
     }
+
+    const { variant, articleId, durationSec, answers } = val;
+    const attempt = { variant, articleId, durationSec, answers };
 
     // Staff preview: same finish as a student, nothing recorded.
     if (!canRecord) {
-      setPause(true);
-      return;
+      try {
+        const score = await postAttempt({ ...attempt, preview: true });
+        return { wpm: score.wpm, correct: score.correct };
+      } catch (error) {
+        console.error(error);
+        return null;
+      } finally {
+        setPause(true);
+      }
     }
 
-    const { wpm, correct, counter, variant, totalQuiz } = val;
-
     try {
-      // Todo: chech if introTest is anumber
-      if (introTest && isNaN(parseInt(introTest))) {
+      const introPart = introTest ? parseInt(introTest) : NaN;
+      if (introTest && (isNaN(introPart) || introPart < 1 || introPart > 3)) {
         throw new Error("Invalid introTest parameter");
       }
 
-      if (introTest && parseInt(introTest) <= 3) {
-        // Save attempts
-        await fetchData({
-          apiPath: "/api/attempts",
-          method: "POST",
-          payload: {
-            wpm,
-            correct,
-            durationSec: counter,
-            variant,
-            studentId: session?.user?.student?.id,
-            totalQuiz,
-          },
-        });
-        await fetchData({
-          apiPath: "/api/attempts",
-          method: "POST",
-          payload: {
-            wpm,
-            correct,
-            durationSec: counter,
-            variant: "FASTREADING",
-            studentId: session?.user?.student?.id,
-          },
-        });
+      if (introTest) {
+        await postAttempt(attempt);
+        await postAttempt({ ...attempt, variant: "FASTREADING" });
 
-        //Update student introTestTaken
-        if (session?.user) {
-          const { student } = session.user;
-          const { termsAgreed, ...stud } = student;
-          const studentData = {
-            ...stud,
-            introTestTaken: parseInt(introTest) ? parseInt(introTest) : 1,
-          };
-          const res = await fetchData({
-            apiPath: "/api/students",
-            method: "PUT",
-            payload: studentData,
-          });
-          if (res && res.introTestTaken < 3) {
-            setPause(true);
-            window.location.href = `/ogrenci/okuma-anlama-testleri/anlama-testi?introtest=${
-              res.introTestTaken + 1
-            }`;
-          } else if (res && res.introTestTaken >= 3) {
-            // The board shows the "Tebrikler" panel with a link to Dersler.
-            setIntroCompleted(true);
-          }
+        // The server only moves the intro test one part forward, whatever
+        // part the URL names.
+        const res = await fetchData({
+          apiPath: "/api/students",
+          method: "PUT",
+          payload: { introTestTaken: introPart },
+        });
+        if (res && res.introTestTaken < 3) {
+          setPause(true);
+          window.location.href = `/ogrenci/okuma-anlama-testleri/anlama-testi?introtest=${
+            res.introTestTaken + 1
+          }`;
+        } else if (res && res.introTestTaken >= 3) {
+          // The board shows the "Tebrikler" panel with a link to Dersler.
+          setIntroCompleted(true);
         }
-        return;
+        return null;
       }
-      await fetchData({
-        apiPath: "/api/attempts",
-        method: "POST",
-        payload: {
-          wpm,
-          correct,
-          durationSec: counter,
-          variant,
-          studentId: session?.user?.student?.id,
-          totalQuiz,
-        },
-      });
+
+      const saved = await postAttempt(attempt);
       setPause(true);
+      return { wpm: saved.wpm, correct: saved.correct ?? 0 };
     } catch (error) {
       console.error(error);
       setPause(true);
+      return null;
     }
   };
 
@@ -250,9 +221,8 @@ export default function LessonTestClient({
         questions={questions}
         isReadingTestPause={isReadingTestPause}
         onFinishTest={onFinishTest}
-        article={controlData.selectedData as any}
+        article={controlData.selectedData}
         readingStatus={readingStatus}
-        setReadingStatus={(v) => setReadingStatus(v)}
         introTest={introTest}
         saveProgress={saveProgress}
         isLesson={isLesson}

@@ -122,6 +122,7 @@ for (const role of ["SUBSCRIBER", "TEACHER"]) {
   await expect("staff cannot submit a test attempt", role, "POST", "/api/attempts", 403, { wpm: 1 });
   await expect("staff cannot mark lesson exercises done", role, "PUT", "/api/lessonExercises", 403, { id: FAKE });
 }
+await expect("student cannot mark a lesson exercise they don't own done", "STUDENT", "PUT", "/api/lessonExercises", 403, { id: FAKE, lessonId: FAKE });
 await expect("teacher cannot manage teachers", "TEACHER", "POST", "/api/teachers", 403, {});
 await expect("teacher cannot delete teachers", "TEACHER", "DELETE", "/api/teachers", 403, { id: FAKE });
 
@@ -283,6 +284,58 @@ section("10. Certificate links need a valid signature");
     `/sertifika?serial=${serial}&sig=${sign("HB-202001-000001")}`, notFound);
   await expect("signed link to a student that doesn't exist shows not found", "NONE", "GET",
     `/sertifika?serial=${serial}&sig=${sign(serial)}`, notFound);
+}
+
+// ---------------------------------------------------------------- 11. reading tests
+// Only requests that must be rejected, plus reads: no attempt is saved.
+section("11. Reading tests are scored on the server");
+await expect("client-sent score without a variant", "STUDENT", "POST", "/api/attempts", 400, { wpm: 1900, correct: 100 });
+await expect("unknown variant", "STUDENT", "POST", "/api/attempts", 400, { variant: "BOGUS", wpm: 1 });
+await expect("reading test without an article", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTREADING", durationSec: 60, wpm: 1900 });
+await expect("comprehension test on a missing article", "STUDENT", "POST", "/api/attempts", 400, { variant: "UNDERSTANDING", articleId: FAKE, durationSec: 60, answers: {} });
+await expect("reading time out of range", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTREADING", articleId: FAKE, durationSec: 0 });
+await expect("seviye yükselt: wpm out of range", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTVISION", wpm: 99999, wpf: 1, correct: 50, durationSec: 500 });
+await expect("seviye yükselt: score over 100", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTVISION", wpm: 10, wpf: 1, correct: 500, durationSec: 500 });
+await expect("staff preview is scored, not saved (missing article)", "ADMIN", "POST", "/api/attempts", 400, { preview: true, variant: "FASTREADING", articleId: FAKE, durationSec: 60 });
+
+const studentCategories = asList((await call("STUDENT", "GET", "/api/category")).json) ?? [];
+const categoryId = studentCategories[0]?.id;
+if (categoryId) {
+  await expect("article dropdown lists titles only", "STUDENT", "GET", `/api/articles?categoryId=${categoryId}`,
+    (r) => r.status === 200 && Array.isArray(r.json)
+      ? (r.json.every((a) => Object.keys(a).every((k) => k === "id" || k === "title")) || "extra fields in the list")
+      : `got ${r.status}`);
+}
+const withQuestions = (asList((await call("ADMIN", "GET", `/api/articles?where=${q({ hasQuestion: true })}`)).json) ?? [])
+  .find((a) => a.subscriberId === null && Array.isArray(a.tests) && a.tests.length);
+if (withQuestions) {
+  await expect("article by id has no answers", "STUDENT", "GET", `/api/articles?id=${withQuestions.id}`,
+    (r) => r.status !== 200 ? `got ${r.status}` : !/"answer"/.test(r.text) || "answers sent to a student");
+  await expect("random test article has no answers", "STUDENT", "GET", `/api/articles?random=true&where=${q({ hasQuestion: true })}`,
+    (r) => r.status !== 200 ? `got ${r.status}` : !/"answer"/.test(r.text) || "answers sent to a student");
+  await expect("staff still get answers (article editor)", "ADMIN", "GET", `/api/articles?id=${withQuestions.id}`,
+    (r) => r.status === 200 && /"answer"/.test(r.text) || "answers missing for staff");
+} else {
+  results.push({ ok: true, label: "(no global article with questions — answer checks skipped)", why: "skip" });
+}
+
+// ---------------------------------------------------------------- 12. exercises
+// Read-only.
+section("12. Exercise word lists");
+const wordsPath = `/api/words?onlywords=true&limit=20&where=${q({ wpc: 1 })}`;
+const wordSamples = [];
+for (let i = 0; i < 3; i++) wordSamples.push((await call("STUDENT", "GET", wordsPath)).json);
+await expect("word list is plain strings, at most 20", "STUDENT", "GET", wordsPath,
+  (r) => r.status === 200 && Array.isArray(r.json) && r.json.length <= 20 && r.json.every((w) => typeof w === "string") || `got ${r.status}`);
+if (wordSamples.every((s) => Array.isArray(s) && s.length === 20)) {
+  const keys = wordSamples.map((s) => [...s].sort().join("|"));
+  results.push({
+    ok: new Set(keys).size > 1,
+    label: "[STUDENT] GET /api/words — limited list is a random sample, not the same 20 words",
+    why: new Set(keys).size > 1 ? "samples differ" : "3 calls returned the same 20 words",
+  });
+} else {
+  results.push({ ok: true, label: "(fewer than 20 words for this group — sampling check skipped)", why: "skip" });
 }
 
 // ---------------------------------------------------------------- report

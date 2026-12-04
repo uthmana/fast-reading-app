@@ -22,8 +22,19 @@ import Widget from "@/app/(ogrenci)/ogrenci/(utils)/components/widget/widget";
 import { Card } from "@/app/(ogrenci)/ogrenci/(utils)/components/card/card";
 import Popup from "./components/popup/popup";
 import { fetchData } from "./lib/fetchData/fetchData";
+import type { StudentUser } from "./api/getStudentUser";
+import type { getStudentAttempts } from "./api/getStudentAttempts";
 
-export default function HomeClient({ user, progressSummary }: any) {
+export default function HomeClient({
+  user,
+  attempts,
+  progressSummary,
+}: {
+  user: StudentUser | null;
+  /** The student's test attempts, for the charts. */
+  attempts: Awaited<ReturnType<typeof getStudentAttempts>>;
+  progressSummary: any;
+}) {
   const [isShowTermsAgreedPopUp, setIsShowTermsAgreedPopUp] = useState(false);
   const [isShowIntroTestPopUp, setIsShowIntroTestPopUp] = useState(false);
   const [isTermsPolicy, setIsTermsPolicy] = useState(false);
@@ -43,14 +54,12 @@ export default function HomeClient({ user, progressSummary }: any) {
   }, [user?.Student?.termsAgreed, user?.Student?.introTestTaken]);
 
   const handleUserPolicy = async () => {
-    const { Student } = user;
-    const studentData = { ...Student, termsAgreed: true };
     try {
       setIsTermsPolicy(true);
       const res = await fetchData({
         apiPath: "/api/students",
         method: "PUT",
-        payload: studentData,
+        payload: { termsAgreed: true },
       });
       if (res && res.introTestTaken < 3) {
         setIsShowTermsAgreedPopUp(false);
@@ -172,7 +181,7 @@ export default function HomeClient({ user, progressSummary }: any) {
       </Card>
 
       <ProgressCharts
-        attempts={user?.Student?.attempts}
+        attempts={attempts}
         lessons={progressSummary?.lessons}
       />
 
@@ -186,7 +195,7 @@ export default function HomeClient({ user, progressSummary }: any) {
           <p>
             HappyBrains Etkin Hızlı Okuma (MY&EHO) yazılımına ilişkin telif
             hakkı ve bu yazılımda yer alan bilgilerin ve yazılımların telif
-            hakları HappyBrains'a aittir. Tüm hakları saklıdır. Bu yazılımda
+            hakları HappyBrains&apos;a aittir. Tüm hakları saklıdır. Bu yazılımda
             yer alan bilgi ve yazılım yeniden üretilemez, çoğaltılamaz,
             kopyalanamaz, aktarılamaz, dağıtılamaz, depolanamaz,
             değiştirilemez, indirilemez veya HappyBrains önceden yazılı bir
@@ -196,7 +205,7 @@ export default function HomeClient({ user, progressSummary }: any) {
           <p>
             Bu bilgi veya yazılım hiçbir koşulda üçüncü şahıslara tedarik
             edilemez. Aksi takdirde Telif Hakları kanunu gereğince hukuki
-            işlem başlatıcaktır. Bu yazılım eğitim amaçlı hazırlanmış olup,
+            işlem başlatılacaktır. Bu yazılım eğitim amaçlı hazırlanmış olup,
             kullanıcılara hediye edilmiştir.
           </p>
           <Button

@@ -23,7 +23,7 @@ export const getCategoryOptions = (): Promise<Option[]> => {
   return categoryOptions;
 };
 
-/** Articles of a category; `hasQuestion` limits them to comprehension tests. */
+/** Articles of a category (titles only); `hasQuestion` limits them to comprehension tests. */
 export const getArticleOptionsByCategoryId = async (
   id: string,
   hasQuestion: boolean,
@@ -34,13 +34,16 @@ export const getArticleOptionsByCategoryId = async (
     signal,
   });
   return (data ?? [])
-    .map((item) => ({
-      name: item.title,
-      value: String(item.id),
-      data: JSON.stringify(item),
-    }))
+    .map((item) => ({ name: item.title, value: String(item.id) }))
     .sort(byName);
 };
+
+/** One article with its text and questions (without answers for students). */
+export const getArticleById = (id: string, signal?: AbortSignal) =>
+  fetchData({
+    apiPath: `/api/articles?id=${encodeURIComponent(id)}`,
+    signal,
+  });
 
 const getWords = (
   where: Record<string, number>,
