@@ -34,6 +34,16 @@ Each group is a separate app with its own layout and its own `(utils)` folder (c
 - `(ogrenci)/ogrenci` — student portal: lessons and exercise categories.
 - `(sertifika)/sertifika` — certificate view/export.
 - `app/api/*` — one `route.ts` per resource with GET/POST/PUT/DELETE handlers calling Prisma directly.
+- `app/robots.ts` and `app/sitemap.ts` — the sitemap lists public landing pages by hand (`staticPaths`) plus blog slugs, so add a new landing page there too.
+
+`docs/videolar/` holds Turkish video scripts and AI video-generator prompts for the category intro videos (content only, not used by the app).
+
+### Landing site (`(landing)`)
+
+- `page.tsx` renders `LandingClient`, which (despite its name) is a server component stacking the sections in `(utils)/components/sections/` (hero, fastReading, features, howItWorks, audience, forInstitutions, teachers, safety, faq, CTA). Only the interactive pieces (`Reveal`, `HeroVisual`, `productDemo`, `VideoFacade`) are client components. `VideoFacade` shows a thumbnail and loads the YouTube iframe only on click.
+- Real-world content (contact, partners, teachers, reassurances, FAQs) lives in `(utils)/constants/landingContent.ts`; company details come from `companyInfo` in the student `constants.ts`. Blocks render only when `isFilled` says their data is real, so leave unknown values as `""` and never put placeholders (e.g. `XX`) into `companyInfo`.
+- Header nav and footer columns both come from `(utils)/constants/routes.ts` (`routes`, `footerColumns`; the footer reuses the header's children). Default metadata, OpenGraph and JSON-LD are in the landing `layout.tsx`; pages set only `alternates.canonical` or a title.
+- The hero's product showcase (`product.tsx`) uses static screenshots in `public/images/screens/` (1200×750 `.webp`).
 
 ### Auth & multi-tenancy
 
@@ -61,6 +71,7 @@ The admin shell (`navigation/Navigation.tsx`) is a navy `sideBar` (an off-canvas
 - The course is complete (Dersler certificate link, `/sertifika` check) only when every exercise of every lesson is done: `isCourseComplete` in `app/(sertifika)/sertifika/completion.ts`. Locked lessons' exercises open as free exercises and can't be marked done.
 - Lessons: each student owns `Lesson` rows containing `LessonExercise` rows (`pathName`, `minDuration`, `isDone`, `config` JSON). `config` is an array of per-`StudyGroup` settings; `getLessonExerciseData` picks the entry matching the student's study group and maps `level` through `speedMap` (`(utils)/constants/constants.ts`). A lesson exercise is opened via `?q=<lessonExerciseId>`.
 - Exercise settings UI is driven by `controlPanel/controlBuilder` (`controlFields.ts`).
+- Background music: `components/audioPlayer` (mounted in `clientLayout.tsx`) uses the `useAudioPlaylist` hook, which plays the `playlists` tracks in `constants.ts` in a loop and keeps volume, mute and track index in `localStorage` (`ogrenci-music`). It creates the audio element only on the first play. `/music/*` is served with a one-week immutable cache (`next.config.js`), so give a changed track a new file name. Only add recordings whose licence allows commercial use, and note the source next to `playlists`.
 - Lesson time is also checked on the server: when a student opens their lesson exercise, `getLessonExerciseData` stores the time in `LessonExercise.updatedAt`, and `PUT /api/lessonExercises` refuses until `minDuration` has passed (and within 24 h of that open). Tests in `constants/exerciseTests.ts` are exempt. The board stops a running exercise when the tab is hidden.
 - Test results (WPM, correct answers, `variant` FASTREADING/COMPREHENSION) are stored as `Attempt` rows via `/api/attempts`; progress pages and `/api/progressSummary` read them.
 - Reading tests are scored on the server: the client posts `{ variant, articleId, durationSec, answers }` and `/api/attempts` computes `wpm`/`correct` with `helpers/readingTest.ts` (shared with the client, no browser imports). Students never receive `Article.tests[].answer`: strip it with `withoutAnswers` wherever an article reaches a student (`/api/articles` does this for STUDENT, `getTestArticle` always). Staff can score without saving via `preview: true`. The article dropdown lists titles only; the chosen article loads by id.
