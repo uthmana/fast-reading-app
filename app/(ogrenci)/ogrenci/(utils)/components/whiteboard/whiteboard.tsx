@@ -10,6 +10,7 @@ import WoodenFrame from "../woodenFrame/woodenFrame";
 import Icon, { categoryIcon } from "../icons/Icon";
 import { useLessonTimer } from "../countDown/lessonTimer";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
+import { isTestExercise } from "@/app/(ogrenci)/ogrenci/(utils)/constants/exerciseTests";
 import type { ReadingStatusStore } from "../controlPanel/controlBuilder/readingStatusStore";
 
 interface WhiteboardProps {
@@ -34,11 +35,6 @@ interface WhiteboardProps {
   stopPlaying?: boolean;
 }
 
-const exerciseTestsPaths = [
-  "hizli-okuma-testi",
-  "anlama-testi",
-  "seviye-yukselt",
-];
 
 export default function Whiteboard({
   description,
@@ -89,7 +85,7 @@ export default function Whiteboard({
   // re-render this board and the running exercise every second.
   const hasLessonTimer =
     !!lessonData?.minDuration &&
-    !exerciseTestsPaths.includes(lessonData.pathname ?? "");
+    !isTestExercise(lessonData.pathname);
   const lessonTimer = useLessonTimer({
     initialSeconds: parseInt(lessonData?.minDuration || "0"),
     enabled: hasLessonTimer,
@@ -143,6 +139,20 @@ export default function Whiteboard({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isPlaying]);
+
+  // Leaving the tab stops the exercise, so lesson time (and the metronome)
+  // doesn't run while nobody is watching. Tests keep going: their timer is
+  // clock-based and seviye yükselt would lose its run.
+  const pausesWhenHidden = !isTestExercise(lessonData?.pathname);
+  useEffect(() => {
+    if (!isPlaying || !pausesWhenHidden) return;
+    const onVisibilityChange = () => {
+      if (document.hidden) pauseRef.current();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [isPlaying, pausesWhenHidden]);
 
   return (
     <div className="mb-5 flex min-w-0 flex-col gap-4 px-3 lg:px-5">

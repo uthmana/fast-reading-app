@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { calculateReadingSpeed } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
 import {
   frameTransitionDuration,
   speedMap,
@@ -42,6 +41,12 @@ export default function LevelUp({
 
   const runIdRef = useRef(0);
   const answersRef = useRef<{ answer: string; index: number }[]>([]);
+  // The word being answered (shows the answer form), and how to hand the
+  // answer to the waiting run.
+  const [asking, setAsking] = useState<{ index: number; total: number } | null>(
+    null,
+  );
+  const answerResolveRef = useRef<((answer: string) => void) | null>(null);
 
   const { level, wordList, font, wordsPerFrame } = controls;
   const levelMapped = speedMap[level];
@@ -54,6 +59,19 @@ export default function LevelUp({
 
   const sleep = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+  const askAnswer = (index: number, total: number) =>
+    new Promise<string>((resolve) => {
+      answerResolveRef.current = resolve;
+      setAsking({ index, total });
+    });
+
+  const submitAnswer = (answer: string) => {
+    const resolve = answerResolveRef.current;
+    answerResolveRef.current = null;
+    setAsking(null);
+    resolve?.(answer);
+  };
 
   /** ================= RESULTS ================= */
   const calculateResult = (
@@ -77,10 +95,9 @@ export default function LevelUp({
       durationSec: levelMapped,
       variant: "FASTVISION",
       correct: words.length ? Math.round((correct / words.length) * 100) : 0,
-      wpm: calculateReadingSpeed(
-        (wordsPerFrame || 1) * words.length,
-        levelMapped,
-      ),
+      // Words per minute at this exposure: wordsPerFrame words shown for
+      // levelMapped ms each.
+      wpm: Math.round(((wordsPerFrame || 1) * 60000) / levelMapped),
     };
 
     setIsTesting(false);
@@ -100,6 +117,7 @@ export default function LevelUp({
     setIndex(0);
     setOpacity(1);
     setResultMessage(null);
+    setAsking(null);
     answersRef.current = [];
 
     if (pause || !autoStart || !words.length) {
@@ -123,10 +141,8 @@ export default function LevelUp({
         await sleep(frameTransitionDuration);
         if (runIdRef.current !== runId) return;
 
-        const answer =
-          window.prompt(
-            `Gördüğünüz Kelime(ler) ne idi? (${i + 1}/${words.length})`,
-          ) ?? "";
+        const answer = await askAnswer(i, words.length);
+        if (runIdRef.current !== runId) return;
 
         answersRef.current.push({ answer, index: i });
         await sleep(frameTransitionDuration);
@@ -140,8 +156,12 @@ export default function LevelUp({
     void run();
 
     return () => {
-      // Invalidate this run so it cannot continue after a dependency change.
+      // Invalidate this run so it cannot continue after a dependency change,
+      // and release a run waiting for an answer.
       runIdRef.current++;
+      const resolve = answerResolveRef.current;
+      answerResolveRef.current = null;
+      resolve?.("");
     };
   }, [wordList, levelMapped, wordsPerFrame, pause, autoStart, isLesson]);
 
@@ -150,7 +170,16 @@ export default function LevelUp({
     <div
       className={`relative group w-full h-full flex justify-center items-center ${className}`}
     >
-      {isTesting && (
+      {isTesting && asking ? (
+        <AnswerForm
+          key={asking.index}
+          index={asking.index}
+          total={asking.total}
+          onSubmit={submitAnswer}
+        />
+      ) : null}
+
+      {isTesting && !asking && (
         <div
           className="font-semibold"
           style={{
@@ -176,5 +205,58 @@ export default function LevelUp({
         </div>
       )}
     </div>
+  );
+}
+
+/** Asks what the student saw; Enter or "Devam" sends it. */
+function AnswerForm({
+  index,
+  total,
+  onSubmit,
+}: {
+  index: number;
+  total: number;
+  onSubmit: (answer: string) => void;
+}) {
+  const [value, setValue] = useState("");
+  const inputId = `level-up-answer-${index}`;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(value);
+      }}
+      className="mx-auto flex w-full max-w-md flex-col gap-3 rounded-xl border border-brand-tertiary-100 bg-white p-5 font-sans shadow-sm"
+    >
+      <label
+        htmlFor={inputId}
+        className="font-oswald text-lg text-brand-primary-200"
+      >
+        Gördüğünüz kelime(ler) ne idi?{" "}
+        <span className="text-sm text-gray-500 tabular-nums">
+          ({index + 1}/{total})
+        </span>
+      </label>
+      <div className="flex gap-2">
+        <input
+          id={inputId}
+          type="text"
+          autoFocus
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="h-11 min-w-0 flex-1 rounded-lg border border-brand-tertiary-100 bg-white px-3 text-base text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50"
+        />
+        <button
+          type="submit"
+          className="inline-flex h-11 shrink-0 items-center rounded-lg bg-brand-secondary-300 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2"
+        >
+          Devam
+        </button>
+      </div>
+    </form>
   );
 }
