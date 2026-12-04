@@ -14,7 +14,7 @@ type Props = {
   authData: AuthDataTypes;
 };
 
-export default function classesClient({
+export default function ClassesClient({
   classes: classesData,
   authData,
 }: Props) {

@@ -124,14 +124,40 @@ export const letterWords = [
   "gözlemci",
   "yardımse",
 ];
-export const playlists = [
+export type AudioTrack = { src: string; title: string; artist?: string };
+// Placeholder focus playlist until the production songs arrive. Every
+// recording was released by its performer as public domain / CC0, so it can be
+// used commercially without permission (licenses checked 2026-12-04):
+// - Satie, Gymnopédie No. 1, Robin Alciatore: public domain via Musopen
+//   (commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg).
+//   Musopen asks, as a courtesy, for credit and that the recording itself is not sold.
+// - Chopin nocturnes, Luke Faulkner: CC0, Musopen "Set Chopin Free" collection
+//   (archive.org/details/musopen-chopin).
+// - Bach, Goldberg Aria, Kimiko Ishizaka: CC0, Open Goldberg Variations
+//   (opengoldbergvariations.org).
+// Re-encoded to AAC 96 kbps stereo. Files are served with a one-week immutable
+// cache (next.config.js), so give a changed file a new name instead of
+// replacing it in place.
+export const playlists: AudioTrack[] = [
   {
-    type: "audio/mpeg",
-    src: "/music/music1.mp3",
+    src: "/music/satie-gymnopedie-1.m4a",
+    title: "Gymnopédie No. 1",
+    artist: "Erik Satie, Robin Alciatore (Musopen)",
   },
   {
-    type: "audio/mpeg",
-    src: "/music/music2.mp3",
+    src: "/music/chopin-nocturne-72-1.m4a",
+    title: "Noktürn Op. 72 No. 1",
+    artist: "Frédéric Chopin, Luke Faulkner (Musopen)",
+  },
+  {
+    src: "/music/bach-goldberg-aria.m4a",
+    title: "Goldberg Varyasyonları: Aria",
+    artist: "J. S. Bach, Kimiko Ishizaka",
+  },
+  {
+    src: "/music/chopin-nocturne-55-1.m4a",
+    title: "Noktürn Op. 55 No. 1",
+    artist: "Frédéric Chopin, Luke Faulkner (Musopen)",
   },
 ];
 export const speedMap: Record<number, number> = {
