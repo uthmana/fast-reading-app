@@ -298,6 +298,14 @@ await expect("seviye yükselt: wpm out of range", "STUDENT", "POST", "/api/attem
 await expect("seviye yükselt: score over 100", "STUDENT", "POST", "/api/attempts", 400, { variant: "FASTVISION", wpm: 10, wpf: 1, correct: 500, durationSec: 500 });
 await expect("staff preview is scored, not saved (missing article)", "ADMIN", "POST", "/api/attempts", 400, { preview: true, variant: "FASTREADING", articleId: FAKE, durationSec: 60 });
 
+const studentCategories = asList((await call("STUDENT", "GET", "/api/category")).json) ?? [];
+const categoryId = studentCategories[0]?.id;
+if (categoryId) {
+  await expect("article dropdown lists titles only", "STUDENT", "GET", `/api/articles?categoryId=${categoryId}`,
+    (r) => r.status === 200 && Array.isArray(r.json)
+      ? (r.json.every((a) => Object.keys(a).every((k) => k === "id" || k === "title")) || "extra fields in the list")
+      : `got ${r.status}`);
+}
 const withQuestions = (asList((await call("ADMIN", "GET", `/api/articles?where=${q({ hasQuestion: true })}`)).json) ?? [])
   .find((a) => a.subscriberId === null && Array.isArray(a.tests) && a.tests.length);
 if (withQuestions) {

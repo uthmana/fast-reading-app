@@ -1,11 +1,12 @@
 "use client";
 
-import React, { memo, useCallback, useMemo } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import RangeInput from "../controlPanelFormInputs/rangeInput";
 import CheckboxInput from "../controlPanelFormInputs/checkboxInput";
 import Select from "../controlPanelFormInputs/select";
 import ResultInput from "../controlPanelFormInputs/resultInput";
 import { useDebouncedWordList } from "./useDebouncedWordList";
+import { getArticleById } from "./controlRequests";
 import type {
   ControlChange,
   ControlField,
@@ -79,18 +80,57 @@ function ControlBuilder({
   const valueOf = (field: ControlField) =>
     toText(controlData?.[field.inputKey] ?? field.value.value);
 
+  // The dropdown only lists titles: load the chosen article by id. A newer
+  // choice aborts the previous request.
+  const articleRequestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => articleRequestRef.current?.abort(), []);
+
+  const loadArticle = useCallback(
+    (id: string) => {
+      articleRequestRef.current?.abort();
+      articleRequestRef.current = null;
+      if (!id) return;
+      const controller = new AbortController();
+      articleRequestRef.current = controller;
+      setIsLoading?.(true);
+      getArticleById(id, controller.signal)
+        .then((article) => {
+          if (controller.signal.aborted) return;
+          setControlData?.((prev: any) =>
+            prev?.articleSelect === id
+              ? { ...prev, selectedData: article }
+              : prev,
+          );
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) console.error(error);
+        })
+        .finally(() => {
+          // Only the latest request (or one cut short by unmounting)
+          // clears the loader.
+          if (articleRequestRef.current === controller) {
+            articleRequestRef.current = null;
+            setIsLoading?.(false);
+          }
+        });
+    },
+    [setControlData, setIsLoading],
+  );
+
   const handleChange = useCallback(
-    ({ targetValue, inputKey, selectedData }: ControlChange) => {
+    ({ targetValue, inputKey }: ControlChange) => {
+      if (inputKey === "articleSelect") {
+        const id = toText(targetValue);
+        setControlData?.((prev: any) => ({
+          ...prev,
+          articleSelect: id,
+          selectedData: null,
+        }));
+        loadArticle(id);
+        return;
+      }
+
       setControlData?.((prev: any) => {
-        if (inputKey === "articleSelect") {
-          return {
-            ...prev,
-            articleSelect: targetValue,
-            selectedData: selectedData?.data
-              ? JSON.parse(selectedData.data)
-              : selectedData,
-          };
-        }
 
         // "aktif-gorme-alanini-genisletme-1": a grid above 4 needs a frame of
         // at least 5.
@@ -111,7 +151,7 @@ function ControlBuilder({
         localStorage.setItem("font", toText(targetValue));
       }
     },
-    [setControlData, fields],
+    [setControlData, fields, loadArticle],
   );
 
   const handleWordList = useCallback(

@@ -51,6 +51,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(forUser(article), { status: 200 });
     }
 
+    // Options for the article dropdown: titles only. The chosen article is
+    // then loaded by id.
     if (categoryId) {
       const article = await prisma.article.findMany({
         where: scoped({
@@ -65,6 +67,7 @@ export async function GET(req: NextRequest) {
           }),
         }),
         orderBy: { subscriberId: "desc" },
+        select: { id: true, title: true },
       });
 
       if (!article) {
@@ -74,7 +77,7 @@ export async function GET(req: NextRequest) {
         );
       }
 
-      return NextResponse.json(article.map(forUser), { status: 200 });
+      return NextResponse.json(article, { status: 200 });
     }
 
     if (whereParam) {

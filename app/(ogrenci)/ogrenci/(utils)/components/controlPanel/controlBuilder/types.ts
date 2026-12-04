@@ -1,4 +1,4 @@
-export type Option = { name: string; value: string; data?: string };
+export type Option = { name: string; value: string };
 
 export type ControlVariant = "light" | "dark";
 
