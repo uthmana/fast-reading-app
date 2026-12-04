@@ -16,13 +16,17 @@ A comprehensive, institutional-grade web platform designed to enhance reading sp
   - **Beyin Egzersizleri (Brain Exercises)**: Cognitive speed and mental agility training.
   - **Kelime Egzersizleri (Word Exercises)**: Vocabulary building and rapid word recognition.
   - **Metin Egzersizleri (Text Exercises)**: Speed reading practice with adjustable speeds and word counts.
-  - **Okuma Anlama Testleri (Reading Comprehension Tests)**: Quizzes assessing comprehension rates and Words Per Minute (WPM).
+  - **Okuma Anlama Testleri (Reading Comprehension Tests)**: Quizzes assessing comprehension rates and Words Per Minute (WPM), scored on the server.
+  - **Progress tracking**: Speed, comprehension and level charts, plus lesson progress.
+  - **Focus music**: A background playlist of public-domain classical recordings.
 
 ### 🎓 Certificate Generation
-- Fully customizable certificate module (`/sertifika`) allowing students to generate, view, and export professional completion certificates.
+- Students who finish every exercise of every lesson can view and export a completion certificate (`/sertifika`, PDF/image export).
+- Each certificate carries a QR code with a signed link, so anyone can verify it publicly without the serial number being guessable.
 
 ### 🌐 Landing & Corporate Pages
 - Public-facing marketing pages, corporate overview, franchise applications (`/bayilik`), trial class registrations (`/basvur`), blog posts with dynamic slugs, and contact information.
+- SEO: OpenGraph/Twitter metadata, JSON-LD, `robots.txt` and a generated `sitemap.xml`.
 
 ---
 
@@ -31,8 +35,8 @@ A comprehensive, institutional-grade web platform designed to enhance reading sp
 - **Framework**: [Next.js 14](https://nextjs.org/) (React 18 with App Router)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
 - **Database & ORM**: MySQL with [Prisma ORM](https://www.prisma.io/)
-- **Authentication**: NextAuth.js / Custom Auth with `bcryptjs`
-- **UI & Animations**: Framer Motion, `@dnd-kit`, React Icons, ApexCharts, React Calendar, React D3 Speedometer, TanStack Table
+- **Authentication**: NextAuth.js (credentials provider, JWT sessions, role-based middleware)
+- **UI & Animations**: Framer Motion, React Icons, ApexCharts, React Calendar, TanStack Table, custom SVG speed gauge
 - **Export & Utilities**: jsPDF, `html-to-image`, `file-saver`, `xlsx`, `qrcode.react`
 
 ---
@@ -47,10 +51,18 @@ fast-reading-app/
 │   ├── (landing)/       # Public marketing, blog, franchise, & contact pages
 │   ├── (ogrenci)/       # Student learning portal (exercises, tests, lessons)
 │   ├── (sertifika)/     # Certificate generation & viewing module
-│   └── api/             # Next.js API route handlers (users, articles, attempts, etc.)
+│   ├── api/             # Next.js API route handlers (users, articles, attempts, etc.)
+│   ├── robots.ts        # robots.txt
+│   └── sitemap.ts       # sitemap.xml (landing pages + blog posts)
+├── docs/                # Content docs (video scripts, AI video prompts)
 ├── prisma/
-│   └── schema.prisma    # Database schema (Models: User, Student, Lesson, Article, etc.)
-├── public/              # Static assets & images
+│   ├── schema.prisma    # Database schema (Models: User, Student, Lesson, Article, etc.)
+│   ├── seed.ts          # Seeds menus, lessons, exercises, articles, words
+│   └── mockData.ts      # Seed data
+├── public/              # Static assets (images, fonts, music, favicons)
+├── scripts/
+│   └── api-security-test.mjs  # API auth / tenant-scoping checks
+├── middleware.ts        # Auth & role redirects for pages and /api
 └── package.json         # Project dependencies & scripts
 ```
 
@@ -81,12 +93,15 @@ fast-reading-app/
    DATABASE_URL="mysql://user:password@localhost:3306/fast_reading_db"
    NEXTAUTH_SECRET="your-nextauth-secret"
    NEXTAUTH_URL="http://localhost:3000"
+   # Optional: key for certificate verification links (defaults to NEXTAUTH_SECRET)
+   CERTIFICATE_SECRET="your-certificate-secret"
    ```
 
-4. Run database migrations / generate Prisma client:
+4. Generate the Prisma client, sync the schema and seed the data:
    ```bash
    npx prisma generate
    npx prisma db push
+   npx prisma db seed
    ```
 
 5. Run the development server:
@@ -103,7 +118,12 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 - `npm run dev` — Starts the development server.
 - `npm run build` — Generates Prisma client and builds the Next.js application for production.
 - `npm run start` — Starts the production server.
-- `npm run lint` — Runs ESLint for code quality checks.
+- `npm run lint` — Runs ESLint (`next/core-web-vitals`). `next build` fails on lint errors.
+- `npm run lint:fix` — Same, with automatic fixes.
+- `npm run test:api` — Checks API authentication, roles, filters and tenant scoping against a running server (start `npx next dev -p 3126` first, or pass a base URL). It only sends requests that must be rejected, so it changes no data.
+- `npx tsc --noEmit` — Type-check.
+
+A Husky pre-commit hook runs ESLint on staged files and blocks the commit on errors. `npm install` installs it.
 
 ---
 
