@@ -47,17 +47,26 @@ export default function ClientLayout({
 
   return (
     <MenuProvider menuItems={menuItems}>
-      <div className="w-full pb-16 relative flex flex-col min-h-screen lg:bg-[url('/images/kutuphane-millet.png')] bg-fixed bg-cover bg-no-repeat bg-center">
+      <div className="w-full pb-16 relative flex flex-col min-h-screen">
+        {/* Desktop backdrop: the library photo, blurred and tinted navy so it
+            stays atmosphere and doesn't compete with the content card. */}
         <div
-          className="sticky top-0 z-30 lg:static lg:z-auto bg-brand-primary-200 bg-square-grid shadow-md lg:shadow-none lg:bg-black/0 lg:bg-none w-full lg:before:fixed lg:before:z-0 lg:before:top-0 lg:before:left-0 lg:before:w-full  lg:before:h-screen  lg:before:bg-gradient-to-b from-[#000000]/50   to-transparent  lg:before:bg-cover lg:before:bg-no-repeat lg:before:bg-top 
-    lg:after:fixed lg:after:z-1 lg:after:top-0 lg:after:left-0  lg:after:bg-brand-primary-100 lg:after:h-[170px] lg:after:shadow-2xl  lg:after:w-full lg:after:bg-square-grid"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 hidden overflow-hidden lg:block"
+        >
+          <div className="absolute inset-0 scale-105 bg-[url('/images/kutuphane-millet.webp')] bg-cover bg-center blur-[1px] saturate-50" />
+          <div className="absolute inset-0 bg-brand-primary-200/80" />
+        </div>
+        <div
+          className="sticky top-0 z-30 lg:static lg:z-auto bg-brand-primary-200 bg-square-grid shadow-md lg:shadow-none lg:bg-black/0 lg:bg-none w-full lg:before:fixed lg:before:z-0 lg:before:top-[170px] lg:before:left-0 lg:before:w-full lg:before:h-[320px] lg:before:bg-gradient-to-b lg:before:from-brand-primary-100 lg:before:via-brand-primary-100/60 lg:before:to-transparent
+    lg:after:fixed lg:after:z-[1] lg:after:top-0 lg:after:left-0 lg:after:bg-brand-primary-100 lg:after:h-[170px] lg:after:w-full lg:after:bg-square-grid"
         >
           <Header
             pathname={pathname}
             onActiveMenu={(menuName) => setActiveMenu(menuName)}
           />
         </div>
-        <main className="w-full min-h-full relative">
+        <main className="w-full min-h-full relative z-[1]">
           <div
             className={`flex flex-col items-start bg-white lg:shadow lg:rounded-xl lg:px-4  lg:border container`}
           >

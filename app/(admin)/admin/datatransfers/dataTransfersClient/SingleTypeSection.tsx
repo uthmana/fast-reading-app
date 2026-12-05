@@ -302,7 +302,7 @@ export default function SingleTypeSection() {
           aria-label="Veri türleri"
           className="min-w-0 rounded-xl border border-brand-tertiary-100 bg-white p-1.5 shadow-sm"
         >
-          <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+          <ul className="relative flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
             {DATA_TYPES.map((t) => {
               const Icon = TYPE_ICONS[t];
               const isActive = t === active;
