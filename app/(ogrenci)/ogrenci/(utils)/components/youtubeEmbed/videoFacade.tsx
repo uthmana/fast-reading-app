@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import YouTubeEmbed from "@/app/(ogrenci)/ogrenci/(utils)/components/youtubeEmbed/youbuteEmbed";
+import YouTubeEmbed from "./youbuteEmbed";
 
 type Props = {
   videoId: string;
