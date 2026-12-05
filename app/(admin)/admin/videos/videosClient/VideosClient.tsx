@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { MdAdd, MdEdit, MdOndemandVideo, MdSearch } from "react-icons/md";
-import VideoFacade from "@/app/(landing)/(utils)/components/videoFacade";
+import VideoFacade from "@/app/(ogrenci)/ogrenci/(utils)/components/youtubeEmbed/videoFacade";
 import { AuthDataTypes } from "../../(utils)/lib/dataModel";
 import Icon from "../../(utils)/components/icons/Icon";
 import Popup from "../../(utils)/components/popup/popup";

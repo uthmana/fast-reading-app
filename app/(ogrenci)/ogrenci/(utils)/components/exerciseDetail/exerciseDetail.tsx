@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { MdInfoOutline, MdPlayCircle } from "react-icons/md";
 import { useMenu } from "@/app/(ogrenci)/ogrenci/(utils)/providers/menuProvider";
-import YouTubeEmbed from "@/app/(ogrenci)/ogrenci/(utils)/components/youtubeEmbed/youbuteEmbed";
+import VideoFacade from "@/app/(ogrenci)/ogrenci/(utils)/components/youtubeEmbed/videoFacade";
 import Icon, {
   categoryIcon,
 } from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
@@ -97,7 +97,7 @@ export default function ExerciseDetail({ pathName }: { pathName?: string }) {
           </div>
 
           {menuItem.youtubeId && (
-            <YouTubeEmbed
+            <VideoFacade
               videoId={menuItem.youtubeId}
               title={`${menuItem.name} tanıtım videosu`}
               className="rounded-xl shadow-xl shadow-black/30 ring-1 ring-white/20"
