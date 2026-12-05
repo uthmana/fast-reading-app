@@ -196,11 +196,9 @@
   gap: 40px;
   align-items: end;
 }
-.cert .sig {
-  padding-top: 10px;
-  border-top: 1.5px solid #9aa0ad;
-}
 .cert .sig .val {
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid #9aa0ad;
   font:
     700 18px var(--font-roboto),
     Arial,
@@ -208,7 +206,7 @@
   color: var(--ink);
 }
 .cert .sig .label {
-  margin-top: 4px;
+  margin-top: 8px;
   font:
     500 11px var(--font-roboto),
     Arial,
