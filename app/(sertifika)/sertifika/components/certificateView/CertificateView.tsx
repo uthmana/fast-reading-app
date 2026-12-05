@@ -194,17 +194,19 @@ function MobileCertificate({
         </p>
 
         <div className="mt-6 grid grid-cols-2 gap-4">
-          <div className="border-t border-gray-300 pt-2">
-            <p className="font-bold text-brand-primary-200">{brand.name}</p>
-            <p className="mt-0.5 text-[10px] font-medium tracking-widest text-gray-500">
+          <div>
+            <p className="border-b border-gray-300 pb-2 font-bold text-brand-primary-200">
+              {brand.name}
+            </p>
+            <p className="mt-1.5 text-[10px] font-medium tracking-widest text-gray-500">
               {brand.signerLabel.toLocaleUpperCase("tr-TR")}
             </p>
           </div>
-          <div className="border-t border-gray-300 pt-2">
-            <p className="font-bold text-brand-primary-200">
+          <div>
+            <p className="border-b border-gray-300 pb-2 font-bold text-brand-primary-200">
               {completion ?? "—"}
             </p>
-            <p className="mt-0.5 text-[10px] font-medium tracking-widest text-gray-500">
+            <p className="mt-1.5 text-[10px] font-medium tracking-widest text-gray-500">
               EĞİTİM BİTİŞ TARİHİ
             </p>
           </div>
