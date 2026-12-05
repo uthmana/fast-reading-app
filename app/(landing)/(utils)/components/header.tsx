@@ -55,7 +55,7 @@ export default function Header() {
       <header className="sticky top-0 font-roboto z-50 bg-brand-primary-150 text-white">
         <div className="mx-auto landing-container p-3 sm:px-6 sm:py-4 flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" aria-label={`${companyInfo.name} ana sayfa`} className="text-xl font-bold">
+          <Link href="/" className="text-xl font-bold">
             <Icon
               name="logo"
               logoText={companyInfo.logo}

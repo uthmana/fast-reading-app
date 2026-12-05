@@ -56,7 +56,7 @@ export default function Product() {
                   alt={screen.alt}
                   width={SCREEN_WIDTH}
                   height={SCREEN_HEIGHT}
-                  sizes="(min-width: 768px) 33vw, 100vw"
+                  sizes="(min-width: 1152px) 368px, (min-width: 768px) 33vw, calc(100vw - 48px)"
                   className="h-auto w-full rounded-xl"
                 />
               </div>

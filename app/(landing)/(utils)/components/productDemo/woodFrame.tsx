@@ -11,7 +11,7 @@ type Props = {
 /**
  * Landing copy of the student portal's WoodenFrame
  * (app/(ogrenci)/ogrenci/(utils)/components/woodenFrame/woodenFrame.tsx):
- * same wood.jpg border and inset white board. Kept separate because the
+ * same wood texture border and inset white board. Kept separate because the
  * portal version clones its child to inject `scrollcontainerref`.
  */
 export default function WoodFrame({
@@ -22,7 +22,7 @@ export default function WoodFrame({
 }: Props) {
   return (
     <div
-      className={`relative overflow-hidden rounded-xl border border-[#6b4426] bg-[#a87349] bg-[url('/images/wood.jpg')] bg-cover bg-center p-2 shadow-[0_2px_6px_rgba(0,0,0,0.3),0_18px_40px_-18px_rgba(60,35,15,0.55)] sm:p-2.5 ${className}`}
+      className={`relative overflow-hidden rounded-xl border border-[#6b4426] bg-[#a87349] bg-[url('/images/wood.webp')] bg-cover bg-center p-2 shadow-[0_2px_6px_rgba(0,0,0,0.3),0_18px_40px_-18px_rgba(60,35,15,0.55)] sm:p-2.5 ${className}`}
     >
       {/* Subtle bevel so the wood reads as a raised frame */}
       <div

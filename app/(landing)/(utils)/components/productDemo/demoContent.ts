@@ -22,7 +22,12 @@ export const demoWordList = [
   "başarı",
 ];
 
-export type SceneId = "grup" | "odakli" | "hizli-gorme" | "hiz-testi";
+export type SceneId =
+  | "grup"
+  | "odakli"
+  | "hizli-gorme"
+  | "hiz-testi"
+  | "goz-kaslari";
 
 export type DemoScene = {
   id: SceneId;
@@ -71,6 +76,20 @@ export const demoScenes: DemoScene[] = [
   // Speed test: 4.8s reading animation + 4.5s result card + end pause.
   scene("hiz-testi", "Hız Testi", null, null, 4800 + 4500 + END_PAUSE_MS),
 ];
+
+/** Göz Kaslarını Geliştirme: one lap of the board edge (type 2 has 8 stops). */
+export const EYE_LEVEL = 16;
+export const EYE_STEPS = 8;
+export const eyeRunMs = EYE_STEPS * frameMs(EYE_LEVEL);
+
+/** Hero-only scene; kept out of `demoScenes` so the full demo keeps its 4 tabs. */
+export const eyeScene = scene(
+  "goz-kaslari",
+  "Göz Kaslarını Geliştirme",
+  EYE_LEVEL,
+  null,
+  eyeRunMs + END_PAUSE_MS,
+);
 
 /** Words per minute produced by the scene's own settings (not a claim). */
 export const sceneWpm = (scene: DemoScene) =>

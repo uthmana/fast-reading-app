@@ -23,6 +23,8 @@ type EyeMuscleProps = {
   objectSize?: number;
   onFinishTest?: (v: any) => void;
   pause?: boolean;
+  /** No metronome tick (landing demo: no sound, and no AudioContext before a click). */
+  muted?: boolean;
 };
 
 type Point = { x: number; y: number };
@@ -122,6 +124,7 @@ export default function EyeMuscle({
   controls,
   onFinishTest,
   pause = false,
+  muted = false,
 }: EyeMuscleProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const containerSize = useElementSize(containerRef);
@@ -154,7 +157,7 @@ export default function EyeMuscle({
 
     const start = async () => {
       try {
-        await audioRef.current.initialize();
+        if (!muted) await audioRef.current.initialize();
 
         if (cancelled) return;
 
@@ -166,7 +169,7 @@ export default function EyeMuscle({
             getEyeMusclePosition(type, step, containerSize.current, objectSize),
           );
           setVisible(true);
-          void audioRef.current.playTick();
+          if (!muted) void audioRef.current.playTick();
         }, duration);
       } catch (error) {
         console.error("Failed to initialize metronome:", error);
@@ -179,7 +182,7 @@ export default function EyeMuscle({
       cancelled = true;
       if (timer) clearInterval(timer);
     };
-  }, [duration, type, objectSize, pause, audioRef, containerSize]);
+  }, [duration, type, objectSize, pause, muted, audioRef, containerSize]);
 
   return (
     <div

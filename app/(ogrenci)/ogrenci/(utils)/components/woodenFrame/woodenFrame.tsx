@@ -1,7 +1,7 @@
 "use client";
 
 import React, { RefObject, useEffect, useRef, useState } from "react";
-import wood_img from "/public/images/wood.jpg";
+import wood_img from "/public/images/wood.webp";
 import BookLoader from "@/app/(ogrenci)/ogrenci/(utils)/components/whiteboard/bookLoader";
 
 type LoaderVariant = "overlay" | "subtle";
