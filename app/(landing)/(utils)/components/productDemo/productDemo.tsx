@@ -6,12 +6,14 @@ import GroupReading from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises/r
 import ReadingFocusedBlock from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises/reading/readingFocusedBlock";
 import Tachistoscope from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises/words/fastVision";
 import SpeedTestScene from "./speedTestScene";
+import EyeMuscleScene from "./eyeMuscleScene";
 import WoodFrame from "./woodFrame";
 import {
   demoArticle,
   demoScenes,
   demoWordList,
   END_PAUSE_MS,
+  eyeScene,
   frameMs,
   sceneWpm,
   type DemoScene,
@@ -60,10 +62,11 @@ const BOARD_FONT: Record<Variant, [string, string]> = {
 
 /**
  * The compact (hero) demo only plays the scenes that read well at small size,
- * starting with Grup Okuma so the first frame shows text, not an empty board.
+ * starting with Grup Okuma so the first frame shows text, not an empty board,
+ * and ending with an eye exercise (hero only, see `eyeScene`).
  */
-const COMPACT_SCENES = (["grup", "hizli-gorme"] as const).map(
-  (id) => demoScenes.find((s) => s.id === id)!,
+const COMPACT_SCENES = (["grup", "hizli-gorme", "goz-kaslari"] as const).map(
+  (id) => [...demoScenes, eyeScene].find((s) => s.id === id)!,
 );
 
 /** Font size (px string, as the real exercises expect) for the board width. */
@@ -214,6 +217,8 @@ export default function ProductDemo({
         );
       case "hiz-testi":
         return <SpeedTestScene key={run} onDone={finish} />;
+      case "goz-kaslari":
+        return <EyeMuscleScene key={run} onDone={finish} />;
     }
   };
 
@@ -225,8 +230,8 @@ export default function ProductDemo({
       aria-label="Egzersiz ekranı önizlemesi"
     >
       <p className="sr-only">
-        Öğrenci egzersiz ekranının otomatik oynayan önizlemesi: Grup Okuma,
-        Odaklı Okuma, Hızlı Görme ve Okuma Hızı Testi egzersizleri sırayla
+        Öğrenci egzersiz ekranının otomatik oynayan önizlemesi:{" "}
+        {scenes.map((s) => s.label).join(", ")} egzersizleri sırayla
         gösterilir.
       </p>
       {/* Browser chrome */}
@@ -426,6 +431,17 @@ function StillFrame({ font, sceneId }: { font: string; sceneId: DemoScene["id"] 
     return (
       <div className="flex h-full items-center justify-center font-semibold" style={{ fontSize: size + 18 }}>
         {demoWordList[0]}
+      </div>
+    );
+  }
+
+  if (sceneId === "goz-kaslari") {
+    // Type 2 starts at the top-left corner.
+    return (
+      <div className="relative h-full">
+        <div
+          className="absolute left-[14px] top-0 h-12 w-12 bg-[url('/images/objects/icon1.png')] bg-contain bg-no-repeat"
+        />
       </div>
     );
   }
