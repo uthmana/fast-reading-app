@@ -15,6 +15,17 @@ const nextConfig = {
           },
         ],
       },
+      // Image names aren't versioned, so cache for a day (not immutable) and
+      // refresh in the background after that.
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
     ];
   },
 };
