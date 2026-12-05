@@ -28,7 +28,7 @@ const THEME = {
     root: "bg-white ring-white/30",
     chrome: "border-brand-tertiary-100 bg-brand-tertiary-10",
     url: "bg-white text-gray-500 ring-brand-tertiary-100",
-    live: "bg-brand-secondary-50 text-brand-secondary-200",
+    live: "bg-brand-secondary-50 text-brand-primary-150",
     tabActive:
       "bg-brand-primary-100 text-white shadow-[0_8px_20px_-10px_rgba(29,78,137,0.8)]",
     tabIdle:
