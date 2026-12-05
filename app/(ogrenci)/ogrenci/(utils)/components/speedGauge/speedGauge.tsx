@@ -45,11 +45,15 @@ const CY = 100;
 const R = 80;
 const STROKE = 12;
 
+// Node and the browser can differ in the last bits of Math.cos/sin, which
+// breaks hydration of the SVG attributes; 0.01 units is far below a pixel.
+const round = (n: number) => Math.round(n * 100) / 100;
+
 const polar = (radius: number, fraction: number) => {
   const angle = Math.PI * (1 + fraction); // 180° → 360°
   return {
-    x: CX + radius * Math.cos(angle),
-    y: CY + radius * Math.sin(angle),
+    x: round(CX + radius * Math.cos(angle)),
+    y: round(CY + radius * Math.sin(angle)),
   };
 };
 
