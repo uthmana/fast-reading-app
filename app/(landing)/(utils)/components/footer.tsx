@@ -53,7 +53,6 @@ export default function Footer() {
           <div>
             <Link
               href="/"
-              aria-label={`${companyInfo.name} ana sayfa`}
               className={`inline-block text-xl font-bold text-white ${focusRing}`}
             >
               <Icon name="logo" logoText={companyInfo.logo} className="h-9 sm:h-10" />
