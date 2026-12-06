@@ -145,7 +145,7 @@ export async function PUT(req: Request) {
     const { startDate, endDate, studyGroup } = body;
     id = body.id;
     if (!id || !startDate || !endDate || !studyGroup) {
-      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+      return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
     }
     if (!(await isOwned(user, "student", id))) return forbidden();
     if (!(await teacherOwnsStudent(user, id))) return forbidden();
@@ -171,7 +171,7 @@ export async function PUT(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Student does not exist" },
+      { error: "Öğrenci bulunamadı." },
       { status: 400 },
     );
   }
@@ -221,7 +221,7 @@ export async function POST(req: Request) {
     !gender ||
     !subscriberId
   ) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
 
   try {
@@ -371,7 +371,7 @@ export async function POST(req: Request) {
     }
     console.log(err);
     return NextResponse.json(
-      { error: "Student already exists" },
+      { error: "Bu öğrenci zaten kayıtlı." },
       { status: 400 },
     );
   }
@@ -384,7 +384,7 @@ export async function DELETE(req: Request) {
   const { id }: User = await req.json();
 
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   if (!(await isOwned(auth.user, "student", id))) return forbidden();
   if (!(await teacherOwnsStudent(auth.user, id))) return forbidden();
@@ -397,7 +397,7 @@ export async function DELETE(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Student does not exists" },
+      { error: "Öğrenci bulunamadı." },
       { status: 400 },
     );
   }

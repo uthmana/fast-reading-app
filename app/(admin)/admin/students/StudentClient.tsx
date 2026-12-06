@@ -7,8 +7,9 @@ import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import StudentResult from "../(utils)/components/studentResult/studentResult";
 import { convertToISO8601 } from "../(utils)/helpers";
-import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { fetchData } from "../(utils)/lib/fetchData/fetchData";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
+import { useRowDelete } from "../(utils)/hooks/useRowDelete";
 import Popup from "../(utils)/components/popup/popup";
 import Icon from "../(utils)/components/icons/Icon";
 import { AuthDataTypes } from "../(utils)/lib/dataModel";
@@ -50,7 +51,13 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
   const [studentResult, setStudentResult] = useState({} as any);
   const [loadingResult, setLoadingResult] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
-  const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
+  const { isSubmitting, resError, resetError, handleFormSubmit } =
+    useFormHandler();
+  const { deleteOne, deleteMany, isDeleting } = useRowDelete({
+    apiPath: "/api/students",
+    onDeleted: (ids) =>
+      setStudents((prev: any) => prev.filter((row: any) => !ids.includes(row.id))),
+  });
 
   const [data, setData] = useState({
     role: "STUDENT",
@@ -102,6 +109,9 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
 
   const handleAction = async (actionType: string, info: any) => {
     const currentUser = info?.row?.original;
+    if (actionType === "add" || actionType === "edit") resetError();
+    if (actionType === "bulkDelete") return deleteMany(info?.rows);
+    if (actionType === "delete") return deleteOne(currentUser);
     if (actionType === "add") {
       setData({ subscriberId: userData && userData.subscriberId });
       setIsShowPopUp(true);
@@ -121,44 +131,6 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
         active: restUser.active,
       });
       setIsShowPopUp(true);
-    }
-    if (actionType === "bulkDelete") {
-      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
-      if (!ids.length) return;
-      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`))
-        return;
-      setIsloading(true);
-      const { deleted, failed } = await bulkDelete("/api/students", ids);
-      setStudents((prev: any) =>
-        prev.filter((val: any) => !deleted.includes(val.id)),
-      );
-      setIsloading(false);
-      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
-      return;
-    }
-    if (actionType === "delete") {
-      if (confirm("Silmek istediğini emin misin ?")) {
-        try {
-          setIsloading(true);
-          const res = await fetch("/api/students", {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: currentUser.id }),
-          });
-
-          if (res.ok) {
-            await res.json();
-            setStudents(
-              [...students].filter((val: any) => val.id !== currentUser.id),
-            );
-            setIsloading(false);
-          }
-        } catch (error) {
-          setIsloading(false);
-          console.error(error);
-          return;
-        }
-      }
     }
     if (actionType === "showStudyResult") {
       setLoadingResult(true);
@@ -205,7 +177,8 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          isLoading={isLoading}
+          exportFileName="ogrenciler.xlsx"
+          isLoading={isLoading || isDeleting}
           tableData={students}
           columnKey={
             userData?.role === "ADMIN" ? "adminStudentColumn" : "studentColumn"

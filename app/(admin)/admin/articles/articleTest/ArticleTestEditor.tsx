@@ -12,7 +12,10 @@ import {
   MdOutlineDelete,
 } from "react-icons/md";
 import Icon from "../../(utils)/components/icons/Icon";
-import { fetchData } from "../../(utils)/lib/fetchData/fetchData";
+import {
+  apiErrorMessage,
+  fetchData,
+} from "../../(utils)/lib/fetchData/fetchData";
 import QuestionForm, { buttonClass } from "./QuestionForm";
 import { emptyQuestion, normalizeTests, TestQuestion } from "./types";
 
@@ -23,17 +26,6 @@ type Props = {
   /** Reports whether there are unsaved changes, so closing can confirm. */
   onDirtyChange?: (dirty: boolean) => void;
 };
-
-/** "Request failed: 400 - {"error":"..."}" → "...". */
-function apiErrorMessage(error: unknown) {
-  const message = error instanceof Error ? error.message : "";
-  const body = message.split(" - ").slice(1).join(" - ");
-  try {
-    const parsed = JSON.parse(body);
-    if (parsed?.error) return String(parsed.error);
-  } catch {}
-  return "Test kaydedilemedi. Lütfen tekrar deneyin.";
-}
 
 const iconButton =
   "flex h-8 w-8 items-center justify-center rounded-lg text-brand-primary-100 transition hover:bg-brand-tertiary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
@@ -99,7 +91,7 @@ export default function ArticleTestEditor({
       });
       onSaved(questions);
     } catch (e) {
-      setError(apiErrorMessage(e));
+      setError(apiErrorMessage(e, "Test kaydedilemedi. Lütfen tekrar deneyin."));
       setIsSaving(false);
     }
   };

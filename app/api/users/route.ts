@@ -239,7 +239,7 @@ export async function DELETE(req: Request) {
 
   const { id }: User = await req.json();
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
 
   try {

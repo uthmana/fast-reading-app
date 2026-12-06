@@ -4,11 +4,11 @@ import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePropState } from "../(utils)/hooks/usePropState";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
+import { useRowDelete } from "../(utils)/hooks/useRowDelete";
 import { AuthDataTypes, TeacherTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import Popup from "../(utils)/components/popup/popup";
-import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
 
 type Props = {
   teachers: TeacherTypes[];
@@ -28,7 +28,6 @@ const formartTeacherData = (allTeachers: TeacherTypes[]) => {
 
 export default function TeacherClient({ teachers: allTeachers, authData }: Props) {
   const router = useRouter();
-  const [isLoading, setIsloading] = useState(false);
   const rows = useMemo(
     () => formartTeacherData(allTeachers) ?? [],
     [allTeachers],
@@ -37,11 +36,20 @@ export default function TeacherClient({ teachers: allTeachers, authData }: Props
   const teachersRaw: any[] = allTeachers ?? [];
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
-  const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
+  const { isSubmitting, resError, resetError, handleFormSubmit } =
+    useFormHandler();
+  const { deleteOne, deleteMany, isDeleting } = useRowDelete({
+    apiPath: "/api/teachers",
+    onDeleted: (ids) =>
+      setTeachers((prev: any) => prev.filter((row: any) => !ids.includes(row.id))),
+  });
   const [data, setData] = useState({} as any);
 
   const handleAction = async (actionType: string, info: any) => {
     const currentUser = info?.row?.original;
+    if (actionType === "add" || actionType === "edit") resetError();
+    if (actionType === "bulkDelete") return deleteMany(info?.rows);
+    if (actionType === "delete") return deleteOne(currentUser);
 
     if (actionType === "add") {
       setData({ subscriberId: userData?.subscriberId });
@@ -58,40 +66,6 @@ export default function TeacherClient({ teachers: allTeachers, authData }: Props
       });
       setIsShowPopUp(true);
     }
-    if (actionType === "bulkDelete") {
-      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
-      if (!ids.length) return;
-      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
-      setIsloading(true);
-      const { deleted, failed } = await bulkDelete("/api/teachers", ids);
-      setTeachers((prev: any) =>
-        prev.filter((val: any) => !deleted.includes(val.id)),
-      );
-      setIsloading(false);
-      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
-      return;
-    }
-    if (actionType === "delete") {
-      if (confirm("Silmek istediğini emin misin ?")) {
-        try {
-          setIsloading(true);
-
-          const res = await fetchData({
-            apiPath: "/api/teachers",
-            method: "DELETE",
-            payload: { id: currentUser.id },
-          });
-          setTeachers(
-            [...teachers].filter((val: any) => val.id !== currentUser.id),
-          );
-          setIsloading(false);
-        } catch (error) {
-          setIsloading(false);
-          console.error(error);
-          return;
-        }
-      }
-    }
   };
 
   const handleFormResponse = (response: Response) => {
@@ -106,13 +80,14 @@ export default function TeacherClient({ teachers: allTeachers, authData }: Props
     <div className="w-full">
       {canView ? (
         <TableBuilder
+          exportFileName="ogretmenler.xlsx"
           tableData={teachers}
           columnKey={
             userData?.role === "ADMIN" ? "adminTeacherColumn" : "teacherColumn"
           }
           onAction={handleAction}
           onAdd={handleAction}
-          isLoading={isLoading}
+          isLoading={isDeleting}
           showAddButton={canCreate}
           showEditRow={canEdit}
           enableBulkDelete={canDelete}
@@ -123,7 +98,7 @@ export default function TeacherClient({ teachers: allTeachers, authData }: Props
         <Popup
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
-          title="Öğretmen Ekle"
+          title={data?.id ? "Öğretmen Düzenle" : "Öğretmen Ekle"}
         >
           <FormBuilder
             id={userData?.role !== "ADMIN" ? "teacher" : "registerTeacher"}

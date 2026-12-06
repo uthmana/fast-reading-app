@@ -56,3 +56,4 @@ export const formatNumberLocale = (num: number, locale = "tr") => {
   });
   return nFormat.format(num);
 };
+

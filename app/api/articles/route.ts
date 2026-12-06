@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
 
       if (!article) {
         return NextResponse.json(
-          { error: "Article not found" },
+          { error: "Metin bulunamadı." },
           { status: 404 },
         );
       }
@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
 
       if (!article) {
         return NextResponse.json(
-          { error: "Article not found" },
+          { error: "Metin bulunamadı." },
           { status: 404 },
         );
       }
@@ -176,7 +176,7 @@ export async function POST(req: Request) {
   const subscriberId = tenantSubscriberId(user, body.subscriberId);
 
   if (!title || !description || !categoryId) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   const category = await prisma.category.findFirst({
     where: scopeContentWhere(user, { id: parseInt(categoryId) }),
@@ -237,7 +237,7 @@ export async function POST(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Article already exists" },
+      { error: "Bu başlıkla bir metin zaten var." },
       { status: 400 },
     );
   }
@@ -249,7 +249,7 @@ export async function DELETE(req: Request) {
 
   const { id }: Article = await req.json();
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   if (!(await isOwned(auth.user, "article", id))) return forbidden();
 
@@ -263,7 +263,7 @@ export async function DELETE(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Article does not exists" },
+      { error: "Metin bulunamadı." },
       { status: 400 },
     );
   }

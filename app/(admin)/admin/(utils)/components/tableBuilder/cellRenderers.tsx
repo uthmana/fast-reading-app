@@ -173,3 +173,48 @@ export function cellTitle(column: TableColumn, value: unknown) {
     : undefined;
 }
 
+/**
+ * Plain text for a cell, for the Excel export: the same value the table
+ * shows, without markup. `json` (action buttons) has no text.
+ */
+export function cellText(
+  column: TableColumn,
+  value: any,
+  row: any,
+): string | number | null {
+  switch (column.type) {
+    case "date":
+      return formatDateTime(value);
+    case "fullDate":
+      return formatDateTime(value, true);
+    case "boolean":
+      return column.objectMap
+        ? (column.objectMap[String(value)] ?? null)
+        : value
+          ? "Aktif"
+          : "Pasif";
+    case "subscriber":
+      return value?.credit ?? null;
+    case "length":
+      return typeof value === "number" ? value : (value?.length ?? 0);
+    case "category":
+      return value?.title ?? null;
+    case "json":
+      return null;
+    case "progress":
+      return `%${Math.max(0, Math.min(100, Math.round(Number(value) || 0)))}`;
+    case "studyGroup":
+      return studyGroupNames(value).join(", ") || null;
+    case "userInfo":
+      return row?.name ?? null;
+    default:
+      if (column.objectMap) return column.objectMap[String(value)] ?? value ?? null;
+      return typeof value === "string" || typeof value === "number"
+        ? value
+        : null;
+  }
+}
+
+/** Columns that go into the Excel export (not the action-only ones). */
+export const exportableColumns = (columns: readonly TableColumn[]) =>
+  columns.filter((column) => column.type !== "json");

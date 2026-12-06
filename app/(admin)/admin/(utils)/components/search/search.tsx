@@ -17,6 +17,12 @@ const Search = ({
   value,
 }: Search) => {
   const [searchText, setSearchText] = useState(value || "");
+  // Follow `value` when it changes outside (e.g. Back to another ?q=).
+  const [shownValue, setShownValue] = useState(value);
+  if (shownValue !== value) {
+    setShownValue(value);
+    setSearchText(value || "");
+  }
 
   useEffect(() => {
     const timeout = setTimeout(() => {

@@ -7,7 +7,7 @@ import { AuthDataTypes, ClassesTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
-import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { useRowDelete } from "../(utils)/hooks/useRowDelete";
 import Popup from "../(utils)/components/popup/popup";
 
 type Props = {
@@ -20,11 +20,16 @@ export default function ClassesClient({
   authData,
 }: Props) {
   const router = useRouter();
-  const [isLoading, setIsloading] = useState(false);
   const [classes, setClasses] = usePropState(classesData);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
-  const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
+  const { isSubmitting, resError, resetError, handleFormSubmit } =
+    useFormHandler();
+  const { deleteOne, deleteMany, isDeleting } = useRowDelete({
+    apiPath: "/api/classes",
+    onDeleted: (ids) =>
+      setClasses((prev: any) => prev.filter((row: any) => !ids.includes(row.id))),
+  });
   const [data, setData] = useState({
     role: "ADMIN",
     active: true,
@@ -32,6 +37,9 @@ export default function ClassesClient({
 
   const handleAction = async (actionType: string, info: any) => {
     const currentUser = info?.row?.original;
+    if (actionType === "add" || actionType === "edit") resetError();
+    if (actionType === "bulkDelete") return deleteMany(info?.rows);
+    if (actionType === "delete") return deleteOne(currentUser);
 
     if (actionType === "add") {
       setData({
@@ -45,39 +53,6 @@ export default function ClassesClient({
         createdAt: new Date(currentUser.createdAt).toISOString().split("T")[0],
       });
       setIsShowPopUp(true);
-    }
-    if (actionType === "bulkDelete") {
-      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
-      if (!ids.length) return;
-      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
-      setIsloading(true);
-      const { deleted, failed } = await bulkDelete("/api/classes", ids);
-      setClasses((prev: any) =>
-        prev.filter((val: any) => !deleted.includes(val.id)),
-      );
-      setIsloading(false);
-      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
-      return;
-    }
-    if (actionType === "delete") {
-      if (confirm("Silmek istediğini emin misin ?")) {
-        try {
-          setIsloading(true);
-          const resData = await fetchData({
-            apiPath: "/api/classes",
-            method: "DELETE",
-            payload: { id: currentUser.id },
-          });
-          setClasses(
-            [...classes].filter((val: any) => val.id !== currentUser.id),
-          );
-          setIsloading(false);
-        } catch (error) {
-          setIsloading(false);
-          console.error(error);
-          return;
-        }
-      }
     }
     if (actionType === "addStudentToClass") {
       router.push(`/admin/students?classId=${currentUser.id}&editmodel=true`);
@@ -96,6 +71,7 @@ export default function ClassesClient({
     <div className="w-full">
       {canView ? (
         <TableBuilder
+          exportFileName="siniflar.xlsx"
           tableData={classes}
           columnKey={
             userData?.role === "ADMIN" ? "adminClassColumn" : "classColumn"
@@ -109,7 +85,7 @@ export default function ClassesClient({
               icon: "addUser",
             },
           ]}
-          isLoading={isLoading}
+          isLoading={isDeleting}
           showAddButton={canCreate}
           showEditRow={canEdit}
           enableBulkDelete={canDelete}
@@ -121,7 +97,7 @@ export default function ClassesClient({
         <Popup
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
-          title="Sınıf Ekle"
+          title={data?.id ? "Sınıf Düzenle" : "Sınıf Ekle"}
         >
           <FormBuilder
             id={userData?.role !== "ADMIN" ? "classes" : "registerClasses"}

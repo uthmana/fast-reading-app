@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
         .map((id) => id.trim());
       if (!ids.length) {
         return NextResponse.json(
-          { error: "Exercise not found" },
+          { error: "Egzersiz bulunamadı." },
           { status: 404 },
         );
       }
@@ -64,7 +64,7 @@ export async function PUT(req: Request) {
 
     if (!id || !lessonId) {
       return NextResponse.json(
-        { error: "Missing id or lessonId" },
+        { error: "Zorunlu alanlar eksik." },
         { status: 400 },
       );
     }
@@ -125,7 +125,7 @@ export async function PUT(req: Request) {
   } catch (err) {
     console.error(err);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin." },
       { status: 500 },
     );
   }

@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
       if (!attempt) {
         return NextResponse.json(
-          { error: "attempt not found" },
+          { error: "Sonuç bulunamadı." },
           { status: 404 },
         );
       }

@@ -68,7 +68,7 @@ export async function POST(req: Request) {
   const role = "TEACHER";
   const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
   if (!name || !username || !password || !subscriberId) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
 
   try {
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Student already exists" },
+      { error: "Bu öğrenci zaten kayıtlı." },
       { status: 400 },
     );
   }
@@ -158,7 +158,7 @@ export async function DELETE(req: Request) {
   const { id }: Teacher = await req.json();
 
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   if (!(await isOwned(auth.user, "teacher", id))) return forbidden();
 
@@ -170,7 +170,7 @@ export async function DELETE(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Student does not exists" },
+      { error: "Öğrenci bulunamadı." },
       { status: 400 },
     );
   }
