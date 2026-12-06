@@ -137,7 +137,7 @@ export async function DELETE(req: Request) {
 
   const { id }: Class = await req.json();
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   if (!(await isOwned(auth.user, "class", id))) return forbidden();
   if (!(await teacherOwnsClass(auth.user, id))) return forbidden();

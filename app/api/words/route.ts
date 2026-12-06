@@ -146,11 +146,16 @@ export async function POST(req: Request) {
   if (auth.error) return auth.error;
 
   const body: Words | any = await req.json();
-  const { id, word, similarWord, studyGroups } = body;
+  const { id, word, studyGroups } = body;
+  // Optional: store a blank one as null, like words added without it.
+  const similarWord =
+    typeof body.similarWord === "string" && body.similarWord.trim()
+      ? body.similarWord.trim()
+      : null;
   // Non-admins always own what they create; they cannot edit global content.
   const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
   if (!word || !studyGroups) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   if (id && !(await isOwned(auth.user, "words", id))) return forbidden();
 
@@ -208,7 +213,7 @@ export async function DELETE(req: Request) {
   const { id }: { id: number } = await req.json();
 
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   if (!(await isOwned(auth.user, "words", id))) return forbidden();
 
@@ -223,6 +228,6 @@ export async function DELETE(req: Request) {
     return NextResponse.json({}, { status: 200 });
   } catch (err) {
     console.error(err);
-    return NextResponse.json({ error: "Word does not exist" }, { status: 400 });
+    return NextResponse.json({ error: "Kelime bulunamadı." }, { status: 400 });
   }
 }

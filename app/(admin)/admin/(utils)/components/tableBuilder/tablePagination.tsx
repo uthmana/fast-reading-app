@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   MdKeyboardArrowLeft,
   MdKeyboardArrowRight,
@@ -11,12 +11,36 @@ import {
 const pageButton =
   "flex h-8 w-8 items-center justify-center rounded-lg border border-brand-tertiary-100 text-brand-primary-200 transition hover:bg-brand-tertiary-10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50";
 
-export default function TablePagination({ table }: { table: any }) {
+export default function TablePagination({
+  table,
+  total: serverTotal,
+}: {
+  table: any;
+  /** Row count of a server-paged table (all pages). */
+  total?: number;
+}) {
   const { pageIndex, pageSize } = table.getState().pagination;
-  const total = table.getFilteredRowModel().rows.length;
+  const total = serverTotal ?? table.getFilteredRowModel().rows.length;
   const pageCount = Math.max(table.getPageCount(), 1);
   const from = total ? pageIndex * pageSize + 1 : 0;
   const to = Math.min((pageIndex + 1) * pageSize, total);
+
+  // The typed page applies on Enter or blur, so typing "12" doesn't jump
+  // to page 1 first. It follows the page when it changes elsewhere.
+  const [pageInput, setPageInput] = useState(String(pageIndex + 1));
+  const [shownPage, setShownPage] = useState(pageIndex);
+  if (shownPage !== pageIndex) {
+    setShownPage(pageIndex);
+    setPageInput(String(pageIndex + 1));
+  }
+  const goToTypedPage = () => {
+    const typed = Number(pageInput);
+    const page = Number.isFinite(typed)
+      ? Math.min(Math.max(Math.round(typed) - 1, 0), pageCount - 1)
+      : pageIndex;
+    setPageInput(String(page + 1));
+    if (page !== pageIndex) table.setPageIndex(page);
+  };
 
   return (
     <nav
@@ -69,14 +93,14 @@ export default function TablePagination({ table }: { table: any }) {
           <label className="mx-1 flex items-center gap-1.5 whitespace-nowrap tabular-nums">
             <span className="sr-only">Sayfa numarası</span>
             <input
-              key={pageIndex}
               type="number"
               min={1}
               max={pageCount}
-              defaultValue={pageIndex + 1}
-              onChange={(e) => {
-                const page = e.target.value ? Number(e.target.value) - 1 : 0;
-                table.setPageIndex(Math.min(Math.max(page, 0), pageCount - 1));
+              value={pageInput}
+              onChange={(e) => setPageInput(e.target.value)}
+              onBlur={goToTypedPage}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") goToTypedPage();
               }}
               className="h-8 w-12 rounded-lg border border-brand-tertiary-100 bg-white px-1 text-center text-sm text-brand-primary-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50"
             />

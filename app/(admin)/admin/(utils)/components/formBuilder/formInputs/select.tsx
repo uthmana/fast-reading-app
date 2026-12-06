@@ -113,7 +113,15 @@ function Select({
           id={key}
           name={name}
           value={
-            multipleSelect ? (Array.isArray(value) ? value : []) : (value ?? "")
+            multipleSelect
+              ? Array.isArray(value)
+                ? value
+                : []
+              : // Some single selects default to `[]` in formFields: treat
+                // that as "nothing picked", since a single select needs a scalar.
+                Array.isArray(value)
+                ? ""
+                : (value ?? "")
           }
           multiple={multipleSelect}
           aria-busy={isLoading || undefined}

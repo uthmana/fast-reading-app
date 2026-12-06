@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
         .map((id) => id.trim());
       if (!ids.length) {
         return NextResponse.json(
-          { error: "Exercise not found" },
+          { error: "Egzersiz bulunamadı." },
           { status: 404 },
         );
       }

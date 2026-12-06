@@ -1,11 +1,13 @@
 "use client";
 
+import { usePropState } from "../(utils)/hooks/usePropState";
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
-import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
+import { fetchData } from "../(utils)/lib/fetchData/fetchData";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
+import { useRowDelete } from "../(utils)/hooks/useRowDelete";
 import Popup from "../(utils)/components/popup/popup";
 import { AuthDataTypes } from "../(utils)/lib/dataModel";
 
@@ -19,10 +21,21 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
   const searchParams = useSearchParams();
   const regno = searchParams.get("regno");
   const [isLoading, setIsloading] = useState(false);
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = usePropState(initialUsers);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete } = authData;
-  const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
+  const {
+    isSubmitting,
+    resError,
+    fieldErrors,
+    resetError,
+    handleFormSubmit,
+  } = useFormHandler();
+  const { deleteOne, deleteMany, isDeleting } = useRowDelete({
+    apiPath: "/api/users",
+    onDeleted: (ids) =>
+      setUsers((prev: any) => prev.filter((row: any) => !ids.includes(row.id))),
+  });
   const [data, setData] = useState({} as any);
 
   useEffect(() => {
@@ -47,6 +60,9 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
 
   const handleAction = async (actionType: string, info: any) => {
     const currentUser = info?.row?.original;
+    if (actionType === "add" || actionType === "edit") resetError();
+    if (actionType === "bulkDelete") return deleteMany(info?.rows);
+    if (actionType === "delete") return deleteOne(currentUser);
 
     if (actionType === "add") {
       setData({});
@@ -71,49 +87,15 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
       });
       setIsShowPopUp(true);
     }
-    if (actionType === "bulkDelete") {
-      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
-      if (!ids.length) return;
-      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
-      setIsloading(true);
-      const { deleted, failed } = await bulkDelete("/api/users", ids);
-      setUsers((prev: any) =>
-        prev.filter((val: any) => !deleted.includes(val.id)),
-      );
-      setIsloading(false);
-      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
-      return;
-    }
-    if (actionType === "delete") {
-      if (confirm("Silmek istediğini emin misin ?")) {
-        try {
-          setIsloading(true);
-          const res = await fetchData({
-            apiPath: "/api/users",
-            method: "DELETE",
-            payload: { id: currentUser.id },
-          });
-
-          if (res) {
-            setUsers(
-              [...users].filter((val: any) => val.id !== currentUser.id),
-            );
-            setIsloading(false);
-          }
-        } catch (error) {
-          setIsloading(false);
-          console.error(error);
-          return;
-        }
-      }
-    }
   };
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/users";
-      }
+      setIsShowPopUp(false);
+      // Drop ?regno so the registration popup doesn't open again, then
+      // reload the server data (rows and the navbar credit).
+      if (regno) router.replace("/admin/users");
+      router.refresh();
     }
   };
 
@@ -121,12 +103,12 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
+          exportFileName="kullanicilar.xlsx"
           tableData={users}
           columnKey="usersColumn"
           onAction={handleAction}
           onAdd={handleAction}
-          isLoading={isLoading}
+          isLoading={isLoading || isDeleting}
           showAddButton={canCreate}
           showEditRow={canEdit}
           enableBulkDelete={canDelete}
@@ -138,7 +120,7 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
         <Popup
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
-          title="Kullanıcı Ekle"
+          title={data?.id ? "Kullanıcı Düzenle" : "Kullanıcı Ekle"}
         >
           <FormBuilder
             id={"user"}
@@ -154,6 +136,7 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
             }
             isSubmitting={isSubmitting}
             resError={resError}
+            fieldErrors={fieldErrors}
             submitBtnProps={{
               text: "Kaydet",
               type: "submit",

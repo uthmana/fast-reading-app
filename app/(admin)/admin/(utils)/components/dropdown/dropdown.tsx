@@ -1,57 +1,77 @@
 "use client";
-import React, { useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 
-function useOutsideAlerter(ref: any, setX: any): void {
-  React.useEffect(() => {
-    /**
-     * Alert if clicked on outside of element
-     */
-    // function handleClickOutside(event: React.MouseEvent<HTMLElement>) {
-    function handleClickOutside(event: any) {
-      if (ref.current && !ref.current.contains(event.target)) {
-        setX(false);
-      }
-    }
-    // Bind the event listener
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      // Unbind the event listener on clean up
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [ref, setX]);
-}
-
-const Dropdown = (props: {
-  button: JSX.Element;
-  children: JSX.Element;
+/**
+ * Button with a pop-out panel (the table's ⋮ row menu). The trigger is a
+ * real button, so it opens with the keyboard too. Outside clicks and Escape
+ * close it (Escape returns focus to the button), and so does picking any
+ * button inside the panel.
+ */
+const Dropdown = ({
+  button,
+  label,
+  children,
+  classNames,
+  animation,
+}: {
+  /** Content of the trigger button. */
+  button: React.ReactNode;
+  /** Accessible name of the trigger, e.g. "İşlemler". */
+  label: string;
+  children: React.ReactNode;
+  /** Position/width classes for the panel. */
   classNames: string;
   animation?: string;
-  open?: boolean;
 }) => {
-  const { button, children, classNames, animation, open } = props;
-  const wrapperRef = useRef(null);
-  const [openWrapper, setOpenWrapper] = React.useState(open || false);
-  useOutsideAlerter(wrapperRef, setOpenWrapper);
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
-  const handleClick = () => {
-    if (open !== undefined) {
-      setOpenWrapper(open);
-    }
-  };
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   return (
-    <div ref={wrapperRef} className="relative flex">
-      <div className="flex" onMouseDown={() => setOpenWrapper(!openWrapper)}>
-        {button}
-      </div>
-      <div
-        className={`${classNames} absolute z-10 ${
-          animation
-            ? animation
-            : "origin-top-right transition-all duration-300 ease-in-out"
-        } ${openWrapper ? "scale-100" : "scale-0"}`}
+    <div ref={wrapRef} className="relative flex">
+      <button
+        ref={buttonRef}
+        type="button"
+        title={label}
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        className="flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50"
       >
-        <div onClick={handleClick}>{children}</div>
+        {button}
+      </button>
+      <div
+        id={panelId}
+        hidden={!open}
+        className={`${classNames} absolute z-10 ${
+          animation ?? "origin-top-right"
+        }`}
+        // An action was picked: close the menu.
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("button")) setOpen(false);
+        }}
+      >
+        {children}
       </div>
     </div>
   );

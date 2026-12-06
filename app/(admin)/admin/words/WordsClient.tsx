@@ -1,34 +1,72 @@
 "use client";
 
 import React, { useState } from "react";
-import { AuthDataTypes, WordsTypes } from "../(utils)/lib/dataModel";
-import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
-import TableBuilder from "../(utils)/components/tableBuilder";
+import { useRouter } from "next/navigation";
+import { AuthDataTypes } from "../(utils)/lib/dataModel";
+import type { ListParams } from "../(utils)/lib/listParams";
+import TableBuilder, {
+  type ServerTable,
+} from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
-import { useFormHandler } from "../(utils)/hooks/useFormHandler";
 import Popup from "../(utils)/components/popup/popup";
+import { useFormHandler } from "../(utils)/hooks/useFormHandler";
+import { useRowDelete } from "../(utils)/hooks/useRowDelete";
+import { usePropState } from "../(utils)/hooks/usePropState";
+import { useListQuery } from "../(utils)/hooks/useListQuery";
+import { exportWords } from "./actions";
 
 type Props = {
   authData: AuthDataTypes;
-  words: WordsTypes[];
+  /** One page of words (see `getWords`). */
+  words: { rows: any[]; total: number };
+  query: ListParams;
+  sortable: readonly string[];
 };
 
-export default function WordsClient({ words: allWords, authData }: Props) {
-  const [isLoading, setIsloading] = useState(false);
-  const [words, setWords] = useState(allWords ?? []);
+export default function WordsClient({
+  words: { rows, total },
+  query,
+  sortable,
+  authData,
+}: Props) {
+  const router = useRouter();
+  const { onChange, isPending } = useListQuery();
+  const [words, setWords] = usePropState(rows);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
-  const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
-  const [data, setData] = useState({
-    word: "",
-    similarWord: "",
-    subscriberId: userData?.subscriberId || "",
-  } as any);
+  const { isSubmitting, resError, resetError, handleFormSubmit } =
+    useFormHandler();
+  const { deleteOne, deleteMany, isDeleting } = useRowDelete({
+    apiPath: "/api/words",
+    // Drop the rows at once, then reload the page for the new total.
+    onDeleted: (ids) => {
+      setWords((prev: any) => prev.filter((row: any) => !ids.includes(row.id)));
+      router.refresh();
+    },
+  });
+  const [data, setData] = useState({} as any);
+
+  const server: ServerTable = {
+    total,
+    pageIndex: query.page - 1,
+    pageSize: query.size,
+    sort: query.sort,
+    dir: query.sort ? query.dir : null,
+    search: query.q,
+    sortable,
+    isPending,
+    onChange,
+    loadAllRows: () =>
+      exportWords({ q: query.q, sort: query.sort ?? "", dir: query.dir }),
+  };
 
   const handleAction = async (actionType: string, info: any) => {
-    const currentUser = info?.row?.original;
+    const current = info?.row?.original;
+    if (actionType === "bulkDelete") return deleteMany(info?.rows);
+    if (actionType === "delete") return deleteOne(current);
 
     if (actionType === "add") {
+      resetError();
       setData({
         word: "",
         similarWord: "",
@@ -37,56 +75,22 @@ export default function WordsClient({ words: allWords, authData }: Props) {
       setIsShowPopUp(true);
     }
     if (actionType === "edit") {
-      const studyGroups = currentUser.studyGroups.map(
-        (item: { id: number; group: string; wordsId: number }) => {
-          return item.group;
-        },
-      );
+      resetError();
       setData({
-        ...currentUser,
-        studyGroups,
+        ...current,
+        studyGroups: (current.studyGroups ?? []).map(
+          (item: { group: string }) => item.group,
+        ),
       });
       setIsShowPopUp(true);
-    }
-    if (actionType === "bulkDelete") {
-      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
-      if (!ids.length) return;
-      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
-      setIsloading(true);
-      const { deleted, failed } = await bulkDelete("/api/words", ids);
-      setWords((prev: any) =>
-        prev.filter((val: any) => !deleted.includes(val.id)),
-      );
-      setIsloading(false);
-      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
-      return;
-    }
-    if (actionType === "delete") {
-      if (confirm("Silmek istediğini emin misin ?")) {
-        try {
-          setIsloading(true);
-
-          const resData = await fetchData({
-            apiPath: "/api/words",
-            method: "DELETE",
-            payload: { id: currentUser.id },
-          });
-          setWords([...words].filter((val: any) => val.id !== currentUser.id));
-          setIsloading(false);
-        } catch (error) {
-          setIsloading(false);
-          console.error(error);
-          return;
-        }
-      }
     }
   };
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/words";
-      }
+      // Reload the server data in place.
+      setIsShowPopUp(false);
+      router.refresh();
     }
   };
 
@@ -94,14 +98,15 @@ export default function WordsClient({ words: allWords, authData }: Props) {
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
           tableData={words}
+          server={server}
+          exportFileName="kelimeler.xlsx"
           columnKey={
             userData?.role === "ADMIN" ? "adminWordsColumn" : "allWordsColumn"
           }
           onAction={handleAction}
           onAdd={handleAction}
-          isLoading={isLoading}
+          isLoading={isDeleting}
           showAddButton={canCreate}
           showEditRow={canEdit}
           enableBulkDelete={canDelete}
@@ -113,7 +118,7 @@ export default function WordsClient({ words: allWords, authData }: Props) {
         <Popup
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
-          title="Kelime Ekle"
+          title={data?.id ? "Kelime Düzenle" : "Kelime Ekle"}
         >
           <FormBuilder
             id={"allWords"}

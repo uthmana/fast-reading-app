@@ -35,15 +35,31 @@ export const fetchData = async ({
   }
 };
 
+/**
+ * The API's `error` text from a `fetchData` failure
+ * ("Request failed: 400 - {"error":"..."}" → "..."), or `fallback`.
+ */
+export function apiErrorMessage(error: unknown, fallback: string) {
+  const message = error instanceof Error ? error.message : "";
+  const body = message.split(" - ").slice(1).join(" - ");
+  try {
+    const parsed = JSON.parse(body);
+    if (parsed?.error) return String(parsed.error);
+  } catch {}
+  return fallback;
+}
+
 // Deletes rows one by one through the resource's single-id DELETE route,
 // so each route keeps its own ownership checks and cleanup logic.
+// `error` is the first failure's message, if any.
 export const bulkDelete = async (
   apiPath: string,
   ids: number[],
   concurrency = 5,
-): Promise<{ deleted: number[]; failed: number[] }> => {
+): Promise<{ deleted: number[]; failed: number[]; error?: string }> => {
   const deleted: number[] = [];
   const failed: number[] = [];
+  let error: string | undefined;
 
   for (let i = 0; i < ids.length; i += concurrency) {
     const chunk = ids.slice(i, i + concurrency);
@@ -52,10 +68,15 @@ export const bulkDelete = async (
         fetchData({ apiPath, method: "DELETE", payload: { id } }),
       ),
     );
-    results.forEach((result, idx) =>
-      (result.status === "fulfilled" ? deleted : failed).push(chunk[idx]),
-    );
+    results.forEach((result, idx) => {
+      if (result.status === "fulfilled") {
+        deleted.push(chunk[idx]);
+      } else {
+        failed.push(chunk[idx]);
+        error ??= apiErrorMessage(result.reason, "");
+      }
+    });
   }
 
-  return { deleted, failed };
+  return { deleted, failed, error: error || undefined };
 };

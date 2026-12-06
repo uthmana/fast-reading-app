@@ -917,7 +917,8 @@ const formFields = {
       placeholder: "",
       type: "text",
       value: { key: "similarWord", type: "string", value: "" },
-      required: true,
+      // Optional, like the column and the Excel import: seeded words have none.
+      required: false,
       span: "half",
     },
     {

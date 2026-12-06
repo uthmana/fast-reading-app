@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
 
       if (!category) {
         return NextResponse.json(
-          { error: "Category not found" },
+          { error: "Kategori bulunamadı." },
           { status: 404 },
         );
       }
@@ -110,7 +110,7 @@ export async function POST(req: Request) {
   const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
 
   if (!title) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   if (id && !(await isOwned(auth.user, "category", id))) return forbidden();
 
@@ -164,7 +164,7 @@ export async function POST(req: Request) {
     console.log(err);
 
     return NextResponse.json(
-      { error: "Category already exists" },
+      { error: "Bu kategori zaten var." },
       { status: 400 },
     );
   }
@@ -176,7 +176,7 @@ export async function DELETE(req: Request) {
 
   const { id }: Category = await req.json();
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   if (!(await isOwned(auth.user, "category", id))) return forbidden();
 
