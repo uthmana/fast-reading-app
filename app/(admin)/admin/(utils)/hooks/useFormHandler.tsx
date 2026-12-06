@@ -12,10 +12,15 @@ const NETWORK_FAILED =
 export const useFormHandler = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resError, setResError] = useState("");
+  /** Per-field messages from the API (e.g. a username already taken). */
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>();
   const [response, setResponse] = useState({} as Response);
 
   /** Clear the last error, e.g. when the popup opens for another record. */
-  const resetError = useCallback(() => setResError(""), []);
+  const resetError = useCallback(() => {
+    setResError("");
+    setFieldErrors(undefined);
+  }, []);
 
   const handleFormSubmit = async ({
     values,
@@ -31,6 +36,7 @@ export const useFormHandler = () => {
     const { isValid, formData, event } = values;
     event.preventDefault();
     setResError("");
+    setFieldErrors(undefined);
     // The form shows its own "required fields" message.
     if (!isValid) return;
 
@@ -56,6 +62,9 @@ export const useFormHandler = () => {
       }
 
       console.error(restData ?? res.status);
+      if (restData?.fields && typeof restData.fields === "object") {
+        setFieldErrors(restData.fields);
+      }
       setResError(
         typeof restData?.error === "string" && restData.error
           ? restData.error
@@ -69,5 +78,12 @@ export const useFormHandler = () => {
     }
   };
 
-  return { isSubmitting, resError, resetError, response, handleFormSubmit };
+  return {
+    isSubmitting,
+    resError,
+    fieldErrors,
+    resetError,
+    response,
+    handleFormSubmit,
+  };
 };

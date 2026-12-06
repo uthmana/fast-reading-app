@@ -36,8 +36,13 @@ export default function TeacherClient({ teachers: allTeachers, authData }: Props
   const teachersRaw: any[] = allTeachers ?? [];
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
-  const { isSubmitting, resError, resetError, handleFormSubmit } =
-    useFormHandler();
+  const {
+    isSubmitting,
+    resError,
+    fieldErrors,
+    resetError,
+    handleFormSubmit,
+  } = useFormHandler();
   const { deleteOne, deleteMany, isDeleting } = useRowDelete({
     apiPath: "/api/teachers",
     onDeleted: (ids) =>
@@ -114,6 +119,7 @@ export default function TeacherClient({ teachers: allTeachers, authData }: Props
             }
             isSubmitting={isSubmitting}
             resError={resError}
+            fieldErrors={fieldErrors}
             submitBtnProps={{
               text: "Kaydet",
               type: "submit",

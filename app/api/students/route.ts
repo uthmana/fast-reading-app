@@ -19,6 +19,12 @@ import {
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
+import {
+  blankToNull,
+  conflictResponse,
+  findUserConflicts,
+  saveErrorResponse,
+} from "../(utils)/userConflicts";
 
 /** Thrown inside the create transaction when the kurum has no credit left. */
 class NoCreditError extends Error {}
@@ -187,8 +193,6 @@ export async function POST(req: Request) {
     id,
     name,
     username,
-    tcId,
-    email,
     password,
     active,
     startDate,
@@ -199,6 +203,9 @@ export async function POST(req: Request) {
     fee,
     introTestTaken,
   } = body;
+  // Unique columns: a blank optional e-mail is stored as null, not "".
+  const email = blankToNull(body.email);
+  const tcId = blankToNull(body.tcId);
   // This endpoint only ever creates/edits students.
   const role = "STUDENT";
   // Non-admins always act on their own subscriber (and its credit).
@@ -235,6 +242,13 @@ export async function POST(req: Request) {
         },
       });
       if (userExit) {
+        // Name every value another user already has, before writing.
+        const taken = await findUserConflicts(
+          { username, email, tcId },
+          userExit.user.id,
+        );
+        if (Object.keys(taken).length) return conflictResponse(taken);
+
         const pwd =
           userExit.user.password !== password
             ? password
@@ -273,6 +287,10 @@ export async function POST(req: Request) {
       }
       return NextResponse.json([], { status: 201 });
     }
+
+    // Checked before the credit is taken, so a clash costs nothing.
+    const taken = await findUserConflicts({ username, email, tcId });
+    if (Object.keys(taken).length) return conflictResponse(taken);
 
     // Take one credit and create the student in one transaction. The
     // decrement only matches while credit > 0, so concurrent requests can't
@@ -369,11 +387,7 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
-    console.log(err);
-    return NextResponse.json(
-      { error: "Bu öğrenci zaten kayıtlı." },
-      { status: 400 },
-    );
+    return saveErrorResponse(err);
   }
 }
 

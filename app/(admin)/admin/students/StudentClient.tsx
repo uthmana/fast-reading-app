@@ -51,8 +51,13 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
   const [studentResult, setStudentResult] = useState({} as any);
   const [loadingResult, setLoadingResult] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
-  const { isSubmitting, resError, resetError, handleFormSubmit } =
-    useFormHandler();
+  const {
+    isSubmitting,
+    resError,
+    fieldErrors,
+    resetError,
+    handleFormSubmit,
+  } = useFormHandler();
   const { deleteOne, deleteMany, isDeleting } = useRowDelete({
     apiPath: "/api/students",
     onDeleted: (ids) =>
@@ -223,6 +228,7 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
             }
             isSubmitting={isSubmitting}
             resError={resError}
+            fieldErrors={fieldErrors}
             submitBtnProps={{
               text: "Kaydet",
               type: "submit",

@@ -36,35 +36,43 @@ const MESSAGES: Record<string, string> = {
   P2033: "Veritabanında sütun türü uyuşmazlığı var.",
 };
 
-/** Unique fields users can type, for "… zaten kullanılıyor" messages. */
-const UNIQUE_FIELDS: [field: string, message: string][] = [
-  ["username", "Bu kullanıcı adı zaten kullanılıyor."],
-  ["email", "Bu e-posta adresi zaten kullanılıyor."],
-  ["tcId", "Bu TC kimlik numarası zaten kayıtlı."],
-  ["phone", "Bu telefon numarası zaten kayıtlı."],
-  ["title", "Bu başlıkla bir kayıt zaten var."],
-  ["word", "Bu kelime zaten kayıtlı."],
-  ["link", "Bu bağlantı zaten kullanılıyor."],
-];
+/**
+ * Unique fields users can type, for "… zaten kullanılıyor" messages. Keys
+ * are the form field keys (also used by `app/api/(utils)/userConflicts.ts`).
+ */
+export const UNIQUE_FIELD_MESSAGES: Record<string, string> = {
+  username: "Bu kullanıcı adı zaten kullanılıyor.",
+  email: "Bu e-posta adresi zaten kullanılıyor.",
+  tcId: "Bu TC kimlik numarası zaten kayıtlı.",
+  phone: "Bu telefon numarası zaten kayıtlı.",
+  title: "Bu başlıkla bir kayıt zaten var.",
+  word: "Bu kelime zaten kayıtlı.",
+  link: "Bu bağlantı zaten kullanılıyor.",
+};
 
 /**
  * The field a unique constraint failed on. MySQL reports either the field
  * list (`["username"]`) or the index name (`User_username_key`).
  */
-function duplicateMessage(target: unknown) {
+function duplicateField(target: unknown) {
   const names = (Array.isArray(target) ? target : [target])
     .filter((t): t is string => typeof t === "string")
     .flatMap((t) => t.split("_"));
-  return UNIQUE_FIELDS.find(([field]) => names.includes(field))?.[1];
+  return Object.keys(UNIQUE_FIELD_MESSAGES).find((field) =>
+    names.includes(field),
+  );
 }
 
 export function extractPrismaErrMsg(error: any) {
   let userMessage = GENERIC;
+  /** P2002 only: the form field whose value is taken, if known. */
+  let field: string | undefined;
   const technicalMessage = error?.message || "No additional details available.";
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2002") field = duplicateField(error.meta?.target);
     userMessage =
-      (error.code === "P2002" && duplicateMessage(error.meta?.target)) ||
+      (field && UNIQUE_FIELD_MESSAGES[field]) ||
       MESSAGES[error.code] ||
       `Veritabanı hatası oluştu (kod: ${error.code}). Lütfen tekrar deneyin.`;
   } else if (error instanceof Prisma.PrismaClientValidationError) {
@@ -78,5 +86,6 @@ export function extractPrismaErrMsg(error: any) {
   return {
     userMessage,
     technicalMessage,
+    field,
   };
 }

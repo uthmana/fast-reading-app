@@ -12,6 +12,12 @@ import {
 import { parseFilter } from "../(utils)/queryFilter";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  blankToNull,
+  conflictResponse,
+  findUserConflicts,
+  saveErrorResponse,
+} from "../(utils)/userConflicts";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(STAFF);
@@ -63,7 +69,9 @@ export async function POST(req: Request) {
   if (auth.error) return auth.error;
 
   const body: Teacher | any = await req.json();
-  const { id, name, username, email, password, active, address } = body;
+  const { id, name, username, password, active, address } = body;
+  // Unique column: a blank optional e-mail is stored as null, not "".
+  const email = blankToNull(body.email);
   // This endpoint only ever creates/edits teachers.
   const role = "TEACHER";
   const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
@@ -82,6 +90,13 @@ export async function POST(req: Request) {
         },
       });
       if (userExit) {
+        // Name every value another user already has, before writing.
+        const taken = await findUserConflicts(
+          { username, email },
+          userExit.user.id,
+        );
+        if (Object.keys(taken).length) return conflictResponse(taken);
+
         const pwd =
           userExit.user.password !== password
             ? password
@@ -112,7 +127,9 @@ export async function POST(req: Request) {
       }
     }
 
-    //const hashedPassword = await bcrypt.hash(password, 10);
+    const taken = await findUserConflicts({ username, email });
+    if (Object.keys(taken).length) return conflictResponse(taken);
+
     const teacher = await prisma.user.create({
       omit: OMIT_PASSWORD,
       data: {
@@ -143,11 +160,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(teacher, { status: 200 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-      { error: "Bu öğrenci zaten kayıtlı." },
-      { status: 400 },
-    );
+    return saveErrorResponse(err);
   }
 }
 

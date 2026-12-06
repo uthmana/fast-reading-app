@@ -205,6 +205,18 @@ for (const [p, b] of [["/api/students", { id: FAKE }], ["/api/teachers", { id: F
   await expect("delete of unowned id", "SUBSCRIBER", "DELETE", p, [403, 404], b);
 }
 
+// A taken username must not be revealed before the ownership checks: a
+// SUBSCRIBER of another kurum gets 403, not the 409 "already taken".
+const someUser = asList((await call("ADMIN", "GET", "/api/users")).json)?.[0];
+if (someUser?.username) {
+  await expect("duplicate username from another kurum → 403, no hint", "SUBSCRIBER", "POST", "/api/students",
+    (r) => (r.status === 403 && !JSON.stringify(r.json ?? {}).includes("fields")) || `status ${r.status}`,
+    { username: someUser.username, tcId: "1", password: "x", startDate: "2026-01-01", endDate: "2026-12-31",
+      studyGroup: "GENEL", classId: FAKE, gender: "MALE", subscriberId: FAKE });
+  await expect("duplicate teacher username from TEACHER role → 403", "TEACHER", "POST", "/api/teachers", 403,
+    { name: "x", username: someUser.username, password: "x", subscriberId: FAKE });
+}
+
 // ---------------------------------------------------------------- 6. students act only on themselves
 section("6. Students limited to their own records");
 await expect("users: ignores where, returns only self", "STUDENT", "GET", `/api/users?where=${q({ username: "admin" })}`, 404);

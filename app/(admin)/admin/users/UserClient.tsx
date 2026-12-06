@@ -24,8 +24,13 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
   const [users, setUsers] = usePropState(initialUsers);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete } = authData;
-  const { isSubmitting, resError, resetError, handleFormSubmit } =
-    useFormHandler();
+  const {
+    isSubmitting,
+    resError,
+    fieldErrors,
+    resetError,
+    handleFormSubmit,
+  } = useFormHandler();
   const { deleteOne, deleteMany, isDeleting } = useRowDelete({
     apiPath: "/api/users",
     onDeleted: (ids) =>
@@ -131,6 +136,7 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
             }
             isSubmitting={isSubmitting}
             resError={resError}
+            fieldErrors={fieldErrors}
             submitBtnProps={{
               text: "Kaydet",
               type: "submit",

@@ -10,6 +10,12 @@ import {
   requireAuth,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
+import {
+  blankToNull,
+  conflictResponse,
+  findUserConflicts,
+  saveErrorResponse,
+} from "../(utils)/userConflicts";
 
 const userInclude = {
   Student: { include: { attempts: true } },
@@ -110,13 +116,12 @@ export async function POST(req: Request) {
   const auth = await requireAuth(["ADMIN"]);
   if (auth.error) return auth.error;
 
+  const body: User | any = await req.json();
   const {
     id,
     regno,
     name,
     username,
-    tcId,
-    email,
     password,
     role,
     active,
@@ -125,7 +130,10 @@ export async function POST(req: Request) {
     price,
     subscriberId,
     endDate,
-  }: User | any = await req.json();
+  } = body;
+  // Unique columns: a blank optional e-mail or TC no is stored as null.
+  const email = blankToNull(body.email);
+  const tcId = blankToNull(body.tcId);
   if (!name || !password || !role) {
     return NextResponse.json(
       { error: "Girdiğiniz bilgi hatalıdır" },
@@ -139,6 +147,13 @@ export async function POST(req: Request) {
         where: { id },
       });
       if (userExit) {
+        // Name every value another user already has, before writing.
+        const taken = await findUserConflicts(
+          { username, email, tcId },
+          userExit.id,
+        );
+        if (Object.keys(taken).length) return conflictResponse(taken);
+
         const pwd =
           userExit.password !== password ? password : userExit.password;
 
@@ -181,6 +196,9 @@ export async function POST(req: Request) {
         return NextResponse.json(user, { status: 200 });
       }
     }
+
+    const taken = await findUserConflicts({ username, email, tcId });
+    if (Object.keys(taken).length) return conflictResponse(taken);
 
     const user = await prisma.user.create({
       omit: OMIT_PASSWORD,
@@ -225,11 +243,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(user, { status: 201 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-      { error: "Kullanıcı zaten mevcut." },
-      { status: 400 },
-    );
+    return saveErrorResponse(err);
   }
 }
 
