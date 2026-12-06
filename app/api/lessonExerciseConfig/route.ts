@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
-import { STAFF, isAdmin, requireAuth } from "@/app/(auth)/api/auth/apiAuth";
+import {
+  STAFF,
+  isAdmin,
+  requireAuth,
+  sessionTeacherId,
+} from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
 
 export async function GET(req: NextRequest) {
@@ -15,10 +20,21 @@ export async function GET(req: NextRequest) {
   const parsed = parseFilter(searchParams.get("where"), {});
   if (parsed.error) return parsed.error;
 
-  // Non-admin staff only see lesson exercises of their subscriber's students.
+  // Non-admin staff only see lesson exercises of their subscriber's students;
+  // teachers only those of students in their own classes.
+  const myTeacherId = await sessionTeacherId(user);
   const scopedWhere = isAdmin(user)
     ? undefined
-    : { lesson: { student: { subscriberId: user.subscriberId ?? -1 } } };
+    : {
+        lesson: {
+          student: {
+            subscriberId: user.subscriberId ?? -1,
+            ...(myTeacherId !== undefined
+              ? { class: { teacherId: myTeacherId } }
+              : {}),
+          },
+        },
+      };
 
   try {
     const lessonExercises = await prisma.lessonExercise.findMany({
@@ -27,13 +43,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(lessonExercises, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }

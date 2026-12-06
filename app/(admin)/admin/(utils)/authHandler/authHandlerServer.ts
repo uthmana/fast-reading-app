@@ -9,7 +9,9 @@ export const getAdminSession = cache(() => getServerSession(nextAuthOptions));
 export async function getAuthHandlerServer(pathname?: string, action?: string) {
   const session = await getAdminSession();
 
-  const role = session?.user?.role ?? "";
+  // A blocked account gets no permissions, so its pages redirect away even
+  // on client navigation, where the layout doesn't render again.
+  const role = session?.user?.blocked ? "" : (session?.user?.role ?? "");
   const pageName = pathname ?? "";
 
   const userPermissions = authPermissions[role]?.[pageName] ?? [];

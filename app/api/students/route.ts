@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Student, User } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import { lessonData } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import {
@@ -25,6 +25,7 @@ import {
   findUserConflicts,
   saveErrorResponse,
 } from "../(utils)/userConflicts";
+import { deleteStudentRecords } from "../(utils)/deleteStudents";
 
 /** Thrown inside the create transaction when the kurum has no credit left. */
 class NoCreditError extends Error {}
@@ -50,14 +51,20 @@ export async function GET(req: NextRequest) {
         myTeacherId !== undefined
           ? { AND: [scoped ?? {}, { class: { teacherId: myTeacherId } }] }
           : scoped,
+      // Attempts and lessons are not sent (results come from
+      // /api/progressSummary); lesson completion is only loaded for
+      // ?progresspercent.
       include: {
         user: { omit: OMIT_PASSWORD },
         class: true,
-        attempts: true,
         Subscriber: true,
-        lessons: {
-          include: { LessonExercise: true },
-        },
+        ...(progressParam
+          ? {
+              lessons: {
+                select: { LessonExercise: { select: { isDone: true } } },
+              },
+            }
+          : {}),
       },
       orderBy: {
         user: {
@@ -89,20 +96,14 @@ export async function GET(req: NextRequest) {
           ? Math.round((completedCount / totalLessonExercises.length) * 100)
           : 0;
 
-      return { ...student, progressPercent: lessonsPercent };
+      const { lessons, ...rest } = student;
+      return { ...rest, progressPercent: lessonsPercent };
     });
 
     return NextResponse.json(enhancedData, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -285,7 +286,7 @@ export async function POST(req: Request) {
         });
         return NextResponse.json(user, { status: 200 });
       }
-      return NextResponse.json([], { status: 201 });
+      return NextResponse.json({ error: "Öğrenci bulunamadı." }, { status: 404 });
     }
 
     // Checked before the credit is taken, so a clash costs nothing.
@@ -302,7 +303,7 @@ export async function POST(req: Request) {
       });
       if (count === 0) throw new NoCreditError();
 
-      return tx.user.create({
+      const created = await tx.user.create({
         omit: OMIT_PASSWORD,
         data: {
           name,
@@ -311,79 +312,66 @@ export async function POST(req: Request) {
           email,
           password: password,
           role: role,
-          ...(role === "STUDENT"
-            ? {
-                Student: {
-                  create: {
-                    startDate,
-                    endDate,
-                    fee,
-                    introTestTaken,
-                    gender: gender,
-                    studyGroup: studyGroup,
-                    class: {
-                      connect: { id: parseInt(classId) },
-                    },
-                    Subscriber: {
-                      connect: { id: subscriberId },
-                    },
-                  },
-                },
-              }
-            : {}),
+          Student: {
+            create: {
+              startDate,
+              endDate,
+              fee,
+              introTestTaken,
+              gender: gender,
+              studyGroup: studyGroup,
+              class: {
+                connect: { id: parseInt(classId) },
+              },
+              Subscriber: {
+                connect: { id: subscriberId },
+              },
+            },
+          },
         },
         include: {
           Student: true,
         },
       });
-    });
 
-    // If a student was created, automatically assign the first lesson's
-    // exercises to them (create Progress rows with done: false). Other
-    // lessons remain locked until unlocked by completing the current lesson.
-    if (role === "STUDENT" && user.Student) {
-      try {
-        const studentId = user.Student.id;
-        const studentLessons = await prisma.$transaction(
-          lessonData.map((item) =>
-            prisma.lesson.create({
-              data: {
-                ...item,
-                student: {
-                  connect: { id: studentId },
-                },
-                LessonExercise: {
-                  create: item.LessonExercise.map((exercise: any) => ({
-                    ...exercise,
-                    ...(exercise.config != null
-                      ? { config: exercise.config }
-                      : {}),
-                  })),
-                },
-              },
-            }),
-          ),
-        );
-      } catch (e) {
-        console.error("Error assigning first lesson to student:", e);
+      // Every student gets the course lessons (only the first unlocked).
+      // Same transaction, so a student is never left without lessons.
+      const studentId = created.Student!.id;
+      for (const item of lessonData) {
+        await tx.lesson.create({
+          data: {
+            ...item,
+            student: { connect: { id: studentId } },
+            LessonExercise: {
+              create: item.LessonExercise.map((exercise: any) => ({
+                ...exercise,
+                ...(exercise.config != null ? { config: exercise.config } : {}),
+              })),
+            },
+          },
+        });
       }
-    }
+      return created;
+    }, { timeout: 20_000 });
 
-    // If a registration number is provided, mark the registration as processed from the registration form. This is used to track which registrations have been converted into actual student accounts.
+    // Mark the application this student came from as processed. The student
+    // already exists, so a failure here must not report the save as failed.
     if (regno) {
-      await prisma.registration.update({
-        where: { id: parseInt(regno) },
-        data: {
-          isProcessed: true,
-        },
-      });
+      try {
+        await prisma.registration.update({
+          where: { id: parseInt(regno) },
+          data: { isProcessed: true },
+        });
+      } catch (e) {
+        console.error("Could not mark registration as processed:", e);
+      }
     }
 
     return NextResponse.json(user, { status: 201 });
   } catch (err) {
     if (err instanceof NoCreditError) {
       return NextResponse.json(
-        { error: "Krediniz yükseltmemiz gerekiyor" },
+        { error: "Krediniz kalmadı. Lütfen kredi yükleyin." },
         { status: 400 },
       );
     }
@@ -403,16 +391,24 @@ export async function DELETE(req: Request) {
   if (!(await isOwned(auth.user, "student", id))) return forbidden();
   if (!(await teacherOwnsStudent(auth.user, id))) return forbidden();
 
+  const exists = await prisma.student.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!exists) {
+    return NextResponse.json({ error: "Öğrenci bulunamadı." }, { status: 404 });
+  }
+
   try {
-    await prisma.student.delete({
-      where: { id },
-    });
-    return NextResponse.json({}, { status: 201 });
+    // Removes the student's results, lessons and login too (the kurum's
+    // credit is not refunded).
+    await prisma.$transaction((tx) => deleteStudentRecords(tx, [id]));
+    return NextResponse.json({}, { status: 200 });
   } catch (err) {
-    console.log(err);
+    console.error(err);
     return NextResponse.json(
-      { error: "Öğrenci bulunamadı." },
-      { status: 400 },
+      { error: "Öğrenci silinemedi. Lütfen tekrar deneyin." },
+      { status: 500 },
     );
   }
 }

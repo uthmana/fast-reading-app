@@ -22,8 +22,9 @@ const toSessionStudent = ({ id, studyGroup, introTestTaken }: StudentRow) => ({
 
 /**
  * The student's current session fields, and whether they may still use the
- * portal (active and not past endDate, as checked at login). Null when there
- * is no such student or the query fails: the token is then left as it is.
+ * portal (active and not past endDate, as checked at login). A deleted
+ * student (no row) is blocked with `student: null`. Null when the query
+ * fails: the token is then left as it is.
  * Cached per server render: the layout and the page both read the session.
  */
 const loadSessionStudent = cache(async (userId: number) => {
@@ -39,7 +40,7 @@ const loadSessionStudent = cache(async (userId: number) => {
         user: { select: { active: true } },
       },
     });
-    if (!student) return null;
+    if (!student) return { student: null, blocked: true };
     const expired = !!student.endDate && student.endDate < new Date();
     return {
       student: toSessionStudent(student),
@@ -50,6 +51,29 @@ const loadSessionStudent = cache(async (userId: number) => {
     return null;
   }
 });
+
+/**
+ * Whether a staff account may no longer use the panel: deleted, deactivated,
+ * given another role, or (teachers) their Teacher row deactivated or gone.
+ * Null when the query fails: the token is then left as it is.
+ */
+const loadStaffBlocked = cache(
+  async (userId: number, role: string): Promise<boolean | null> => {
+    if (!Number.isInteger(userId)) return null;
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { active: true, role: true, Teacher: { select: { active: true } } },
+      });
+      if (!user) return true;
+      if (user.active === false || user.role !== role) return true;
+      return role === "TEACHER" && user.Teacher?.active !== true;
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
+  },
+);
 
 // Wrong guesses allowed per account before it is locked for the window.
 const MAX_LOGIN_FAILURES = 5;
@@ -120,7 +144,12 @@ export const authOptions: NextAuthOptions = {
         clearFailures(nameKey);
         if (userKey) clearFailures(userKey);
 
-        if (user.active === false) {
+        // Same rule as loadStaffBlocked, so a teacher isn't let in only to
+        // be blocked on the next request.
+        if (
+          user.active === false ||
+          (user.role === "TEACHER" && user.Teacher?.active !== true)
+        ) {
           throw new Error(LOGIN_ERRORS.expired);
         }
 
@@ -176,9 +205,17 @@ export const authOptions: NextAuthOptions = {
       if (token.role === "STUDENT" && token.id) {
         const fresh = await loadSessionStudent(Number(token.id));
         if (fresh) {
-          token.student = fresh.student;
+          if (fresh.student) token.student = fresh.student;
           token.blocked = fresh.blocked;
         }
+      } else if (token.role && token.id) {
+        // Staff too: a deactivated or deleted account loses the panel and
+        // the API on its next request, not when the token expires.
+        const blocked = await loadStaffBlocked(
+          Number(token.id),
+          String(token.role),
+        );
+        if (blocked !== null) token.blocked = blocked;
       }
 
       return token;

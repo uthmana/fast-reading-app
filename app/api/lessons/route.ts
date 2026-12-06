@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Lesson } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import {
   STAFF,
@@ -10,6 +10,7 @@ import {
   isStudent,
   requireAuth,
   sessionStudentId,
+  teacherOwnsStudent,
 } from "@/app/(auth)/api/auth/apiAuth";
 
 export async function GET(req: NextRequest) {
@@ -32,7 +33,11 @@ export async function GET(req: NextRequest) {
     } else {
       const param = parseInt(searchParams.get("studentId") ?? "");
       studentId = Number.isInteger(param) ? param : null;
-      if (studentId && !(await isOwned(user, "student", studentId))) {
+      if (
+        studentId &&
+        (!(await isOwned(user, "student", studentId)) ||
+          !(await teacherOwnsStudent(user, studentId)))
+      ) {
         return forbidden();
       }
     }
@@ -170,14 +175,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(lessons, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -226,20 +224,22 @@ export async function DELETE(req: Request) {
     where: { id },
     select: { studentId: true },
   });
-  if (target) {
-    const allowed = target.studentId
-      ? await isOwned(user, "student", target.studentId)
-      : isAdmin(user);
-    if (!allowed) return forbidden();
+  if (!target) {
+    return NextResponse.json({ error: "Ders bulunamadı." }, { status: 404 });
   }
+  const allowed = target.studentId
+    ? (await isOwned(user, "student", target.studentId)) &&
+      (await teacherOwnsStudent(user, target.studentId))
+    : isAdmin(user);
+  if (!allowed) return forbidden();
 
   try {
-    if (id) {
-      await prisma.lesson.delete({
-        where: { id },
-      });
-      return NextResponse.json({}, { status: 201 });
-    }
+    // The exercises don't cascade, so remove them with the lesson.
+    await prisma.$transaction([
+      prisma.lessonExercise.deleteMany({ where: { lessonId: id } }),
+      prisma.lesson.delete({ where: { id } }),
+    ]);
+    return NextResponse.json({}, { status: 200 });
   } catch (err) {
     console.log(err);
     return NextResponse.json(

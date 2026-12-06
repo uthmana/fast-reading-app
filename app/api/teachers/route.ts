@@ -10,7 +10,7 @@ import {
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import { NextRequest, NextResponse } from "next/server";
 import {
   blankToNull,
@@ -52,14 +52,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(teachers, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -175,16 +168,25 @@ export async function DELETE(req: Request) {
   }
   if (!(await isOwned(auth.user, "teacher", id))) return forbidden();
 
+  const teacher = await prisma.teacher.findUnique({
+    where: { id },
+    select: { userId: true },
+  });
+  if (!teacher) {
+    return NextResponse.json({ error: "Öğretmen bulunamadı." }, { status: 404 });
+  }
+
   try {
-    await prisma.teacher.delete({
-      where: { id },
-    });
-    return NextResponse.json({}, { status: 201 });
+    // Delete the login itself: it cascades to Teacher, and the teacher's
+    // classes are kept without a teacher. Deleting only the Teacher row
+    // would leave a TEACHER account that can still sign in.
+    await prisma.user.delete({ where: { id: teacher.userId } });
+    return NextResponse.json({}, { status: 200 });
   } catch (err) {
-    console.log(err);
+    console.error(err);
     return NextResponse.json(
-      { error: "Öğrenci bulunamadı." },
-      { status: 400 },
+      { error: "Öğretmen silinemedi. Lütfen tekrar deneyin." },
+      { status: 500 },
     );
   }
 }
