@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useState, ReactElement, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { MdErrorOutline, MdPauseCircle } from "react-icons/md";
 import ControlPanel from "../controlPanel/controlPanel";
@@ -38,7 +39,6 @@ interface WhiteboardProps {
   setIsReadingTestPause?: (val: boolean) => void;
   stopPlaying?: boolean;
 }
-
 
 export default function Whiteboard({
   description,
@@ -88,8 +88,7 @@ export default function Whiteboard({
   // Lesson countdown. Its value lives outside React state so a tick doesn't
   // re-render this board and the running exercise every second.
   const hasLessonTimer =
-    !!lessonData?.minDuration &&
-    !isTestExercise(lessonData.pathname);
+    !!lessonData?.minDuration && !isTestExercise(lessonData.pathname);
   const lessonTimer = useLessonTimer({
     initialSeconds: parseInt(lessonData?.minDuration || "0"),
     enabled: hasLessonTimer,
@@ -246,59 +245,63 @@ export default function Whiteboard({
         setControlData={setControlData}
       />
 
-      {/* Fullscreen exercise */}
-      {isPlaying && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          className="fixed inset-0 z-[60] flex flex-col bg-brand-primary-200"
-        >
-          <WoodenFrame
-            className="min-h-0 flex-1 !rounded-none !border-0"
-            innerClassName="!p-0"
-            font={controlData?.font}
-            innerRef={readingContainerRef}
-            isLoading={isLoading}
-            loaderVariant="subtle"
+      {/* Fullscreen exercise. Portalled to <body>: the layout's <main> is
+          `relative z-[1]`, a stacking context that would keep this overlay
+          below the header (z-30) and the music button (z-40). */}
+      {isPlaying &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className="fixed inset-0 z-[60] flex flex-col bg-brand-primary-200"
           >
-            {children}
-          </WoodenFrame>
+            <WoodenFrame
+              className="min-h-0 flex-1 !rounded-none !border-0"
+              innerClassName="!p-0"
+              font={controlData?.font}
+              innerRef={readingContainerRef}
+              isLoading={isLoading}
+              loaderVariant="subtle"
+            >
+              {children}
+            </WoodenFrame>
 
-          {/* The page's settings panel stays mounted underneath and loads
+            {/* The page's settings panel stays mounted underneath and loads
               the word list, so this one doesn't request it again. */}
-          <ControlPanel
-            variant="dark"
-            className="shrink-0"
-            setIsLoading={setIsLoading}
-            noInitialDataRequest={true}
-            controlData={controlData}
-            setControlData={setControlData}
-            isfastTest={isfastTest}
-            lessonData={lessonData}
-            readingStatus={readingStatus}
-            actions={
-              <LessonExerciseTags
-                compact
-                lessonData={lessonData}
-                timer={hasLessonTimer ? lessonTimer : undefined}
-              />
-            }
-            endActions={
-              // Reading tests pause the test; other exercises stop playing.
-              <button
-                type="button"
-                onClick={pauseFromOverlay}
-                aria-label="Durdur"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white shadow transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                <MdPauseCircle className="h-5 w-5" aria-hidden="true" />
-                <span className="hidden sm:inline">Durdur</span>
-              </button>
-            }
-          />
-        </div>
-      )}
+            <ControlPanel
+              variant="dark"
+              className="shrink-0"
+              setIsLoading={setIsLoading}
+              noInitialDataRequest={true}
+              controlData={controlData}
+              setControlData={setControlData}
+              isfastTest={isfastTest}
+              lessonData={lessonData}
+              readingStatus={readingStatus}
+              actions={
+                <LessonExerciseTags
+                  compact
+                  lessonData={lessonData}
+                  timer={hasLessonTimer ? lessonTimer : undefined}
+                />
+              }
+              endActions={
+                // Reading tests pause the test; other exercises stop playing.
+                <button
+                  type="button"
+                  onClick={pauseFromOverlay}
+                  aria-label="Durdur"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white shadow transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <MdPauseCircle className="h-5 w-5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Durdur</span>
+                </button>
+              }
+            />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
