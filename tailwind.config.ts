@@ -36,12 +36,38 @@ const config: Config = {
           "0%, 100%": { transform: "scaleY(0.35)" },
           "50%": { transform: "scaleY(1)" },
         },
+
+        // Course-finished trophy (lessons/lesson/trophyCelebration.tsx).
+        trophyPop: {
+          "0%": { transform: "scale(0.6)", opacity: "0" },
+          "60%": { transform: "scale(1.08)", opacity: "1" },
+          "100%": { transform: "scale(1)", opacity: "1" },
+        },
+        trophyFloat: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-6px)" },
+        },
+        sparkle: {
+          "0%, 100%": { transform: "scale(0.4)", opacity: "0.2" },
+          "50%": { transform: "scale(1)", opacity: "1" },
+        },
+        confettiFall: {
+          "0%": { transform: "translateY(0) rotate(0deg)", opacity: "0" },
+          "10%": { opacity: "1" },
+          "80%": { opacity: "1" },
+          "100%": { transform: "translateY(560px) rotate(540deg)", opacity: "0" },
+        },
       },
       animation: {
         "gauge-needle": "gaugeNeedle 1.2s cubic-bezier(0.22, 1, 0.36, 1) both",
         reading: "readingFlow 6s ease-in-out infinite",
         focus: "focusPulse 4s ease-in-out infinite",
         equalizer: "equalizer 0.9s ease-in-out infinite",
+        "trophy-pop": "trophyPop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "trophy-float": "trophyFloat 3s ease-in-out infinite",
+        sparkle: "sparkle 2.2s ease-in-out infinite",
+        "confetti-fall": "confettiFall 3.6s linear infinite",
+        "spin-slow": "spin 24s linear infinite",
       },
       colors: {
         // "brand-primary-200": "#052921",

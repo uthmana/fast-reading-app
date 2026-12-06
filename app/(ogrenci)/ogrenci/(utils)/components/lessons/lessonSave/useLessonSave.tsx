@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MdLogin, MdRefresh } from "react-icons/md";
 import Popup from "@/app/(ogrenci)/ogrenci/(utils)/components/popup/popup";
 import { fetchData } from "@/app/(ogrenci)/ogrenci/(utils)/lib/fetchData/fetchData";
+import { useAudioSound } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useAudioSound";
 
 const primaryBtn =
   "inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-secondary-300 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-secondary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2 disabled:opacity-60";
@@ -42,6 +43,8 @@ function describe(error: unknown): SaveError {
  * that fails the student is told, with a retry, instead of finding the next
  * lesson still locked later. Render `saveErrorPopup` in the page.
  * `enabled` is false for free exercises and staff previews: nothing is saved.
+ * When the save finishes the whole lesson (the server says `lessonCompleted`),
+ * the clap sound plays.
  */
 export function useLessonSave({
   id,
@@ -54,24 +57,26 @@ export function useLessonSave({
 }) {
   const [error, setError] = useState<SaveError | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const { playSound } = useAudioSound("/audios/LevelUp.mp3");
 
   const save = useCallback(async () => {
     if (!enabled) return;
     setIsSaving(true);
     try {
-      await fetchData({
+      const res = await fetchData({
         apiPath: "/api/lessonExercises",
         method: "PUT",
         payload: { id: Number(id), lessonId: Number(lessonId) },
       });
       setError(null);
+      if (res?.lessonCompleted) playSound();
     } catch (e) {
       console.error(e);
       setError(describe(e));
     } finally {
       setIsSaving(false);
     }
-  }, [enabled, id, lessonId]);
+  }, [enabled, id, lessonId, playSound]);
 
   const saveErrorPopup = (
     <Popup

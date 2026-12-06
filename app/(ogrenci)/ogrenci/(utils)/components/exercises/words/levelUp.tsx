@@ -5,7 +5,6 @@ import {
   frameTransitionDuration,
   speedMap,
 } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
-import { useAudioSound } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useAudioSound";
 import { useLatestRef } from "@/app/(ogrenci)/ogrenci/(utils)/hooks/useExerciseHelpers";
 
 type TachistoProps = {
@@ -48,11 +47,9 @@ export default function LevelUp({
 
   const { level, wordList, font, wordsPerFrame } = controls;
   const levelMapped = speedMap[level];
-  const { playSound } = useAudioSound("/audios/LevelUp.mp3");
   // Read through refs: the lesson page passes new copies of these on every
   // re-render (e.g. a font change), which must not restart a running test.
   const onFinishTestRef = useLatestRef(onFinishTest);
-  const playSoundRef = useLatestRef(playSound);
 
   const sleep = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -98,9 +95,6 @@ export default function LevelUp({
     setIsTesting(false);
     onFinishTestRef.current?.(resultData);
     setResultMessage(resultData);
-    if (isLesson) {
-      playSoundRef.current();
-    }
   };
 
   /** ================= TEST SETUP ================= */
