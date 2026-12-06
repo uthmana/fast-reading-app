@@ -30,6 +30,7 @@ import Search from "../search/search";
 import Dropdown from "../dropdown/dropdown";
 
 import { exportTableToExcel } from "./exportTable";
+import { useConfirm } from "../../providers/confirmProvider";
 import { TableCellSkeleton } from "../skeletons/skeleton";
 import Icon from "../icons/Icon";
 
@@ -118,6 +119,7 @@ function TableBuilder({
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [rowSelection, setRowSelection] = React.useState({});
   const [isExporting, setIsExporting] = useState(false);
+  const { notify } = useConfirm();
   const srv = server as ServerTable | undefined;
   // Server-paged tables: the URL holds page, size, sort and search.
   const sorting: SortingState = srv
@@ -359,7 +361,10 @@ function TableBuilder({
       await exportTableToExcel(columnData, rows, exportFileName);
     } catch (error) {
       console.error(error);
-      alert("Excel dosyası oluşturulamadı. Lütfen tekrar deneyin.");
+      notify({
+        title: "Excel oluşturulamadı",
+        message: "Excel dosyası oluşturulamadı. Lütfen tekrar deneyin.",
+      });
     } finally {
       setIsExporting(false);
     }

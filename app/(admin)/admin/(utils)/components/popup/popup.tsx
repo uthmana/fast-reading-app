@@ -19,6 +19,8 @@ type PopupProps = {
   subtitle?: string;
   showCloseIcon?: boolean;
   size?: keyof typeof SIZES;
+  /** Element to focus on open, instead of the panel (e.g. a dialog's Vazgeç). */
+  initialFocusRef?: React.RefObject<HTMLElement>;
 };
 
 /**
@@ -39,6 +41,7 @@ export default function Popup({
   onClose,
   showCloseIcon = true,
   size = "md",
+  initialFocusRef,
 }: PopupProps) {
   const titleId = useId();
   const subtitleId = useId();
@@ -52,6 +55,8 @@ export default function Popup({
   onCloseRef.current = onClose;
   const closableRef = useRef(showCloseIcon);
   closableRef.current = showCloseIcon;
+  const focusTargetRef = useRef(initialFocusRef);
+  focusTargetRef.current = initialFocusRef;
   // Set while we close the dialog ourselves, so its `close` event is ignored.
   const selfClosingRef = useRef(false);
 
@@ -64,8 +69,10 @@ export default function Popup({
     selfClosingRef.current = false;
     if (!dialog.open) dialog.showModal();
     // Focus the panel rather than the first button (the close icon), so the
-    // first Tab reaches the form.
-    panelRef.current?.focus({ preventScroll: true });
+    // first Tab reaches the form, unless the caller names an element.
+    (focusTargetRef.current?.current ?? panelRef.current)?.focus({
+      preventScroll: true,
+    });
     return () => {
       selfClosingRef.current = true;
       if (dialog.open) dialog.close();
@@ -84,6 +91,10 @@ export default function Popup({
 
   const handleNativeClose = () => {
     if (selfClosingRef.current) return;
+    // The `close` event arrives after the fact. If the dialog is open again
+    // by then (e.g. React re-ran the open effect, as Strict Mode does when a
+    // popup mounts already open), it's a stale event, not the user closing.
+    if (dialogRef.current?.open) return;
     // Some browsers close on a repeated Escape even after preventDefault.
     // Sync state, or reopen when the popup isn't closable.
     const dialog = dialogRef.current;

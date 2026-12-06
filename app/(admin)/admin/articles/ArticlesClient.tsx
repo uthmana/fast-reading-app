@@ -18,6 +18,7 @@ import { useFormHandler } from "../(utils)/hooks/useFormHandler";
 import { useRowDelete } from "../(utils)/hooks/useRowDelete";
 import { usePropState } from "../(utils)/hooks/usePropState";
 import { useListQuery } from "../(utils)/hooks/useListQuery";
+import { useConfirm } from "../(utils)/providers/confirmProvider";
 import ArticleTestEditor from "./articleTest/ArticleTestEditor";
 import { TestQuestion } from "./articleTest/types";
 import { exportArticles } from "./actions";
@@ -46,6 +47,7 @@ export default function ArticlesClient({
   sortable,
 }: Props) {
   const router = useRouter();
+  const { confirm, notify } = useConfirm();
   const { onChange, isPending } = useListQuery();
   const [articles, setArticles] = usePropState(rows);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
@@ -87,10 +89,16 @@ export default function ArticlesClient({
       exportArticles({ q: query.q, sort: query.sort ?? "", dir: query.dir }),
   };
 
-  const closeQuizPopup = () => {
+  const closeQuizPopup = async () => {
     if (
       quizDirtyRef.current &&
-      !confirm("Kaydedilmemiş değişiklikler silinsin mi?")
+      !(await confirm({
+        title: "Değişiklikler kaydedilmedi",
+        message: "Kaydedilmemiş değişiklikler silinsin mi?",
+        confirmText: "Çık",
+        cancelText: "Düzenlemeye dön",
+        tone: "danger",
+      }))
     )
       return;
     quizDirtyRef.current = false;
@@ -117,9 +125,13 @@ export default function ArticlesClient({
       return { ...row, ...full };
     } catch (error) {
       console.error(error);
-      alert(
-        apiErrorMessage(error, "Metin yüklenemedi. Lütfen tekrar deneyin."),
-      );
+      notify({
+        title: "Metin yüklenemedi",
+        message: apiErrorMessage(
+          error,
+          "Metin yüklenemedi. Lütfen tekrar deneyin.",
+        ),
+      });
       return null;
     } finally {
       setLoadingArticle(false);

@@ -16,6 +16,7 @@ import {
   apiErrorMessage,
   fetchData,
 } from "../../(utils)/lib/fetchData/fetchData";
+import { useConfirm } from "../../(utils)/providers/confirmProvider";
 import QuestionForm, { buttonClass } from "./QuestionForm";
 import { emptyQuestion, normalizeTests, TestQuestion } from "./types";
 
@@ -36,6 +37,7 @@ export default function ArticleTestEditor({
   onCancel,
   onDirtyChange,
 }: Props) {
+  const { confirm } = useConfirm();
   const initial = useMemo(() => normalizeTests(article?.tests), [article]);
   const [questions, setQuestions] = useState(initial);
   /** Id of the question being edited, or "new" for the add form. */
@@ -66,8 +68,14 @@ export default function ArticleTestEditor({
     closeEditor();
   };
 
-  const removeQuestion = (question: TestQuestion, index: number) => {
-    if (!confirm(`${index + 1}. soru silinsin mi?`)) return;
+  const removeQuestion = async (question: TestQuestion, index: number) => {
+    const ok = await confirm({
+      title: "Soruyu sil",
+      message: `${index + 1}. soru silinsin mi?`,
+      confirmText: "Sil",
+      tone: "danger",
+    });
+    if (!ok) return;
     setQuestions((prev) => prev.filter((q) => q.id !== question.id));
   };
 
