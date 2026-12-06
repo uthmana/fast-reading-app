@@ -114,6 +114,79 @@ function parseRegistration(body: any):
   };
 }
 
+const TYPE_LABELS: Record<RegistrationType, string> = {
+  TRIAL_CLASS: "Öğrenci Kaydı",
+  FRANCHISE: "Bayilik",
+  GENERAL_INFO: "Genel Bilgi",
+};
+
+const isUniqueError = (err: unknown) =>
+  err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+
+/**
+ * Saves a public application. E-mail and phone are unique, so a person who
+ * applies again (e.g. a trial first, a franchise later) updates their
+ * existing application instead of getting an error: the new message is
+ * added under the old one, the type is the latest, and it is marked
+ * unprocessed so it shows at the top of the admin list again (sorted by
+ * updatedAt). The visitor sees the same success either way, so the form
+ * doesn't reveal whether an e-mail is already known.
+ */
+async function savePublicRegistration(data: Prisma.RegistrationCreateInput) {
+  const findExisting = async () => {
+    const byEmail = await prisma.registration.findUnique({
+      where: { email: data.email },
+    });
+    const byPhone = data.phone
+      ? await prisma.registration.findUnique({ where: { phone: data.phone } })
+      : null;
+    return { target: byEmail ?? byPhone, byPhone };
+  };
+
+  const merge = async (
+    target: Registration,
+    byPhone: Registration | null,
+  ) => {
+    // The phone may belong to another application: keep this one's then.
+    const phoneTaken = !!byPhone && byPhone.id !== target.id;
+    const date = new Date().toLocaleDateString("tr-TR", {
+      timeZone: "Europe/Istanbul",
+    });
+    // Matched by phone with a new e-mail: keep the old one in the note.
+    const previousEmail =
+      target.email !== data.email ? `, önceki e-posta: ${target.email}` : "";
+    const note = `— Yeni başvuru (${date}, ${TYPE_LABELS[data.type ?? "GENERAL_INFO"]}${previousEmail})${
+      data.message ? `: ${data.message}` : ""
+    }`;
+    await prisma.registration.update({
+      where: { id: target.id },
+      data: {
+        name: data.name,
+        // Only reached through the phone when no application has this e-mail.
+        email: data.email,
+        phone: phoneTaken ? target.phone : (data.phone ?? target.phone),
+        type: data.type,
+        studyGroup: data.studyGroup ?? target.studyGroup,
+        companyInfo: data.companyInfo ?? target.companyInfo,
+        message: target.message ? `${target.message}\n\n${note}` : note,
+        isProcessed: false,
+      },
+    });
+  };
+
+  const first = await findExisting();
+  if (first.target) return merge(first.target, first.byPhone);
+  try {
+    await prisma.registration.create({ data });
+  } catch (err) {
+    // The same person submitted twice at once: the other request won.
+    if (!isUniqueError(err)) throw err;
+    const again = await findExisting();
+    if (!again.target) throw err;
+    await merge(again.target, again.byPhone);
+  }
+}
+
 // Public landing-page forms: a few submissions per IP per 10 minutes.
 const SUBMIT_LIMIT = 5;
 const SUBMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -137,6 +210,15 @@ export async function POST(req: Request) {
   const parsed = parseRegistration(body);
   if ("error" in parsed) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  // Public forms must show the KVKK notice (aydınlatma metni) and have the
+  // visitor confirm reading it; the admin's own edits don't.
+  if (!id && body?.kvkkAcknowledged !== true) {
+    return NextResponse.json(
+      { error: "Lütfen KVKK Aydınlatma Metni'ni okuduğunuzu onaylayın." },
+      { status: 400 },
+    );
   }
 
   // Only valid public submissions count (invalid ones never reach the DB).
@@ -183,15 +265,23 @@ export async function POST(req: Request) {
       return NextResponse.json(updated, { status: 200 });
     }
 
-    // isProcessed is never taken from the public form.
-    const registration = await prisma.registration.create({
-      data: parsed.data,
-    });
-    return NextResponse.json(registration, { status: 201 });
+    // isProcessed is never taken from the public form. Nothing is echoed
+    // back: the visitor only needs to know it was received.
+    await savePublicRegistration(parsed.data);
+    return NextResponse.json({ ok: true }, { status: 201 });
     //TODO: send notification email here
   } catch (err) {
-    console.log(err);
-    return NextResponse.json({ error: "Bu kullanıcı zaten kayıtlı." }, { status: 400 });
+    console.error(err);
+    if (id && isUniqueError(err)) {
+      return NextResponse.json(
+        { error: "Bu e-posta veya telefon başka bir başvuruda kayıtlı." },
+        { status: 409 },
+      );
+    }
+    return NextResponse.json(
+      { error: "Başvurunuz kaydedilemedi. Lütfen tekrar deneyin." },
+      { status: 500 },
+    );
   }
 }
 

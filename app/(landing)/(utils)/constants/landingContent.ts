@@ -10,6 +10,9 @@ import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants
 export const isFilled = (value?: string | null): value is string =>
   !!value && value.trim() !== "" && !/X{2,}|0{3} 0{2} 0{2}/i.test(value);
 
+/** The KVKK notice (aydınlatma metni) every public form links to. */
+export const KVKK_NOTICE_PATH = "/kurumsal/kvkk-aydinlatma-metni";
+
 export const contact = {
   phone: isFilled(companyInfo.phone) ? companyInfo.phone : "",
   phoneHref: isFilled(companyInfo.phone)
