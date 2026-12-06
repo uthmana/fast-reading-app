@@ -1,6 +1,7 @@
 import prisma from "@/prisma/prisma";
 import { isCourseComplete } from "./completion";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { isFilled } from "@/app/(landing)/(utils)/constants/landingContent";
 
 export const brand = {
   name: process.env.NEXT_PUBLIC_BRAND_NAME ?? companyInfo.name,
@@ -15,6 +16,24 @@ export const brand = {
   ink: "#0B2545",
 };
 
+/**
+ * Contact lines printed on the certificate: only real values, never an empty
+ * or placeholder one (e.g. a phone ending in "XX").
+ */
+export const brandContacts = [
+  brand.website.replace(/^https?:\/\//, ""),
+  brand.email,
+  brand.phone,
+].filter(isFilled);
+
+/**
+ * The certificate for a serial whose signature the page has already checked
+ * (see isValidCertificateSignature), or null when the student no longer
+ * exists or hasn't finished the course. The signature proves the server
+ * issued this serial, so the start month in it isn't compared with the
+ * student's current startDate: editing the start date must not invalidate a
+ * certificate that is already printed.
+ */
 export const verifyStudent = async (
   studentId: number,
   serial: string,
@@ -27,7 +46,7 @@ export const verifyStudent = async (
         id: studentId,
       },
       include: {
-        user: true,
+        user: { select: { name: true } },
         lessons: {
           include: {
             LessonExercise: true,
@@ -56,15 +75,6 @@ export const verifyStudent = async (
       ? new Date(Math.max(...completionDates))
       : null;
 
-    const isVerified = verifyCertificateSerial(
-      serial,
-      studentData.id,
-      studentData.startDate as any,
-    );
-
-    if (!isVerified) {
-      return { isVerified: false, cert: null };
-    }
     return {
       isVerified: true,
       cert: {
@@ -103,14 +113,6 @@ export const generateCertificateSerial = (
   return `HB-${yearMonth}-${formattedStudentId}`;
 };
 
-export const verifyCertificateSerial = (
-  serial: string,
-  studentId: number,
-  startDate: string,
-): boolean => {
-  return serial === generateCertificateSerial(studentId, startDate);
-};
-
 export const parseCertificateSerial = (serial?: string) => {
   const decodedSerial = serial ? decodeURIComponent(serial) : "";
 
@@ -123,11 +125,29 @@ export const parseCertificateSerial = (serial?: string) => {
   };
 };
 
+/** Dates on the certificate are Turkish calendar days, not UTC ones. */
+const CERT_TIME_ZONE = "Europe/Istanbul";
+
+/** dd.mm.yyyy in Istanbul time. */
 export function formatDate(iso: string) {
-  const d = new Date(iso);
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  return `${dd}.${mm}.${d.getUTCFullYear()}`;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: CERT_TIME_ZONE,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("day")}.${get("month")}.${get("year")}`;
+}
+
+/** The year in Istanbul time (the seal shows it). */
+export function certificateYear(iso: string) {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: CERT_TIME_ZONE,
+      year: "numeric",
+    }).format(new Date(iso)),
+  );
 }
 
 export type Certificate = {

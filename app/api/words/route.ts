@@ -1,7 +1,7 @@
 import prisma from "@/prisma/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma, Words } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import {
   STAFF,
   forbidden,
@@ -13,6 +13,12 @@ import {
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
+import {
+  optionalId,
+  parseStudyGroups,
+  readJson,
+  requireId,
+} from "../(utils)/request";
 import { shuffleArray } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/shuffle";
 
 /**
@@ -130,14 +136,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(words, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -145,8 +144,14 @@ export async function POST(req: Request) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
 
-  const body: Words | any = await req.json();
-  const { id, word, studyGroups } = body;
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
+  const parsedId = optionalId(body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
+  const word = typeof body.word === "string" ? body.word.trim() : "";
+  const studyGroups = parseStudyGroups(body.studyGroups);
   // Optional: store a blank one as null, like words added without it.
   const similarWord =
     typeof body.similarWord === "string" && body.similarWord.trim()
@@ -154,8 +159,11 @@ export async function POST(req: Request) {
       : null;
   // Non-admins always own what they create; they cannot edit global content.
   const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
-  if (!word || !studyGroups) {
+  if (!word || body.studyGroups == null) {
     return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
+  }
+  if (!studyGroups) {
+    return NextResponse.json({ error: "Geçersiz eğitim grubu." }, { status: 400 });
   }
   if (id && !(await isOwned(auth.user, "words", id))) return forbidden();
 
@@ -171,11 +179,11 @@ export async function POST(req: Request) {
             word,
             similarWord,
             ...(subscriberId ? { subscriberId } : null),
-            lpw: word?.length,
-            wpc: word?.split(" ")?.length,
+            lpw: word.length,
+            wpc: word.split(" ").length,
             studyGroups: {
               deleteMany: {},
-              create: studyGroups.map((group: any) => ({
+              create: studyGroups.map((group) => ({
                 group: group,
               })),
             },
@@ -183,6 +191,7 @@ export async function POST(req: Request) {
         });
         return NextResponse.json(words, { status: 200 });
       }
+      return NextResponse.json({ error: "Kelime bulunamadı." }, { status: 404 });
     }
 
     const words = await prisma.words.create({
@@ -190,10 +199,10 @@ export async function POST(req: Request) {
         word,
         similarWord,
         ...(subscriberId ? { subscriberId } : null),
-        lpw: word?.length,
-        wpc: word?.split(" ")?.length,
+        lpw: word.length,
+        wpc: word.split(" ").length,
         studyGroups: {
-          create: studyGroups.map((group: any) => ({
+          create: studyGroups.map((group) => ({
             group: group,
           })),
         },
@@ -201,8 +210,8 @@ export async function POST(req: Request) {
     });
     return NextResponse.json(words, { status: 201 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json({ error: "Kelime zaten mevcut" }, { status: 400 });
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }
 
@@ -210,24 +219,21 @@ export async function DELETE(req: Request) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
 
-  const { id }: { id: number } = await req.json();
-
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
   if (!(await isOwned(auth.user, "words", id))) return forbidden();
 
   try {
-    await prisma.wordsStudyGroup.deleteMany({
-      where: { wordsId: id },
-    });
-    await prisma.words.delete({
-      where: { id },
-    });
-
+    await prisma.$transaction([
+      prisma.wordsStudyGroup.deleteMany({ where: { wordsId: id } }),
+      prisma.words.delete({ where: { id } }),
+    ]);
     return NextResponse.json({}, { status: 200 });
   } catch (err) {
     console.error(err);
-    return NextResponse.json({ error: "Kelime bulunamadı." }, { status: 400 });
+    return prismaErrorResponse(err);
   }
 }

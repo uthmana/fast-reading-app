@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { User } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import {
   OMIT_PASSWORD,
@@ -16,11 +15,34 @@ import {
   findUserConflicts,
   saveErrorResponse,
 } from "../(utils)/userConflicts";
+import { deleteStudentRecords } from "../(utils)/deleteStudents";
+import {
+  bool,
+  optionalId,
+  parseId,
+  readJson,
+  requireId,
+  text,
+} from "../(utils)/request";
+
+/** A non-negative number (whole when `int`); undefined when not sent, null when invalid. */
+const parseAmount = (v: unknown, int: boolean) =>
+  v === undefined || v === null || v === ""
+    ? undefined
+    : typeof v === "number" &&
+        Number.isFinite(v) &&
+        v >= 0 &&
+        (!int || Number.isSafeInteger(v))
+      ? v
+      : null;
 
 const userInclude = {
   Student: { include: { attempts: true } },
   Subscriber: true,
 } as const;
+
+/** Roles this route may create or edit. */
+const USER_ROLES: unknown[] = ["ADMIN", "SUBSCRIBER"];
 
 const notFound = () =>
   NextResponse.json({ error: "Kullanıcı bulunamadı" }, { status: 404 });
@@ -99,14 +121,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(users, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -116,29 +131,40 @@ export async function POST(req: Request) {
   const auth = await requireAuth(["ADMIN"]);
   if (auth.error) return auth.error;
 
-  const body: User | any = await req.json();
-  const {
-    id,
-    regno,
-    name,
-    username,
-    password,
-    role,
-    active,
-    startDate,
-    credit,
-    price,
-    subscriberId,
-    endDate,
-  } = body;
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
+  const parsedId = optionalId(body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
+  const regno = parseId(body.regno);
+  const name = text(body.name);
+  const username = text(body.username);
+  const password = text(body.password);
+  const role = text(body.role);
+  const active = bool(body.active);
+  const subscriberId = parseId(body.subscriberId) ?? undefined;
+  const credit = parseAmount(body.credit, true);
+  const price = parseAmount(body.price, false);
+  if (credit === null || price === null) {
+    return NextResponse.json(
+      { error: "Kredi ve fiyat sıfır veya daha büyük bir sayı olmalıdır." },
+      { status: 400 },
+    );
+  }
   // Unique columns: a blank optional e-mail or TC no is stored as null.
   const email = blankToNull(body.email);
   const tcId = blankToNull(body.tcId);
-  if (!name || !password || !role) {
+  if (!name || !username || !password || !role) {
     return NextResponse.json(
       { error: "Girdiğiniz bilgi hatalıdır" },
       { status: 400 },
     );
+  }
+  // Teachers and students have their own forms and routes, which also
+  // create their Teacher/Student rows.
+  if (!USER_ROLES.includes(role) || (role !== "ADMIN" && role !== "SUBSCRIBER")) {
+    return NextResponse.json({ error: "Geçersiz rol." }, { status: 400 });
   }
 
   try {
@@ -168,16 +194,6 @@ export async function POST(req: Request) {
             password: pwd,
             role: role,
             active,
-            ...(role === "STUDENT"
-              ? {
-                  Student: {
-                    create: {
-                      startDate,
-                      endDate,
-                    },
-                  },
-                }
-              : {}),
             ...(role === "SUBSCRIBER"
               ? {
                   Subscriber: {
@@ -195,6 +211,7 @@ export async function POST(req: Request) {
         });
         return NextResponse.json(user, { status: 200 });
       }
+      return notFound();
     }
 
     const taken = await findUserConflicts({ username, email, tcId });
@@ -209,16 +226,6 @@ export async function POST(req: Request) {
         email,
         password: password,
         role: role,
-        ...(role === "STUDENT"
-          ? {
-              Student: {
-                create: {
-                  startDate,
-                  endDate,
-                },
-              },
-            }
-          : {}),
         ...(role === "SUBSCRIBER"
           ? {
               Subscriber: {
@@ -234,7 +241,7 @@ export async function POST(req: Request) {
 
     if (regno) {
       await prisma.registration.update({
-        where: { id: parseInt(regno) },
+        where: { id: regno },
         data: {
           isProcessed: true,
         },
@@ -251,23 +258,32 @@ export async function DELETE(req: Request) {
   const auth = await requireAuth(["ADMIN"]);
   if (auth.error) return auth.error;
 
-  const { id }: User = await req.json();
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
+
+  const target = await prisma.user.findUnique({
+    where: { id },
+    select: { Student: { select: { id: true } } },
+  });
+  if (!target) return notFound();
 
   try {
-    if (id) {
-      const userExit = await prisma.user.delete({
-        where: { id },
-      });
-      return NextResponse.json({}, { status: 201 });
+    // A student also has results and lessons that don't cascade.
+    if (target.Student) {
+      const studentId = target.Student.id;
+      await prisma.$transaction((tx) => deleteStudentRecords(tx, [studentId]));
+    } else {
+      await prisma.user.delete({ where: { id } });
     }
+    return NextResponse.json({}, { status: 200 });
   } catch (err) {
-    console.log(err);
+    console.error(err);
     return NextResponse.json(
-      { error: "Kullanıcı zaten mevcut değildir" },
-      { status: 400 },
+      { error: "Kullanıcı silinemedi. Lütfen tekrar deneyin." },
+      { status: 500 },
     );
   }
 }

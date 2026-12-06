@@ -1,11 +1,10 @@
 import prisma from "@/prisma/prisma";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import type { TestType } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import {
   STAFF,
   forbidden,
-  isAdmin,
   isStudent,
   requireAuth,
   scopeContentWhere,
@@ -19,55 +18,6 @@ import {
   countWords,
   type ArticleQuestion,
 } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
-
-export async function GET(req: NextRequest) {
-  const auth = await requireAuth([...STAFF, "STUDENT"]);
-  if (auth.error) return auth.error;
-  const { user } = auth;
-
-  // Students only see their own attempts; staff only their subscriber's.
-  let scope: Record<string, any> = {};
-  if (isStudent(user)) {
-    const studentId = sessionStudentId(user);
-    if (!studentId) return forbidden();
-    scope = { studentId };
-  } else if (!isAdmin(user)) {
-    scope = { student: { subscriberId: user.subscriberId ?? -1 } };
-  }
-
-  try {
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get("id");
-
-    if (id) {
-      const attempt = await prisma.attempt.findFirst({
-        where: { id: parseInt(id), ...scope },
-      });
-
-      if (!attempt) {
-        return NextResponse.json(
-          { error: "Sonuç bulunamadı." },
-          { status: 404 },
-        );
-      }
-
-      return NextResponse.json(attempt, { status: 200 });
-    }
-
-    const attempts = await prisma.attempt.findMany({ where: scope });
-    return NextResponse.json(attempts, { status: 200 });
-  } catch (e) {
-    console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
-  }
-}
 
 // Longest reading time we accept for one test (seconds).
 const MAX_DURATION_SEC = 3 * 60 * 60;
@@ -197,10 +147,6 @@ export async function POST(req: Request) {
     return NextResponse.json(attempt, { status: 200 });
   } catch (err) {
     console.error(err);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(err);
-    return NextResponse.json(
-      { error: userMessage, details: technicalMessage },
-      { status: 500 },
-    );
+    return prismaErrorResponse(err);
   }
 }

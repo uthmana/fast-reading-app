@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/app/(auth)/api/auth/apiAuth";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import {
   DATA_TYPES,
   DATA_TYPE_META,
@@ -38,11 +39,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(rows, { status: 200 });
   } catch (err) {
     console.error("Data export error:", err);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(err);
-    return NextResponse.json(
-      { error: userMessage, details: technicalMessage },
-      { status: 500 },
-    );
+    return prismaErrorResponse(err);
   }
 }
 

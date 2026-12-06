@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Category, StudyGroup } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import {
   STAFF,
@@ -13,6 +12,13 @@ import {
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
+import {
+  optionalId,
+  parseId,
+  parseStudyGroups,
+  readJson,
+  requireId,
+} from "../(utils)/request";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -53,8 +59,15 @@ export async function GET(req: NextRequest) {
     }
 
     if (id) {
+      const categoryId = parseId(id);
+      if (!categoryId) {
+        return NextResponse.json(
+          { error: "Geçersiz kayıt numarası." },
+          { status: 400 },
+        );
+      }
       const category = await prisma.category.findFirst({
-        where: scoped({ id: parseInt(id) }),
+        where: scoped({ id: categoryId }),
       });
 
       if (!category) {
@@ -89,14 +102,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(categories, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -104,8 +110,20 @@ export async function POST(req: Request) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
 
-  const body = await req.json();
-  const { id, title, description, studyGroups } = body;
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
+  const parsedId = optionalId(body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  // Left unchanged on edit when not sent.
+  const description =
+    typeof body.description === "string" ? body.description : undefined;
+  const studyGroups = parseStudyGroups(body.studyGroups ?? []);
+  if (!studyGroups) {
+    return NextResponse.json({ error: "Geçersiz eğitim grubu." }, { status: 400 });
+  }
   // Non-admins always own what they create; they cannot edit global content.
   const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
 
@@ -129,7 +147,7 @@ export async function POST(req: Request) {
             ...(subscriberId ? { subscriberId } : {}),
             studyGroups: {
               deleteMany: {},
-              create: (studyGroups ?? []).map((studyGroup: StudyGroup) => ({
+              create: studyGroups.map((studyGroup) => ({
                 studyGroup,
               })),
             },
@@ -141,6 +159,10 @@ export async function POST(req: Request) {
 
         return NextResponse.json(category, { status: 200 });
       }
+      return NextResponse.json(
+        { error: "Kategori bulunamadı." },
+        { status: 404 },
+      );
     }
 
     const category = await prisma.category.create({
@@ -149,7 +171,7 @@ export async function POST(req: Request) {
         description,
         ...(subscriberId ? { subscriberId } : {}),
         studyGroups: {
-          create: (studyGroups ?? []).map((studyGroup: StudyGroup) => ({
+          create: studyGroups.map((studyGroup) => ({
             studyGroup,
           })),
         },
@@ -161,12 +183,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json(category, { status: 201 });
   } catch (err) {
-    console.log(err);
-
-    return NextResponse.json(
-      { error: "Bu kategori zaten var." },
-      { status: 400 },
-    );
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }
 
@@ -174,43 +192,38 @@ export async function DELETE(req: Request) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
 
-  const { id }: Category = await req.json();
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
   if (!(await isOwned(auth.user, "category", id))) return forbidden();
 
-  try {
-    if (id) {
-      const DEFAULT_CATEGORY_ID_INT = parseInt(
-        process.env.DEFAULT_CATEGORY_ID || "0",
-      );
-
-      if (id === DEFAULT_CATEGORY_ID_INT) {
-        return NextResponse.json(
-          { error: "Bu kategori silinemez" },
-          { status: 400 },
-        );
-      }
-      await prisma.article.updateMany({
-        where: { categoryId: id },
-        data: {
-          categoryId: DEFAULT_CATEGORY_ID_INT,
-        },
-      });
-      await prisma.category.delete({
-        where: { id },
-      });
-      return NextResponse.json({}, { status: 201 });
-    }
-  } catch (err) {
-    console.log(err);
+  // The category's articles move to the default category before it goes.
+  const defaultCategoryId = parseId(process.env.DEFAULT_CATEGORY_ID);
+  if (!defaultCategoryId) {
+    console.error("DEFAULT_CATEGORY_ID is not set: categories can't be deleted");
     return NextResponse.json(
-      {
-        error:
-          "Bu kategori diğer makalelerde kullanılmaktadır. Önce bu makalelerdeki ilişkilendirmeleri kaldırın.",
-      },
-      { status: 400 },
+      { error: "Kategori silme şu anda kullanılamıyor. Lütfen yöneticiye bildirin." },
+      { status: 500 },
     );
+  }
+  if (id === defaultCategoryId) {
+    return NextResponse.json({ error: "Bu kategori silinemez." }, { status: 400 });
+  }
+
+  try {
+    // One transaction: the articles are never moved without the delete.
+    await prisma.$transaction([
+      prisma.article.updateMany({
+        where: { categoryId: id },
+        data: { categoryId: defaultCategoryId },
+      }),
+      prisma.category.delete({ where: { id } }),
+    ]);
+    return NextResponse.json({}, { status: 200 });
+  } catch (err) {
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }

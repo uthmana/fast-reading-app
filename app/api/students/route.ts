@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Student, User } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import { lessonData } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
 import {
@@ -25,6 +24,28 @@ import {
   findUserConflicts,
   saveErrorResponse,
 } from "../(utils)/userConflicts";
+import { deleteStudentRecords } from "../(utils)/deleteStudents";
+import {
+  bool,
+  dateText,
+  optionalId,
+  parseId,
+  parseStudyGroups,
+  readJson,
+  requireId,
+  text,
+} from "../(utils)/request";
+
+const GENDERS = ["MALE", "FEMALE", "OTHER"] as const;
+const parseGender = (v: unknown) =>
+  GENDERS.find((g) => g === v) as (typeof GENDERS)[number] | undefined;
+/** Fee: a whole, non-negative amount; undefined when not sent, null when invalid. */
+const parseFee = (v: unknown) =>
+  v === undefined || v === null || v === ""
+    ? undefined
+    : Number.isSafeInteger(v) && (v as number) >= 0
+      ? (v as number)
+      : null;
 
 /** Thrown inside the create transaction when the kurum has no credit left. */
 class NoCreditError extends Error {}
@@ -50,14 +71,20 @@ export async function GET(req: NextRequest) {
         myTeacherId !== undefined
           ? { AND: [scoped ?? {}, { class: { teacherId: myTeacherId } }] }
           : scoped,
+      // Attempts and lessons are not sent (results come from
+      // /api/progressSummary); lesson completion is only loaded for
+      // ?progresspercent.
       include: {
         user: { omit: OMIT_PASSWORD },
         class: true,
-        attempts: true,
         Subscriber: true,
-        lessons: {
-          include: { LessonExercise: true },
-        },
+        ...(progressParam
+          ? {
+              lessons: {
+                select: { LessonExercise: { select: { isDone: true } } },
+              },
+            }
+          : {}),
       },
       orderBy: {
         user: {
@@ -89,20 +116,14 @@ export async function GET(req: NextRequest) {
           ? Math.round((completedCount / totalLessonExercises.length) * 100)
           : 0;
 
-      return { ...student, progressPercent: lessonsPercent };
+      const { lessons, ...rest } = student;
+      return { ...rest, progressPercent: lessonsPercent };
     });
 
     return NextResponse.json(enhancedData, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -116,7 +137,9 @@ export async function PUT(req: Request) {
   if (auth.error) return auth.error;
   const { user } = auth;
 
-  const body: Student | any = await req.json();
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
   const termsAgreed =
     typeof body.termsAgreed === "boolean" ? body.termsAgreed : undefined;
   const introTestTaken = parseIntroTest(body.introTestTaken);
@@ -148,9 +171,13 @@ export async function PUT(req: Request) {
       ...(nextIntroTest !== undefined ? { introTestTaken: nextIntroTest } : {}),
     };
   } else {
-    const { startDate, endDate, studyGroup } = body;
-    id = body.id;
-    if (!id || !startDate || !endDate || !studyGroup) {
+    const parsedId = requireId(body.id);
+    if (parsedId.error) return parsedId.error;
+    id = parsedId.id;
+    const startDate = dateText(body.startDate);
+    const endDate = dateText(body.endDate);
+    const studyGroup = parseStudyGroups([body.studyGroup])?.[0];
+    if (!startDate || !endDate || !studyGroup) {
       return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
     }
     if (!(await isOwned(user, "student", id))) return forbidden();
@@ -175,11 +202,8 @@ export async function PUT(req: Request) {
 
     return NextResponse.json(student, { status: 200 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-      { error: "Öğrenci bulunamadı." },
-      { status: 400 },
-    );
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }
 
@@ -188,21 +212,26 @@ export async function POST(req: Request) {
   if (auth.error) return auth.error;
   const { user: me } = auth;
 
-  const body: User | any = await req.json();
-  const {
-    id,
-    name,
-    username,
-    password,
-    active,
-    startDate,
-    endDate,
-    studyGroup,
-    classId,
-    gender,
-    fee,
-    introTestTaken,
-  } = body;
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
+  const parsedId = optionalId(body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
+  const name = text(body.name);
+  const username = text(body.username);
+  const password = text(body.password);
+  const active = bool(body.active);
+  const startDate = dateText(body.startDate);
+  const endDate = dateText(body.endDate);
+  const studyGroup = parseStudyGroups([body.studyGroup])?.[0];
+  const classId = parseId(body.classId);
+  const gender = parseGender(body.gender);
+  const fee = parseFee(body.fee);
+  const introTestTaken = parseIntroTest(body.introTestTaken);
+  if (fee === null) {
+    return NextResponse.json({ error: "Geçersiz ücret." }, { status: 400 });
+  }
   // Unique columns: a blank optional e-mail is stored as null, not "".
   const email = blankToNull(body.email);
   const tcId = blankToNull(body.tcId);
@@ -211,13 +240,17 @@ export async function POST(req: Request) {
   // Non-admins always act on their own subscriber (and its credit).
   const subscriberId = tenantSubscriberId(me, body.subscriberId);
   // Registrations are admin-only (see /api/registration).
-  const regno = isAdmin(me) ? body.regno : undefined;
+  const regno = isAdmin(me) ? parseId(body.regno) : null;
 
-  if (!(await isOwned(me, "class", parseInt(classId)))) return forbidden();
+  if (!classId) {
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
+  }
+  if (!(await isOwned(me, "class", classId))) return forbidden();
   // Teachers may only place students in their own classes.
-  if (!(await teacherOwnsClass(me, parseInt(classId)))) return forbidden();
+  if (!(await teacherOwnsClass(me, classId))) return forbidden();
 
   if (
+    !name ||
     !username ||
     !tcId ||
     !password ||
@@ -274,7 +307,7 @@ export async function POST(req: Request) {
                 introTestTaken,
                 fee,
                 class: {
-                  connect: { id: parseInt(classId) },
+                  connect: { id: classId },
                 },
                 Subscriber: {
                   connect: { id: subscriberId },
@@ -285,7 +318,7 @@ export async function POST(req: Request) {
         });
         return NextResponse.json(user, { status: 200 });
       }
-      return NextResponse.json([], { status: 201 });
+      return NextResponse.json({ error: "Öğrenci bulunamadı." }, { status: 404 });
     }
 
     // Checked before the credit is taken, so a clash costs nothing.
@@ -302,7 +335,7 @@ export async function POST(req: Request) {
       });
       if (count === 0) throw new NoCreditError();
 
-      return tx.user.create({
+      const created = await tx.user.create({
         omit: OMIT_PASSWORD,
         data: {
           name,
@@ -311,79 +344,66 @@ export async function POST(req: Request) {
           email,
           password: password,
           role: role,
-          ...(role === "STUDENT"
-            ? {
-                Student: {
-                  create: {
-                    startDate,
-                    endDate,
-                    fee,
-                    introTestTaken,
-                    gender: gender,
-                    studyGroup: studyGroup,
-                    class: {
-                      connect: { id: parseInt(classId) },
-                    },
-                    Subscriber: {
-                      connect: { id: subscriberId },
-                    },
-                  },
-                },
-              }
-            : {}),
+          Student: {
+            create: {
+              startDate,
+              endDate,
+              fee,
+              introTestTaken,
+              gender: gender,
+              studyGroup: studyGroup,
+              class: {
+                connect: { id: classId },
+              },
+              Subscriber: {
+                connect: { id: subscriberId },
+              },
+            },
+          },
         },
         include: {
           Student: true,
         },
       });
-    });
 
-    // If a student was created, automatically assign the first lesson's
-    // exercises to them (create Progress rows with done: false). Other
-    // lessons remain locked until unlocked by completing the current lesson.
-    if (role === "STUDENT" && user.Student) {
-      try {
-        const studentId = user.Student.id;
-        const studentLessons = await prisma.$transaction(
-          lessonData.map((item) =>
-            prisma.lesson.create({
-              data: {
-                ...item,
-                student: {
-                  connect: { id: studentId },
-                },
-                LessonExercise: {
-                  create: item.LessonExercise.map((exercise: any) => ({
-                    ...exercise,
-                    ...(exercise.config != null
-                      ? { config: exercise.config }
-                      : {}),
-                  })),
-                },
-              },
-            }),
-          ),
-        );
-      } catch (e) {
-        console.error("Error assigning first lesson to student:", e);
+      // Every student gets the course lessons (only the first unlocked).
+      // Same transaction, so a student is never left without lessons.
+      const studentId = created.Student!.id;
+      for (const item of lessonData) {
+        await tx.lesson.create({
+          data: {
+            ...item,
+            student: { connect: { id: studentId } },
+            LessonExercise: {
+              create: item.LessonExercise.map((exercise: any) => ({
+                ...exercise,
+                ...(exercise.config != null ? { config: exercise.config } : {}),
+              })),
+            },
+          },
+        });
       }
-    }
+      return created;
+    }, { timeout: 20_000 });
 
-    // If a registration number is provided, mark the registration as processed from the registration form. This is used to track which registrations have been converted into actual student accounts.
+    // Mark the application this student came from as processed. The student
+    // already exists, so a failure here must not report the save as failed.
     if (regno) {
-      await prisma.registration.update({
-        where: { id: parseInt(regno) },
-        data: {
-          isProcessed: true,
-        },
-      });
+      try {
+        await prisma.registration.update({
+          where: { id: regno },
+          data: { isProcessed: true },
+        });
+      } catch (e) {
+        console.error("Could not mark registration as processed:", e);
+      }
     }
 
     return NextResponse.json(user, { status: 201 });
   } catch (err) {
     if (err instanceof NoCreditError) {
       return NextResponse.json(
-        { error: "Krediniz yükseltmemiz gerekiyor" },
+        { error: "Krediniz kalmadı. Lütfen kredi yükleyin." },
         { status: 400 },
       );
     }
@@ -395,24 +415,32 @@ export async function DELETE(req: Request) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
 
-  const { id }: User = await req.json();
-
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
   if (!(await isOwned(auth.user, "student", id))) return forbidden();
   if (!(await teacherOwnsStudent(auth.user, id))) return forbidden();
 
+  const exists = await prisma.student.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!exists) {
+    return NextResponse.json({ error: "Öğrenci bulunamadı." }, { status: 404 });
+  }
+
   try {
-    await prisma.student.delete({
-      where: { id },
-    });
-    return NextResponse.json({}, { status: 201 });
+    // Removes the student's results, lessons and login too (the kurum's
+    // credit is not refunded).
+    await prisma.$transaction((tx) => deleteStudentRecords(tx, [id]));
+    return NextResponse.json({}, { status: 200 });
   } catch (err) {
-    console.log(err);
+    console.error(err);
     return NextResponse.json(
-      { error: "Öğrenci bulunamadı." },
-      { status: 400 },
+      { error: "Öğrenci silinemedi. Lütfen tekrar deneyin." },
+      { status: 500 },
     );
   }
 }
