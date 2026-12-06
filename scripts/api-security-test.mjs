@@ -131,13 +131,11 @@ try {
 section("1. No session → 401 on every endpoint");
 const endpoints = [
   ["GET", "/api/articles"], ["POST", "/api/articles"], ["DELETE", "/api/articles"],
-  ["GET", "/api/attempts"], ["POST", "/api/attempts"],
+  ["POST", "/api/attempts"],
   ["GET", "/api/category"], ["POST", "/api/category"], ["DELETE", "/api/category"],
   ["GET", "/api/classes"], ["POST", "/api/classes"], ["DELETE", "/api/classes"],
-  ["GET", "/api/dashboard"], ["GET", "/api/datatransfers"], ["POST", "/api/datatransfers"],
-  ["GET", "/api/exercises"], ["GET", "/api/lessonExerciseConfig"],
-  ["GET", "/api/lessonExercises"], ["PUT", "/api/lessonExercises"],
-  ["GET", "/api/lessons"], ["POST", "/api/lessons"], ["DELETE", "/api/lessons"],
+  ["GET", "/api/datatransfers"], ["POST", "/api/datatransfers"],
+  ["PUT", "/api/lessonExercises"],
   ["GET", "/api/progressSummary"],
   ["GET", "/api/registration"], ["DELETE", "/api/registration"],
   ["GET", "/api/students"], ["PUT", "/api/students"], ["POST", "/api/students"], ["DELETE", "/api/students"],
@@ -170,19 +168,19 @@ for (const [why, body] of [
 section("2. Role checks → 403");
 const studentDenied = [
   ["GET", "/api/students"], ["GET", "/api/classes"], ["GET", "/api/teachers"],
-  ["GET", "/api/subscribers"], ["GET", "/api/lessonExerciseConfig"], ["GET", "/api/dashboard"],
+  ["GET", "/api/subscribers"],
   ["GET", "/api/datatransfers"], ["GET", "/api/registration"],
   ["POST", "/api/students"], ["DELETE", "/api/students"], ["POST", "/api/teachers"],
   ["DELETE", "/api/teachers"], ["POST", "/api/classes"], ["DELETE", "/api/classes"],
   ["POST", "/api/users"], ["DELETE", "/api/users"], ["POST", "/api/words"], ["DELETE", "/api/words"],
   ["POST", "/api/articles"], ["DELETE", "/api/articles"], ["POST", "/api/category"],
-  ["DELETE", "/api/category"], ["POST", "/api/lessons"], ["DELETE", "/api/lessons"],
+  ["DELETE", "/api/category"],
   ["POST", "/api/datatransfers"], ["DELETE", "/api/registration"],
 ];
 for (const [m, p] of studentDenied) await expect("student denied", "STUDENT", m, p, 403, m === "GET" ? undefined : { id: FAKE });
 
 for (const role of ["SUBSCRIBER", "TEACHER"]) {
-  for (const [m, p] of [["GET", "/api/dashboard"], ["GET", "/api/datatransfers"], ["POST", "/api/datatransfers"],
+  for (const [m, p] of [["GET", "/api/datatransfers"], ["POST", "/api/datatransfers"],
     ["GET", "/api/registration"], ["DELETE", "/api/registration"], ["POST", "/api/users"], ["DELETE", "/api/users"]]) {
     await expect("admin-only", role, m, p, 403, m === "GET" ? undefined : { id: FAKE });
   }
@@ -204,10 +202,38 @@ await expect("users route only creates ADMIN/SUBSCRIBER", "ADMIN", "POST", "/api
   { name: "x", username: `${TAG}-nope`, password: "x", role: "STUDENT" });
 await expect("users route: editing a missing id is not a create", "ADMIN", "POST", "/api/users", 404,
   { id: FAKE, name: "x", username: `${TAG}-nope`, password: "x", role: "ADMIN" });
-await expect("kurum sees its own student's lessons", "SUBSCRIBER_OWN", "GET", `/api/lessons?studentId=${tmp.student.id}`, 200);
-await expect("teacher can't read lessons outside their classes", "TEACHER_OWN", "GET", `/api/lessons?studentId=${tmp.student.id}`, 403);
+await expect("kurum sees its own student's progress", "SUBSCRIBER_OWN", "GET", `/api/progressSummary?studentId=${tmp.student.id}`, 200);
 await expect("teacher can't read progress outside their classes", "TEACHER_OWN", "GET", `/api/progressSummary?studentId=${tmp.student.id}`, 403);
 await expect("teacher can't delete a student outside their classes", "TEACHER_OWN", "DELETE", "/api/students", 403, { id: tmp.student.id });
+
+section("2c. Request bodies and ids are type-checked");
+// Each probe is harmless even if the check regressed: an object id on
+// article delete can only make Prisma throw (delete needs a unique id).
+{
+  const res = await fetch(BASE + "/api/words", {
+    method: "DELETE",
+    headers: { "content-type": "application/json", cookie: `next-auth.session-token=${T.ADMIN}` },
+    body: "{not json",
+  });
+  results.push({ ok: res.status === 400, label: "[ADMIN] DELETE /api/words — malformed JSON → 400", why: `got ${res.status}` });
+}
+await expect("object id is not a Prisma filter", "ADMIN", "DELETE", "/api/articles", 400, { id: { gt: 0 } });
+await expect("text id rejected", "ADMIN", "DELETE", "/api/category", 400, { id: "abc" });
+await expect("array body rejected", "ADMIN", "DELETE", "/api/classes", 400, [1, 2]);
+await expect("non-numeric ?id → 400, not 500", "ADMIN", "GET", "/api/articles?id=abc", 400);
+await expect("username filter can't search other kurums' users", "SUBSCRIBER_OWN", "POST", "/api/students",
+  (r) => (r.status === 400 && !JSON.stringify(r.json ?? {}).includes("fields")) || `status ${r.status} ${r.text.slice(0, 80)}`,
+  { name: "x", username: { startsWith: "a" }, tcId: "1", password: "x", startDate: "2026-01-01", endDate: "2026-12-31",
+    studyGroup: "GENEL", classId: tmp.class.id, gender: "MALE" });
+
+section("2d. Removed endpoints stay removed");
+// Unused routes were deleted; GET was removed where only POST/PUT is used.
+for (const p of ["/api/exercises", "/api/lessonExerciseConfig", "/api/dashboard", "/api/lessons"]) {
+  await expect("route removed → 404", "ADMIN", "GET", p, 404);
+}
+for (const p of ["/api/attempts", "/api/lessonExercises"]) {
+  await expect("GET removed → 405", "ADMIN", "GET", p, 405);
+}
 
 // ---------------------------------------------------------------- 3. where filters
 section("3. Malicious ?where= filters → 400");
@@ -225,7 +251,7 @@ const bad = [
   ["articles?random=true", { studyGroups: { some: {} } }], ["articles?random=true", { hasQuestion: "yes" }],
   ["articles?random=true", { subscriberId: 1 }],
   ["students", { userId: 1 }], ["students", { user: { password: "x" } }],
-  ["category", { subscriberId: 1 }], ["lessonExerciseConfig", { isDone: true }],
+  ["category", { subscriberId: 1 }],
 ];
 for (const [route, w] of bad) {
   const sep = route.includes("?") ? "&" : "?";
@@ -252,7 +278,7 @@ await expect("word limit capped at 100", "ADMIN", "GET", `/api/words?onlywords=t
 // ---------------------------------------------------------------- 5. tenant isolation
 section("5. Tenant isolation (subscriber 999999 owns nothing)");
 for (const role of ["SUBSCRIBER", "TEACHER"]) {
-  for (const p of ["/api/students", "/api/classes", "/api/teachers", "/api/subscribers", "/api/lessonExerciseConfig", "/api/users"]) {
+  for (const p of ["/api/students", "/api/classes", "/api/teachers", "/api/subscribers", "/api/users"]) {
     // /api/users also returns the caller's own account.
     const others = (j) => asList(j)?.filter((u) => !(p === "/api/users" && u.id === ownUserId[role]));
     await expect("sees no other tenant's rows", role, "GET", p,
@@ -281,7 +307,6 @@ const realIds = adminStudents.filter((s) => s.id !== tmp.student.id).slice(0, 3)
 for (const id of realIds) {
   await expect(`other tenant's student ${id} progress`, "SUBSCRIBER", "GET", `/api/progressSummary?studentId=${id}`, 403);
   await expect(`other tenant's student ${id} attempts`, "TEACHER", "GET", `/api/progressSummary?studentId=${id}&attempts=true`, 403);
-  await expect(`other tenant's student ${id} lessons`, "TEACHER", "GET", `/api/lessons?studentId=${id}`, 403);
 }
 if (!realIds.length) results.push({ ok: true, label: "(no real students in DB — cross-tenant id checks skipped)", why: "skip" });
 
@@ -320,7 +345,7 @@ await expect("body id ignored: updates own record only", "STUDENT", "PUT", "/api
 // ---------------------------------------------------------------- 7. password leaks
 section("7. No passwords in API responses");
 for (const p of ["/api/users", "/api/students", "/api/teachers", "/api/subscribers", "/api/classes", "/api/registration",
-  "/api/dashboard", `/api/users?where=${q({ username: "admin" })}`]) {
+  `/api/users?where=${q({ username: "admin" })}`]) {
   await expect("no password key", "ADMIN", "GET", p,
     (r) => (r.status < 500 && !/"password"\s*:/.test(r.text)) || `status ${r.status}, password key present=${/"password"\s*:/.test(r.text)}`);
 }

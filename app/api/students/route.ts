@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Student, User } from "@prisma/client";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import { lessonData } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
@@ -26,6 +25,27 @@ import {
   saveErrorResponse,
 } from "../(utils)/userConflicts";
 import { deleteStudentRecords } from "../(utils)/deleteStudents";
+import {
+  bool,
+  dateText,
+  optionalId,
+  parseId,
+  parseStudyGroups,
+  readJson,
+  requireId,
+  text,
+} from "../(utils)/request";
+
+const GENDERS = ["MALE", "FEMALE", "OTHER"] as const;
+const parseGender = (v: unknown) =>
+  GENDERS.find((g) => g === v) as (typeof GENDERS)[number] | undefined;
+/** Fee: a whole, non-negative amount; undefined when not sent, null when invalid. */
+const parseFee = (v: unknown) =>
+  v === undefined || v === null || v === ""
+    ? undefined
+    : Number.isSafeInteger(v) && (v as number) >= 0
+      ? (v as number)
+      : null;
 
 /** Thrown inside the create transaction when the kurum has no credit left. */
 class NoCreditError extends Error {}
@@ -117,7 +137,9 @@ export async function PUT(req: Request) {
   if (auth.error) return auth.error;
   const { user } = auth;
 
-  const body: Student | any = await req.json();
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
   const termsAgreed =
     typeof body.termsAgreed === "boolean" ? body.termsAgreed : undefined;
   const introTestTaken = parseIntroTest(body.introTestTaken);
@@ -149,9 +171,13 @@ export async function PUT(req: Request) {
       ...(nextIntroTest !== undefined ? { introTestTaken: nextIntroTest } : {}),
     };
   } else {
-    const { startDate, endDate, studyGroup } = body;
-    id = body.id;
-    if (!id || !startDate || !endDate || !studyGroup) {
+    const parsedId = requireId(body.id);
+    if (parsedId.error) return parsedId.error;
+    id = parsedId.id;
+    const startDate = dateText(body.startDate);
+    const endDate = dateText(body.endDate);
+    const studyGroup = parseStudyGroups([body.studyGroup])?.[0];
+    if (!startDate || !endDate || !studyGroup) {
       return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
     }
     if (!(await isOwned(user, "student", id))) return forbidden();
@@ -176,11 +202,8 @@ export async function PUT(req: Request) {
 
     return NextResponse.json(student, { status: 200 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-      { error: "Öğrenci bulunamadı." },
-      { status: 400 },
-    );
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }
 
@@ -189,21 +212,26 @@ export async function POST(req: Request) {
   if (auth.error) return auth.error;
   const { user: me } = auth;
 
-  const body: User | any = await req.json();
-  const {
-    id,
-    name,
-    username,
-    password,
-    active,
-    startDate,
-    endDate,
-    studyGroup,
-    classId,
-    gender,
-    fee,
-    introTestTaken,
-  } = body;
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
+  const parsedId = optionalId(body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
+  const name = text(body.name);
+  const username = text(body.username);
+  const password = text(body.password);
+  const active = bool(body.active);
+  const startDate = dateText(body.startDate);
+  const endDate = dateText(body.endDate);
+  const studyGroup = parseStudyGroups([body.studyGroup])?.[0];
+  const classId = parseId(body.classId);
+  const gender = parseGender(body.gender);
+  const fee = parseFee(body.fee);
+  const introTestTaken = parseIntroTest(body.introTestTaken);
+  if (fee === null) {
+    return NextResponse.json({ error: "Geçersiz ücret." }, { status: 400 });
+  }
   // Unique columns: a blank optional e-mail is stored as null, not "".
   const email = blankToNull(body.email);
   const tcId = blankToNull(body.tcId);
@@ -212,13 +240,17 @@ export async function POST(req: Request) {
   // Non-admins always act on their own subscriber (and its credit).
   const subscriberId = tenantSubscriberId(me, body.subscriberId);
   // Registrations are admin-only (see /api/registration).
-  const regno = isAdmin(me) ? body.regno : undefined;
+  const regno = isAdmin(me) ? parseId(body.regno) : null;
 
-  if (!(await isOwned(me, "class", parseInt(classId)))) return forbidden();
+  if (!classId) {
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
+  }
+  if (!(await isOwned(me, "class", classId))) return forbidden();
   // Teachers may only place students in their own classes.
-  if (!(await teacherOwnsClass(me, parseInt(classId)))) return forbidden();
+  if (!(await teacherOwnsClass(me, classId))) return forbidden();
 
   if (
+    !name ||
     !username ||
     !tcId ||
     !password ||
@@ -275,7 +307,7 @@ export async function POST(req: Request) {
                 introTestTaken,
                 fee,
                 class: {
-                  connect: { id: parseInt(classId) },
+                  connect: { id: classId },
                 },
                 Subscriber: {
                   connect: { id: subscriberId },
@@ -321,7 +353,7 @@ export async function POST(req: Request) {
               gender: gender,
               studyGroup: studyGroup,
               class: {
-                connect: { id: parseInt(classId) },
+                connect: { id: classId },
               },
               Subscriber: {
                 connect: { id: subscriberId },
@@ -359,7 +391,7 @@ export async function POST(req: Request) {
     if (regno) {
       try {
         await prisma.registration.update({
-          where: { id: parseInt(regno) },
+          where: { id: regno },
           data: { isProcessed: true },
         });
       } catch (e) {
@@ -383,11 +415,11 @@ export async function DELETE(req: Request) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
 
-  const { id }: User = await req.json();
-
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
   if (!(await isOwned(auth.user, "student", id))) return forbidden();
   if (!(await teacherOwnsStudent(auth.user, id))) return forbidden();
 

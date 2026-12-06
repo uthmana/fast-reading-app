@@ -1,43 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
+import { NextResponse } from "next/server";
+import { parseId, readJson } from "../(utils)/request";
 import prisma from "@/prisma/prisma";
 import { forbidden, requireAuth, sessionStudentId } from "@/app/(auth)/api/auth/apiAuth";
 import { testExerciseVariant } from "@/app/(ogrenci)/ogrenci/(utils)/constants/exerciseTests";
-
-export async function GET(req: NextRequest) {
-  const auth = await requireAuth();
-  if (auth.error) return auth.error;
-
-  const { searchParams } = new URL(req.url);
-  const idsParam = searchParams.get("ids");
-  let ids: string[] = [];
-  try {
-    if (idsParam) {
-      ids = decodeURIComponent(idsParam)
-        .split(",")
-        .map((id) => id.trim());
-      if (!ids.length) {
-        return NextResponse.json(
-          { error: "Egzersiz bulunamadı." },
-          { status: 404 },
-        );
-      }
-
-      const exercises = await prisma.exercise.findMany({
-        where: {
-          id: { in: ids?.map((item) => parseInt(item)) },
-        },
-      });
-      return NextResponse.json(exercises, { status: 200 });
-    }
-
-    const exercises = await prisma.exercise.findMany();
-    return NextResponse.json(exercises, { status: 200 });
-  } catch (e) {
-    console.error("Prisma Error:", e);
-    return prismaErrorResponse(e);
-  }
-}
 
 // Allowance for clock and network delay on the minimum time check.
 const SLACK_SEC = 5;
@@ -52,8 +17,10 @@ export async function PUT(req: Request) {
   if (!studentId) return forbidden();
 
   try {
-    const body = await req.json();
-    const { id, lessonId } = body;
+    const json = await readJson(req);
+    if (json.error) return json.error;
+    const id = parseId(json.body.id);
+    const lessonId = parseId(json.body.lessonId);
 
     if (!id || !lessonId) {
       return NextResponse.json(
@@ -99,11 +66,16 @@ export async function PUT(req: Request) {
       }
     }
 
-    // Mark exercise as done
-    const updatedExercise = await prisma.lessonExercise.update({
-      where: { id },
-      data: { isDone: true },
-    });
+    // Mark exercise as done. An exercise that is already done isn't written
+    // again: that would move updatedAt, which is also the completion date
+    // the certificate shows. The unlock below still runs, so a repeat call
+    // repairs a next lesson left locked by an interrupted save.
+    const updatedExercise = owned.isDone
+      ? await prisma.lessonExercise.findUnique({ where: { id } })
+      : await prisma.lessonExercise.update({
+          where: { id },
+          data: { isDone: true },
+        });
 
     // Check if ANY unfinished exercise exists
     const unfinishedExercise = await prisma.lessonExercise.findFirst({

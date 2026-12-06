@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Article } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import prisma from "@/prisma/prisma";
 import {
   STAFF,
@@ -12,6 +12,13 @@ import {
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
+import {
+  optionalId,
+  parseId,
+  parseStudyGroups,
+  readJson,
+  requireId,
+} from "../(utils)/request";
 import { withoutAnswers } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 
@@ -37,8 +44,15 @@ export async function GET(req: NextRequest) {
     const studyGroup = user?.student?.studyGroup;
 
     if (id) {
+      const articleId = parseId(id);
+      if (!articleId) {
+        return NextResponse.json(
+          { error: "Geçersiz kayıt numarası." },
+          { status: 400 },
+        );
+      }
       const article = await prisma.article.findFirst({
-        where: scoped({ id: parseInt(id) }),
+        where: scoped({ id: articleId }),
       });
 
       if (!article) {
@@ -54,9 +68,16 @@ export async function GET(req: NextRequest) {
     // Options for the article dropdown: titles only. The chosen article is
     // then loaded by id.
     if (categoryId) {
+      const parsedCategoryId = parseId(categoryId);
+      if (!parsedCategoryId) {
+        return NextResponse.json(
+          { error: "Geçersiz kategori." },
+          { status: 400 },
+        );
+      }
       const article = await prisma.article.findMany({
         where: scoped({
-          categoryId: parseInt(categoryId),
+          categoryId: parsedCategoryId,
           ...(hasQuestion === "true" ? { hasQuestion: true } : {}),
           ...(studyGroup && {
             studyGroups: {
@@ -154,17 +175,28 @@ export async function POST(req: Request) {
   if (auth.error) return auth.error;
   const { user } = auth;
 
-  const body: Article | any = await req.json();
-  const {
-    id,
-    title,
-    description,
-    studyGroups,
-    categoryId,
-    hasQuestion,
-    active,
-    tests,
-  } = body;
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
+  const parsedId = optionalId(body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const description =
+    typeof body.description === "string" ? body.description : "";
+  const categoryId = parseId(body.categoryId);
+  const active = typeof body.active === "boolean" ? body.active : undefined;
+  // Questions are a JSON list; anything else would break the reading tests.
+  const tests: unknown[] | undefined =
+    body.tests == null ? undefined : body.tests;
+  if (tests !== undefined && !Array.isArray(tests)) {
+    return NextResponse.json({ error: "Geçersiz soru listesi." }, { status: 400 });
+  }
+  const studyGroups =
+    body.studyGroups == null ? [] : parseStudyGroups(body.studyGroups);
+  if (!studyGroups) {
+    return NextResponse.json({ error: "Geçersiz eğitim grubu." }, { status: 400 });
+  }
   // Non-admins always own what they create; they cannot edit global content.
   const subscriberId = tenantSubscriberId(user, body.subscriberId);
 
@@ -172,7 +204,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
   const category = await prisma.category.findFirst({
-    where: scopeContentWhere(user, { id: parseInt(categoryId) }),
+    where: scopeContentWhere(user, { id: categoryId }),
     select: { id: true },
   });
   if (!category) return forbidden();
@@ -191,21 +223,20 @@ export async function POST(req: Request) {
             description,
             studyGroups: {
               deleteMany: {},
-              create: studyGroups?.map((sg: any) => ({
-                studyGroup: typeof sg === "string" ? sg : sg.studyGroup,
-              })),
+              create: studyGroups.map((studyGroup) => ({ studyGroup })),
             },
             ...(subscriberId ? { subscriberId } : null),
-            hasQuestion: tests?.length > 0 ? true : false,
+            hasQuestion: !!tests?.length,
             active,
-            tests: tests,
+            tests: tests as Prisma.InputJsonValue | undefined,
             category: {
-              connect: { id: parseInt(categoryId) },
+              connect: { id: categoryId },
             },
           },
         });
         return NextResponse.json(article, { status: 200 });
       }
+      return NextResponse.json({ error: "Metin bulunamadı." }, { status: 404 });
     }
 
     const article = await prisma.article.create({
@@ -213,26 +244,21 @@ export async function POST(req: Request) {
         title,
         description,
         studyGroups: {
-          create: studyGroups?.map((sg: any) => ({
-            studyGroup: typeof sg === "string" ? sg : sg.studyGroup,
-          })),
+          create: studyGroups.map((studyGroup) => ({ studyGroup })),
         },
         ...(subscriberId ? { subscriberId } : null),
-        hasQuestion: tests?.length > 0 ? true : false,
+        hasQuestion: !!tests?.length,
         active,
-        tests: tests,
+        tests: tests as Prisma.InputJsonValue | undefined,
         category: {
-          connect: { id: parseInt(categoryId) },
+          connect: { id: categoryId },
         },
       },
     });
     return NextResponse.json(article, { status: 201 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-      { error: "Bu başlıkla bir metin zaten var." },
-      { status: 400 },
-    );
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }
 
@@ -240,24 +266,18 @@ export async function DELETE(req: Request) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
 
-  const { id }: Article = await req.json();
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
   if (!(await isOwned(auth.user, "article", id))) return forbidden();
 
   try {
-    if (id) {
-      await prisma.article.delete({
-        where: { id },
-      });
-      return NextResponse.json({}, { status: 200 });
-    }
+    await prisma.article.delete({ where: { id } });
+    return NextResponse.json({}, { status: 200 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-      { error: "Metin bulunamadı." },
-      { status: 400 },
-    );
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }

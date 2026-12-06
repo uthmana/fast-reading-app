@@ -3,8 +3,8 @@ import { isCourseComplete } from "@/app/(sertifika)/sertifika/completion";
 
 /**
  * A student's lesson by order, plus whether the whole course is complete
- * (every exercise done; see `isCourseComplete`). Same shape as
- * `/api/lessons?order=&studentId=` (JSON round-trip keeps dates as strings).
+ * (every exercise done; see `isCourseComplete`). A JSON round-trip keeps
+ * dates as strings.
  * With no numeric order, returns the latest unlocked lesson. Without a
  * student (staff previewing), returns the default lessons
  * (`studentId: null`) and never reports them as complete.
