@@ -1,7 +1,7 @@
 import prisma from "@/prisma/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma, Words } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import {
   STAFF,
   forbidden,
@@ -130,14 +130,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(words, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 

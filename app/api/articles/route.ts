@@ -13,7 +13,7 @@ import {
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
 import { withoutAnswers } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -145,14 +145,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(articles.map(forUser), { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -258,7 +251,7 @@ export async function DELETE(req: Request) {
       await prisma.article.delete({
         where: { id },
       });
-      return NextResponse.json({}, { status: 201 });
+      return NextResponse.json({}, { status: 200 });
     }
   } catch (err) {
     console.log(err);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/prisma";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import { getProgressSummary } from "@/app/(ogrenci)/ogrenci/(utils)/api/getProgressSummary";
 import {
   STAFF,
@@ -61,10 +61,6 @@ export async function GET(req: NextRequest) {
       status: 200,
     });
   } catch (e) {
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      { error: userMessage, details: technicalMessage },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }

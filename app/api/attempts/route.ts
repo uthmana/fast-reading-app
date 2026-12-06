@@ -1,7 +1,7 @@
 import prisma from "@/prisma/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import type { TestType } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import {
   STAFF,
   forbidden,
@@ -10,6 +10,7 @@ import {
   requireAuth,
   scopeContentWhere,
   sessionStudentId,
+  sessionTeacherId,
   type AuthUser,
 } from "@/app/(auth)/api/auth/apiAuth";
 import {
@@ -32,7 +33,14 @@ export async function GET(req: NextRequest) {
     if (!studentId) return forbidden();
     scope = { studentId };
   } else if (!isAdmin(user)) {
-    scope = { student: { subscriberId: user.subscriberId ?? -1 } };
+    // Teachers: only students in classes assigned to them.
+    const myTeacherId = await sessionTeacherId(user);
+    scope = {
+      student: {
+        subscriberId: user.subscriberId ?? -1,
+        ...(myTeacherId !== undefined ? { class: { teacherId: myTeacherId } } : {}),
+      },
+    };
   }
 
   try {
@@ -58,14 +66,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(attempts, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -197,10 +198,6 @@ export async function POST(req: Request) {
     return NextResponse.json(attempt, { status: 200 });
   } catch (err) {
     console.error(err);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(err);
-    return NextResponse.json(
-      { error: userMessage, details: technicalMessage },
-      { status: 500 },
-    );
+    return prismaErrorResponse(err);
   }
 }

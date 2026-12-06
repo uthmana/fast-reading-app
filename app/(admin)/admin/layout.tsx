@@ -32,7 +32,8 @@ export default async function RootLayout({
   // Second line of defence after middleware: only staff may render the panel.
   const session = await getAdminSession();
   const role = session?.user?.role;
-  if (!role) redirect("/kurum-giris");
+  // blocked: deactivated, deleted or given another role since logging in.
+  if (!role || session.user.blocked) redirect("/kurum-giris");
   if (!(STAFF as readonly string[]).includes(role)) redirect("/ogrenci");
 
   // Credit badge in the navbar (non-admins only).
