@@ -1,11 +1,13 @@
 "use client";
-import { bulkDelete } from "../(utils)/lib/fetchData/fetchData";
+import { useRouter } from "next/navigation";
+import { usePropState } from "../(utils)/hooks/usePropState";
 
 import React, { useState } from "react";
 import { AuthDataTypes, CategoryTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
+import { useRowDelete } from "../(utils)/hooks/useRowDelete";
 import Popup from "../(utils)/components/popup/popup";
 
 type Props = {
@@ -14,11 +16,17 @@ type Props = {
 };
 
 export default function CategoryClient({ categories: categoryData, authData }: Props) {
-  const [isLoading, setIsloading] = useState(false);
-  const [categories, setCategories] = useState(categoryData);
+  const router = useRouter();
+  const [categories, setCategories] = usePropState(categoryData);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
-  const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
+  const { isSubmitting, resError, resetError, handleFormSubmit } =
+    useFormHandler();
+  const { deleteOne, deleteMany, isDeleting } = useRowDelete({
+    apiPath: "/api/category",
+    onDeleted: (ids) =>
+      setCategories((prev: any) => prev.filter((row: any) => !ids.includes(row.id))),
+  });
   const [data, setData] = useState({
     title: "",
     description: "",
@@ -27,6 +35,9 @@ export default function CategoryClient({ categories: categoryData, authData }: P
 
   const handleAction = async (actionType: string, info: any) => {
     const currentUser = info?.row?.original;
+    if (actionType === "add" || actionType === "edit") resetError();
+    if (actionType === "bulkDelete") return deleteMany(info?.rows);
+    if (actionType === "delete") return deleteOne(currentUser);
     if (actionType === "add") {
       setData({
         title: "",
@@ -47,57 +58,13 @@ export default function CategoryClient({ categories: categoryData, authData }: P
       });
       setIsShowPopUp(true);
     }
-    if (actionType === "bulkDelete") {
-      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
-      if (!ids.length) return;
-      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`)) return;
-      setIsloading(true);
-      const { deleted, failed } = await bulkDelete("/api/category", ids);
-      setCategories((prev: any) =>
-        prev.filter((val: any) => !deleted.includes(val.id)),
-      );
-      setIsloading(false);
-      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
-      return;
-    }
-    if (actionType === "delete") {
-      if (confirm("Silmek istediğini emin misin ?")) {
-        try {
-          setIsloading(true);
-          const res = await fetch("/api/category", {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: currentUser.id }),
-          });
-
-          if (res.ok) {
-            await res.json();
-            setCategories(
-              [...categories].filter((val: any) => val.id !== currentUser.id),
-            );
-            setIsloading(false);
-          }
-
-          if (!res.ok) {
-            const errorData = await res.json();
-            console.error(errorData.error || "Silme işlemi başarısız");
-            alert(`${errorData.error || "Silme işlemi başarısız"}`);
-            setIsloading(false);
-          }
-        } catch (error) {
-          setIsloading(false);
-          console.error(error);
-          return;
-        }
-      }
-    }
   };
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/category";
-      }
+      // Reload the server data (rows and the navbar credit) in place.
+      setIsShowPopUp(false);
+      router.refresh();
     }
   };
 
@@ -105,7 +72,7 @@ export default function CategoryClient({ categories: categoryData, authData }: P
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
+          exportFileName="kategoriler.xlsx"
           tableData={categories}
           columnKey={
             userData?.role === "ADMIN"
@@ -114,7 +81,7 @@ export default function CategoryClient({ categories: categoryData, authData }: P
           }
           onAction={handleAction}
           onAdd={handleAction}
-          isLoading={isLoading}
+          isLoading={isDeleting}
           showAddButton={canCreate}
           showEditRow={canEdit}
           enableBulkDelete={canDelete}
@@ -126,7 +93,7 @@ export default function CategoryClient({ categories: categoryData, authData }: P
         <Popup
           show={isShowPopUp}
           onClose={() => setIsShowPopUp(false)}
-          title="Kategori Ekle"
+          title={data?.id ? "Kategori Düzenle" : "Kategori Ekle"}
         >
           <FormBuilder
             id={"category"}

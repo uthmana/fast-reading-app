@@ -1,6 +1,6 @@
 "use client";
-import { bulkDelete } from "../(utils)/lib/fetchData/fetchData";
-
+import { usePropState } from "../(utils)/hooks/usePropState";
+import { useRowDelete } from "../(utils)/hooks/useRowDelete";
 import React, { useState } from "react";
 import { AuthDataTypes, RegistrationTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
@@ -16,57 +16,24 @@ export default function RegistrationClient({
   registrations: allRegistrations,
   authData,
 }: Props) {
-  const [isLoading, setIsloading] = useState(false);
-  const [registrations, setRegistrations] = useState(allRegistrations ?? []);
+  const [registrations, setRegistrations] = usePropState(allRegistrations ?? []);
   const [selectedRegistration, setSelectedRegistration] =
     useState<RegistrationTypes | null>(null);
   const { canView, canDelete, userData } = authData;
+  const { deleteOne, deleteMany, isDeleting } = useRowDelete({
+    apiPath: "/api/registration",
+    onDeleted: (ids) =>
+      setRegistrations((prev: any) =>
+        prev.filter((row: any) => !ids.includes(row.id)),
+      ),
+  });
   const [isShowApplicationDetailPopUp, setIsShowApplicationDetailPopUp] =
     useState(false);
 
   const handleAction = async (actionType: string, info: any) => {
     const currentUser = info?.row?.original;
-
-    if (actionType === "bulkDelete") {
-      const ids: number[] = (info?.rows ?? []).map((row: any) => row.id);
-      if (!ids.length) return;
-      if (!confirm(`${ids.length} kaydı silmek istediğine emin misin ?`))
-        return;
-      setIsloading(true);
-      const { deleted, failed } = await bulkDelete("/api/registration", ids);
-      setRegistrations((prev: any) =>
-        prev.filter((val: any) => !deleted.includes(val.id)),
-      );
-      setIsloading(false);
-      if (failed.length) alert(`${failed.length} kayıt silinemedi.`);
-      return;
-    }
-    if (actionType === "delete") {
-      if (confirm("Silmek istediğini emin misin ?")) {
-        try {
-          setIsloading(true);
-          const res = await fetch("/api/registration", {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: currentUser.id }),
-          });
-
-          if (res.ok) {
-            await res.json();
-            setRegistrations(
-              [...registrations].filter(
-                (val: any) => val.id !== currentUser.id,
-              ),
-            );
-            setIsloading(false);
-          }
-        } catch (error) {
-          setIsloading(false);
-          console.error(error);
-          return;
-        }
-      }
-    }
+    if (actionType === "bulkDelete") return deleteMany(info?.rows);
+    if (actionType === "delete") return deleteOne(currentUser);
 
     if (actionType === "showApplicationDetail") {
       setSelectedRegistration(currentUser);
@@ -78,8 +45,8 @@ export default function RegistrationClient({
     <div className="w-full">
       {userData?.role === "ADMIN" || canView ? (
         <TableBuilder
-          isLoading={isLoading}
-          key={isLoading}
+          exportFileName="basvurular.xlsx"
+          isLoading={isDeleting}
           tableData={registrations}
           showAddButton={false}
           columnKey="registrationColumn"

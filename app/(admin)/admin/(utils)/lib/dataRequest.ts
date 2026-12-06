@@ -7,6 +7,7 @@ import {
   DashboardStats,
   TeacherTypes,
 } from "./dataModel";
+import type { ListParams } from "./listParams";
 import { VIDEO_LOCKED_MENU_LINKS } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/menuVideos";
 
 type Props = {
@@ -43,38 +44,6 @@ const withSubscriberNames = async <T extends { subscriberId: number | null }>(
   }));
 };
 
-// ADMIN: all articles (every kurum + global). SUBSCRIBER/TEACHER: only
-// their kurum's articles (global ones are hidden here, not editable).
-export const getArticles = async ({ role, subscriberId }: Props) => {
-  try {
-    let where: Prisma.ArticleWhereInput;
-    if (role === "ADMIN") {
-      where = {};
-    } else if (
-      (role === "SUBSCRIBER" || role === "TEACHER") &&
-      typeof subscriberId === "number"
-    ) {
-      where = { subscriberId };
-    } else {
-      return [];
-    }
-
-    const articles = await prisma.article.findMany({
-      where,
-      orderBy: { updatedAt: "desc" },
-      include: {
-        studyGroups: true,
-        category: {
-          select: { id: true, title: true },
-        },
-      },
-    });
-    return await withSubscriberNames(articles);
-  } catch (error) {
-    console.error("Error fetching articles:", error);
-    return [];
-  }
-};
 // ADMIN: one row per kurum (credit, price). SUBSCRIBER: their students'
 // fees. TEACHER: fees of students in their own classes (same scope as
 // getStudents). Only the billing columns are selected: no user record, so
@@ -197,17 +166,19 @@ export const getClasses = async ({
       where,
       orderBy: { createdAt: "desc" },
       include: {
-        students: true,
+        // The table only shows how many students a class has.
+        _count: { select: { students: true } },
         subscriber: {
-          include: {
+          select: {
             users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
           },
         },
       },
     });
 
-    return classes.map((item) => ({
+    return classes.map(({ _count, ...item }) => ({
       ...item,
+      students: _count.students,
       subscriberName: item.subscriber?.users?.[0]?.name ?? "-",
     }));
   } catch (error) {
@@ -264,17 +235,19 @@ export const getStudents = async ({
       return [];
     }
 
-    let students = await prisma.student.findMany({
+    // Only what the table and the edit form read. Attempts load on demand
+    // in the "Eğitim Sonuçları" popup (/api/progressSummary?attempts=true),
+    // and lessons only carry `isDone` for the progress column.
+    const students = await prisma.student.findMany({
       where,
       include: {
         user: true,
-        class: true,
-        attempts: true,
+        class: { select: { name: true } },
         lessons: {
-          include: { LessonExercise: true },
+          select: { LessonExercise: { select: { isDone: true } } },
         },
         Subscriber: {
-          include: {
+          select: {
             users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
           },
         },
@@ -286,28 +259,16 @@ export const getStudents = async ({
       },
     });
 
-    if (!students || !students.length) {
-      return [];
-    }
-
-    const enhancedData = students?.map((student: any) => {
-      const totalLessonExercises = student?.lessons?.flatMap(
-        (lesson: any) => lesson.LessonExercise,
-      );
-
-      const completedCount = totalLessonExercises.filter(
-        (exercise: any) => exercise.isDone,
-      ).length;
-
-      const lessonsPercent =
-        totalLessonExercises.length > 0
-          ? Math.round((completedCount / totalLessonExercises.length) * 100)
+    return students.map(({ lessons, ...student }) => {
+      const exercises = lessons.flatMap((lesson) => lesson.LessonExercise);
+      const completedCount = exercises.filter((e) => e.isDone).length;
+      const progressPercent =
+        exercises.length > 0
+          ? Math.round((completedCount / exercises.length) * 100)
           : 0;
 
-      return { ...student, progressPercent: lessonsPercent };
+      return { ...student, progressPercent };
     });
-
-    return enhancedData;
   } catch (error) {
     console.error("Error fetching students:", error);
     return [];
@@ -338,7 +299,7 @@ export const getTeachers = async ({
       include: {
         user: true,
         subscriber: {
-          include: {
+          select: {
             users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
           },
         },
@@ -381,40 +342,179 @@ export const getUsers = async ({
     return await prisma.user.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      include: { Subscriber: true },
+      // The credit cell and the user form read only these.
+      include: {
+        Subscriber: { select: { id: true, credit: true, price: true } },
+      },
     });
   } catch (error) {
     console.error("Error fetching users:", error);
     return [];
   }
 };
-// ADMIN: all words (every kurum + global). SUBSCRIBER/TEACHER: only
-// their kurum's words (global ones are hidden here, not editable).
-export const getWords = async ({ role, subscriberId }: Props) => {
-  try {
-    let where: Prisma.WordsWhereInput;
-    if (role === "ADMIN") {
-      where = {};
-    } else if (
-      (role === "SUBSCRIBER" || role === "TEACHER") &&
-      typeof subscriberId === "number"
-    ) {
-      where = { subscriberId };
-    } else {
-      return [];
-    }
+// ---------------------------------------------------------------- paged lists
+// Words and Articles are too many to send whole: the table pages, searches
+// and sorts on the server (see `parseListParams`). The same query without
+// `page` feeds the Excel export.
 
-    const words = await prisma.words.findMany({
-      where,
-      orderBy: { updatedAt: "desc" },
-      include: {
-        studyGroups: true,
-      },
-    });
-    return await withSubscriberNames(words);
+/** Columns the Words table can sort by (the others are relation columns). */
+export const WORDS_SORTABLE = ["id", "word", "similarWord", "wpc", "lpw"];
+/** Columns the Articles table can sort by. */
+export const ARTICLES_SORTABLE = ["id", "title", "hasQuestion", "active"];
+
+type ListQuery = Pick<ListParams, "q" | "sort" | "dir"> & {
+  /** Omitted: every matching row (Excel export). */
+  page?: number;
+  size?: number;
+};
+
+export type Paged<T> = { rows: T[]; total: number; page: number };
+
+// ADMIN: every kurum + global. SUBSCRIBER/TEACHER: only their kurum's rows
+// (global ones are hidden here, not editable). Null: nothing to show.
+const contentScope = ({ role, subscriberId }: Props) => {
+  if (role === "ADMIN") return {};
+  if (
+    (role === "SUBSCRIBER" || role === "TEACHER") &&
+    typeof subscriberId === "number"
+  ) {
+    return { subscriberId };
+  }
+  return null;
+};
+
+/**
+ * Runs a paged query: count and rows together. A page past the end (e.g.
+ * after deleting the last rows) falls back to the last page.
+ */
+async function pagedQuery<T>(
+  query: ListQuery,
+  count: () => Promise<number>,
+  findPage: (args: { skip?: number; take?: number }) => Promise<T[]>,
+): Promise<Paged<T>> {
+  if (!query.page || !query.size) {
+    const rows = await findPage({});
+    return { rows, total: rows.length, page: 1 };
+  }
+  const { size } = query;
+  let page = query.page;
+  const [total, rows] = await Promise.all([
+    count(),
+    findPage({ skip: (page - 1) * size, take: size }),
+  ]);
+  const lastPage = Math.max(1, Math.ceil(total / size));
+  if (page > lastPage) {
+    page = lastPage;
+    return {
+      rows: await findPage({ skip: (page - 1) * size, take: size }),
+      total,
+      page,
+    };
+  }
+  return { rows, total, page };
+}
+
+const EMPTY_PAGE = { rows: [], total: 0, page: 1 };
+
+/** The chosen column (already allow-listed), then id for a stable order. */
+const listOrder = <T,>({ sort, dir }: ListQuery): T[] => {
+  if (sort === "id") return [{ id: dir } as T];
+  if (sort) return [{ [sort]: dir } as T, { id: "desc" } as T];
+  return [{ updatedAt: "desc" } as T, { id: "desc" } as T];
+};
+
+export const getWords = async (
+  props: Props,
+  query: ListQuery,
+): Promise<Paged<any>> => {
+  const scope = contentScope(props);
+  if (!scope) return EMPTY_PAGE;
+  try {
+    const where: Prisma.WordsWhereInput = {
+      ...scope,
+      ...(query.q
+        ? {
+            OR: [
+              { word: { contains: query.q } },
+              { similarWord: { contains: query.q } },
+            ],
+          }
+        : null),
+    };
+    const orderBy = listOrder<Prisma.WordsOrderByWithRelationInput>(query);
+
+    const result = await pagedQuery(
+      query,
+      () => prisma.words.count({ where }),
+      (page) =>
+        prisma.words.findMany({
+          where,
+          orderBy,
+          ...page,
+          select: {
+            id: true,
+            word: true,
+            similarWord: true,
+            wpc: true,
+            lpw: true,
+            subscriberId: true,
+            studyGroups: { select: { group: true } },
+          },
+        }),
+    );
+    return { ...result, rows: await withSubscriberNames(result.rows) };
   } catch (error) {
     console.error("Error fetching words:", error);
-    return [];
+    return EMPTY_PAGE;
+  }
+};
+
+export const getArticles = async (
+  props: Props,
+  query: ListQuery,
+): Promise<Paged<any>> => {
+  const scope = contentScope(props);
+  if (!scope) return EMPTY_PAGE;
+  try {
+    const where: Prisma.ArticleWhereInput = {
+      ...scope,
+      ...(query.q
+        ? {
+            OR: [
+              { title: { contains: query.q } },
+              { category: { title: { contains: query.q } } },
+            ],
+          }
+        : null),
+    };
+    const orderBy = listOrder<Prisma.ArticleOrderByWithRelationInput>(query);
+
+    // No text or test questions: the edit and test popups load the full
+    // article by id (`/api/articles?id=`).
+    const result = await pagedQuery(
+      query,
+      () => prisma.article.count({ where }),
+      (page) =>
+        prisma.article.findMany({
+          where,
+          orderBy,
+          ...page,
+          select: {
+            id: true,
+            title: true,
+            active: true,
+            hasQuestion: true,
+            subscriberId: true,
+            categoryId: true,
+            studyGroups: { select: { studyGroup: true } },
+            category: { select: { id: true, title: true } },
+          },
+        }),
+    );
+    return { ...result, rows: await withSubscriberNames(result.rows) };
+  } catch (error) {
+    console.error("Error fetching articles:", error);
+    return EMPTY_PAGE;
   }
 };
 

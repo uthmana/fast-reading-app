@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
       });
       if (!lesson) {
         return NextResponse.json(
-          { error: "Lesson not found" },
+          { error: "Ders bulunamadı." },
           { status: 404 },
         );
       }
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
 
       if (!lesson) {
         return NextResponse.json(
-          { error: "Lesson not found" },
+          { error: "Ders bulunamadı." },
           { status: 404 },
         );
       }
@@ -89,7 +89,7 @@ export async function GET(req: NextRequest) {
 
       if (!lesson) {
         return NextResponse.json(
-          { error: "Lesson not found" },
+          { error: "Ders bulunamadı." },
           { status: 404 },
         );
       }
@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
 
       if (!lesson) {
         return NextResponse.json(
-          { error: "Lesson not found" },
+          { error: "Ders bulunamadı." },
           { status: 404 },
         );
       }
@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
 
       if (!lesson) {
         return NextResponse.json(
-          { error: "Lesson not found" },
+          { error: "Ders bulunamadı." },
           { status: 404 },
         );
       }
@@ -188,7 +188,7 @@ export async function POST(req: Request) {
   const { id, title, order, Exercise }: Lesson | any = await req.json();
 
   if (!title || !Exercise) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
 
   try {
@@ -204,7 +204,7 @@ export async function POST(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Lesson already exists" },
+      { error: "Bu ders zaten var." },
       { status: 400 },
     );
   }
@@ -217,7 +217,7 @@ export async function DELETE(req: Request) {
 
   const { id }: Lesson = await req.json();
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
 
   // Template lessons (no student) are global: admin only. Student lessons:
@@ -243,7 +243,7 @@ export async function DELETE(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Lesson does not exists" },
+      { error: "Ders bulunamadı." },
       { status: 400 },
     );
   }

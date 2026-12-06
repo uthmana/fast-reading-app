@@ -15,6 +15,7 @@ export default function BillingClient({ billings, authData }: Props) {
     <div className="w-full">
       {userData?.role === "ADMIN" ? (
         <TableBuilder
+          exportFileName="odemeler.xlsx"
           showEditColumn={false}
           key={userData?.id}
           tableData={billings}
@@ -25,6 +26,7 @@ export default function BillingClient({ billings, authData }: Props) {
         />
       ) : canView ? (
         <TableBuilder
+          exportFileName="odemeler.xlsx"
           showEditColumn={false}
           key={userData?.id}
           tableData={billings}

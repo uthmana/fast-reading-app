@@ -29,7 +29,8 @@ import { cellTitle, renderCell, TableMeta } from "./cellRenderers";
 import Search from "../search/search";
 import Dropdown from "../dropdown/dropdown";
 
-import { exportToExcel } from "../../helpers";
+import { exportTableToExcel } from "./exportTable";
+import { useConfirm } from "../../providers/confirmProvider";
 import { TableCellSkeleton } from "../skeletons/skeleton";
 import Icon from "../icons/Icon";
 
@@ -62,6 +63,34 @@ function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
 
 const columnHelper = createColumnHelper<any>();
 
+/**
+ * Server-paged table: the page passes the current page of rows plus these.
+ * Changes go back through `onChange` (see `useListQuery`).
+ */
+export type ServerTable = {
+  total: number;
+  pageIndex: number;
+  pageSize: number;
+  sort: string | null;
+  dir: "asc" | "desc" | null;
+  search: string;
+  /** Columns the server can sort by; the others aren't sortable. */
+  sortable: readonly string[];
+  isPending?: boolean;
+  onChange: (patch: ListQueryPatch) => void;
+  /** Every row matching the search, for the Excel export. */
+  loadAllRows: () => Promise<any[]>;
+};
+
+export type ListQueryPatch = {
+  page?: number;
+  size?: number;
+  sort?: string | null;
+  dir?: "asc" | "desc" | null;
+  q?: string;
+};
+const EMPTY_ROWS: any[] = [];
+
 const toolbarButton =
   "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2";
 
@@ -81,12 +110,24 @@ function TableBuilder({
   className = "",
   additionalActions = [],
   enableBulkDelete = false,
-}: any) {
+  exportFileName = "liste.xlsx",
+  server,
+}: any & { server?: ServerTable }) {
   const columnData: readonly TableColumn[] | undefined =
     columnsData[columnKey as ColumnsKey];
-  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [localSorting, setLocalSorting] = React.useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [rowSelection, setRowSelection] = React.useState({});
+  const [isExporting, setIsExporting] = useState(false);
+  const { notify } = useConfirm();
+  const srv = server as ServerTable | undefined;
+  // Server-paged tables: the URL holds page, size, sort and search.
+  const sorting: SortingState = srv
+    ? srv.sort
+      ? [{ id: srv.sort, desc: srv.dir === "desc" }]
+      : []
+    : localSorting;
+  const sortable = srv?.sortable;
 
   // Built once per table shape. Anything that changes between renders
   // (onAction, additionalActions) is read from `table.options.meta` inside
@@ -121,6 +162,7 @@ function TableBuilder({
     for (const column of columnData ?? []) {
       col.push(
         columnHelper.accessor(column.id, {
+          enableSorting: sortable ? sortable.includes(column.id) : true,
           header: ({ table }) => (
             <span className="whitespace-nowrap">
               {column.name}
@@ -168,13 +210,10 @@ function TableBuilder({
               <div className="flex justify-end">
                 <Dropdown
                   key={info?.row.id}
+                  label="İşlemler"
                   button={
-                    <span
-                      title="İşlemler"
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition hover:bg-brand-tertiary-50 hover:text-brand-primary-200"
-                    >
+                    <span className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition hover:bg-brand-tertiary-50 hover:text-brand-primary-200">
                       <MdMoreVert className="h-5 w-5" aria-hidden="true" />
-                      <span className="sr-only">İşlemler</span>
                     </span>
                   }
                   classNames={`right-0 w-max ${openUp ? "bottom-9" : "top-9"}`}
@@ -236,9 +275,19 @@ function TableBuilder({
     showEditColumn,
     showEditRow,
     showDeleteRow,
+    sortable,
   ]);
 
-  const [data] = useState(() => [...(tableData ?? [])]);
+  // Follow the parent's rows, so a delete or a `router.refresh()` updates
+  // the table without remounting it. A stable empty array keeps TanStack
+  // from recomputing when there is no data.
+  const data = useMemo(() => tableData ?? EMPTY_ROWS, [tableData]);
+  // Drop the selection when the rows change (e.g. after a bulk delete).
+  const [prevData, setPrevData] = useState(data);
+  if (prevData !== data) {
+    setPrevData(data);
+    setRowSelection({});
+  }
   const meta: TableMeta = { onAction, additionalActions };
   const table = useReactTable({
     data,
@@ -253,21 +302,73 @@ function TableBuilder({
       sorting,
       globalFilter,
       rowSelection,
+      ...(srv
+        ? { pagination: { pageIndex: srv.pageIndex, pageSize: srv.pageSize } }
+        : null),
     },
     enableRowSelection: enableBulkDelete,
     onRowSelectionChange: setRowSelection,
     getRowId: (row: any, index: number) => String(row?.id ?? index),
-    onSortingChange: setSorting,
+    onSortingChange: (updater) => {
+      if (!srv) return setLocalSorting(updater);
+      const next = typeof updater === "function" ? updater(sorting) : updater;
+      srv.onChange({
+        sort: next[0]?.id ?? null,
+        dir: next[0] ? (next[0].desc ? "desc" : "asc") : null,
+      });
+    },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     onGlobalFilterChange: setGlobalFilter,
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    ...(srv
+      ? {
+          manualPagination: true,
+          manualSorting: true,
+          manualFiltering: true,
+          rowCount: srv.total,
+          onPaginationChange: (updater: any) => {
+            const current = { pageIndex: srv.pageIndex, pageSize: srv.pageSize };
+            const next =
+              typeof updater === "function" ? updater(current) : updater;
+            srv.onChange(
+              next.pageSize !== srv.pageSize
+                ? { size: next.pageSize, page: 1 }
+                : { page: next.pageIndex + 1 },
+            );
+          },
+        }
+      : null),
   });
   if (!columnData?.length) return null;
 
   const selectedRows = enableBulkDelete ? table.getSelectedRowModel().rows : [];
-  const filteredCount = table.getFilteredRowModel().rows.length;
+  const filteredCount = srv ? srv.total : table.getFilteredRowModel().rows.length;
+  const handleSearch = (val: string) => {
+    if (!srv) return setGlobalFilter(val);
+    if (val !== srv.search) srv.onChange({ q: val, page: 1 });
+  };
+
+  // What the table shows: all rows matching the search, in its order (on
+  // server-paged tables, fetched from the server across all pages).
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      const rows = srv
+        ? await srv.loadAllRows()
+        : table.getPrePaginationRowModel().rows.map((row) => row.original);
+      await exportTableToExcel(columnData, rows, exportFileName);
+    } catch (error) {
+      console.error(error);
+      notify({
+        title: "Excel oluşturulamadı",
+        message: "Excel dosyası oluşturulamadı. Lütfen tekrar deneyin.",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <div
@@ -285,8 +386,9 @@ function TableBuilder({
             <div className="w-full rounded-lg border border-brand-tertiary-100 bg-brand-tertiary-10 transition focus-within:border-brand-primary-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-tertiary-50 sm:w-80 [&_form]:h-10">
               <Search
                 className="w-full"
-                onSubmit={(val) => setGlobalFilter(val)}
-                onChange={(val) => setGlobalFilter(val)}
+                value={srv?.search}
+                onSubmit={handleSearch}
+                onChange={handleSearch}
               />
             </div>
           ) : null}
@@ -315,7 +417,9 @@ function TableBuilder({
           <button
             type="button"
             className={`${toolbarButton} border border-brand-tertiary-100 bg-white text-brand-primary-200 hover:bg-brand-tertiary-10`}
-            onClick={() => exportToExcel(data, `liste.xlsx`)}
+            onClick={handleExport}
+            disabled={isExporting}
+            aria-busy={isExporting || undefined}
           >
             <MdFileDownload className="h-5 w-5" aria-hidden="true" />
             Excel
@@ -336,7 +440,12 @@ function TableBuilder({
       {/* Table. `relative` makes this the containing block of absolutely
           positioned cell content (sr-only labels, menus); otherwise they
           escape the scroll clip and widen the page on mobile. */}
-      <div className="relative min-h-[220px] w-full overflow-x-auto">
+      <div
+        aria-busy={srv?.isPending || undefined}
+        className={`relative min-h-[220px] w-full overflow-x-auto transition-opacity ${
+          srv?.isPending ? "opacity-50" : ""
+        }`}
+      >
         <table className="w-full text-left text-sm">
           <thead className="bg-brand-tertiary-10 text-xs uppercase tracking-wide text-gray-500">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -415,7 +524,7 @@ function TableBuilder({
         {!isLoading && filteredCount === 0 ? (
           <TableEmpty
             text={
-              data.length && globalFilter
+              (srv ? srv.search : data.length && globalFilter)
                 ? "Aramanızla eşleşen kayıt bulunamadı."
                 : undefined
             }
@@ -424,7 +533,7 @@ function TableBuilder({
       </div>
 
       {showPagination && filteredCount > 0 ? (
-        <TablePagination table={table} />
+        <TablePagination table={table} total={srv?.total} />
       ) : null}
     </div>
   );

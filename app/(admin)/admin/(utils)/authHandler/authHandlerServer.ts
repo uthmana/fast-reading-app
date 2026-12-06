@@ -1,9 +1,13 @@
+import { cache } from "react";
 import { getServerSession } from "next-auth";
 import { authOptions as nextAuthOptions } from "@/app/(auth)/api/auth/authOptions";
 import { authPermissions } from "./authPermissions";
 
+/** The session, read once per server render (the layout and the page both need it). */
+export const getAdminSession = cache(() => getServerSession(nextAuthOptions));
+
 export async function getAuthHandlerServer(pathname?: string, action?: string) {
-  const session = await getServerSession(nextAuthOptions);
+  const session = await getAdminSession();
 
   const role = session?.user?.role ?? "";
   const pageName = pathname ?? "";

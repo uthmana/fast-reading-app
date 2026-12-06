@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       });
       if (!registedUser) {
         return NextResponse.json(
-          { error: "Registration not found" },
+          { error: "Başvuru bulunamadı." },
           { status: 404 },
         );
       }
@@ -176,7 +176,7 @@ export async function POST(req: Request) {
       });
       if (!exists) {
         return NextResponse.json(
-          { error: "Registration not found" },
+          { error: "Başvuru bulunamadı." },
           { status: 404 },
         );
       }
@@ -198,7 +198,7 @@ export async function POST(req: Request) {
     //TODO: send notification email here
   } catch (err) {
     console.log(err);
-    return NextResponse.json({ error: "User already exists" }, { status: 400 });
+    return NextResponse.json({ error: "Bu kullanıcı zaten kayıtlı." }, { status: 400 });
   }
 }
 
@@ -208,7 +208,7 @@ export async function DELETE(req: Request) {
 
   const { id }: Registration = await req.json();
   if (!id) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
   }
 
   try {
@@ -221,7 +221,7 @@ export async function DELETE(req: Request) {
   } catch (err) {
     console.log(err);
     return NextResponse.json(
-      { error: "Registration does not exist" },
+      { error: "Başvuru bulunamadı." },
       { status: 400 },
     );
   }

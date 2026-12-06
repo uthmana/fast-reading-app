@@ -27,6 +27,8 @@ type FormBuilderProps = {
   formTitle?: string;
   isSubmitting?: boolean;
   resError?: string;
+  /** Per-field messages from the API, shown under those fields. */
+  fieldErrors?: Record<string, string>;
   className?: string;
   onSubmit: (args: {
     isValid: boolean;
@@ -64,6 +66,7 @@ export default function FormBuilder({
   formTitle,
   isSubmitting,
   resError,
+  fieldErrors,
   className = "",
   submitBtnProps,
 }: FormBuilderProps) {
@@ -79,6 +82,21 @@ export default function FormBuilder({
   const [isFormTouched, setIsFormTouched] = useState(false);
   const [isFormValid, setIsFormValid] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Messages the API sent for particular fields (e.g. a username already
+  // taken) join the field errors; editing a field clears its own.
+  const [shownFieldErrors, setShownFieldErrors] = useState(fieldErrors);
+  if (shownFieldErrors !== fieldErrors) {
+    setShownFieldErrors(fieldErrors);
+    if (fieldErrors) setErrors((prev) => ({ ...prev, ...fieldErrors }));
+  }
+  useEffect(() => {
+    const first = fields.find((f) => fieldErrors?.[f.key]);
+    if (!first) return;
+    formRef.current
+      ?.querySelector<HTMLElement>(`#${CSS.escape(first.key)}`)
+      ?.focus();
+  }, [fieldErrors, fields]);
 
   const groups = useMemo(() => groupBySection(fields), [fields]);
 

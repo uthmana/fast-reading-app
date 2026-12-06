@@ -17,6 +17,12 @@ const Search = ({
   value,
 }: Search) => {
   const [searchText, setSearchText] = useState(value || "");
+  // Follow `value` when it changes outside (e.g. Back to another ?q=).
+  const [shownValue, setShownValue] = useState(value);
+  if (shownValue !== value) {
+    setShownValue(value);
+    setSearchText(value || "");
+  }
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -40,7 +46,6 @@ const Search = ({
       <input
         value={searchText}
         type="text"
-        onKeyUp={(e) => onChange(searchText)}
         onChange={(e) => setSearchText(e.target.value)}
         placeholder="Arama..."
         className="h-full w-full px-3 bg-black/0 text-base font-medium outline-none placeholder:!text-gray-400 "
