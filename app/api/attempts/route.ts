@@ -13,6 +13,7 @@ import {
   sessionTeacherId,
   type AuthUser,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { parseId } from "../(utils)/request";
 import {
   MAXIMUM_READING_SPEED,
   calculateQuizScore,
@@ -48,8 +49,15 @@ export async function GET(req: NextRequest) {
     const id = searchParams.get("id");
 
     if (id) {
+      const attemptId = parseId(id);
+      if (!attemptId) {
+        return NextResponse.json(
+          { error: "Geçersiz kayıt numarası." },
+          { status: 400 },
+        );
+      }
       const attempt = await prisma.attempt.findFirst({
-        where: { id: parseInt(id), ...scope },
+        where: { id: attemptId, ...scope },
       });
 
       if (!attempt) {

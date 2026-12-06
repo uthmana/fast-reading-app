@@ -35,7 +35,11 @@ export async function findUserConflicts(
   values: UniqueUserFields,
   excludeUserId?: number,
 ): Promise<FieldErrors> {
-  const wanted = UNIQUE_KEYS.filter((key) => values[key]);
+  // Only plain strings: an object such as { startsWith: "a" } would become a
+  // Prisma filter and turn "already taken" into a username search.
+  const wanted = UNIQUE_KEYS.filter(
+    (key) => typeof values[key] === "string" && values[key],
+  );
   if (!wanted.length) return {};
 
   const others = await prisma.user.findMany({
