@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import { forbidden, requireAuth, sessionStudentId } from "@/app/(auth)/api/auth/apiAuth";
-import { isTestExercise } from "@/app/(ogrenci)/ogrenci/(utils)/constants/exerciseTests";
+import { testExerciseVariant } from "@/app/(ogrenci)/ogrenci/(utils)/constants/exerciseTests";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -73,12 +73,29 @@ export async function PUT(req: Request) {
     // minDuration has passed since the student opened the exercise (the
     // page stores that time in updatedAt). The open must also be recent:
     // a row nobody opened still has its creation time there. Tests have no
-    // countdown.
-    if (!owned.isDone && !isTestExercise(owned.pathName)) {
-      const elapsedMs = Date.now() - (owned.updatedAt?.getTime() ?? 0);
+    // countdown: they count once the student has saved that test's attempt
+    // since opening it.
+    const testVariant = testExerciseVariant(owned.pathName);
+    const openedAt = owned.updatedAt ?? new Date(0);
+    if (!owned.isDone && testVariant) {
+      const attempt = await prisma.attempt.findFirst({
+        where: { studentId, variant: testVariant, createdAt: { gte: openedAt } },
+        select: { id: true },
+      });
+      if (!attempt) {
+        return NextResponse.json(
+          { error: "Önce testi tamamlayın." },
+          { status: 400 },
+        );
+      }
+    } else if (!owned.isDone) {
+      const elapsedMs = Date.now() - openedAt.getTime();
       const minMs = Math.max(0, owned.minDuration - SLACK_SEC) * 1000;
       if (elapsedMs < minMs || elapsedMs > MAX_OPEN_MS) {
-        return NextResponse.json({ error: "Süre dolmadı" }, { status: 400 });
+        return NextResponse.json(
+          { error: "Egzersiz süresi henüz dolmadı." },
+          { status: 400 },
+        );
       }
     }
 
