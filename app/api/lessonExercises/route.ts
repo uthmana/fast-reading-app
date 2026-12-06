@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import { forbidden, requireAuth, sessionStudentId } from "@/app/(auth)/api/auth/apiAuth";
 import { isTestExercise } from "@/app/(ogrenci)/ogrenci/(utils)/constants/exerciseTests";
@@ -35,14 +35,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(exercises, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
