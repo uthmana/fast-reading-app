@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Class } from "@prisma/client";
-import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
+import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import {
   STAFF,
@@ -51,14 +51,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(classes, { status: 200 });
   } catch (e) {
     console.error("Prisma Error:", e);
-    const { userMessage, technicalMessage } = extractPrismaErrMsg(e);
-    return NextResponse.json(
-      {
-        error: userMessage,
-        details: technicalMessage,
-      },
-      { status: 500 },
-    );
+    return prismaErrorResponse(e);
   }
 }
 
@@ -147,7 +140,7 @@ export async function DELETE(req: Request) {
         where: { id },
       });
 
-      return NextResponse.json({}, { status: 201 });
+      return NextResponse.json({}, { status: 200 });
     }
   } catch (err) {
     console.log(err);

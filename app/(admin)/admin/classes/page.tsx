@@ -10,7 +10,7 @@ export const metadata = {
 export default async function page() {
   const authData = await getAuthHandlerServer("classes");
   // Check before loading anything: the data is serialised into the page.
-  if (!authData.canView) redirect("/");
+  if (!authData.canView) redirect("/kurum-giris");
   const classes = await getClasses({
     role: authData.userData?.role ?? "",
     subscriberId: authData.userData?.subscriberId,

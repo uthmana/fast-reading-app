@@ -4,38 +4,102 @@
 // Start a server first: npx next dev -p 3126
 // Every mutating request is one that MUST be rejected, and targets id 999999 /
 // empty bodies, so a failed check still cannot touch real data.
+//
+// Sessions are re-checked against the database on every request (a deleted
+// or deactivated account is blocked), so the signed sessions belong to real
+// throwaway accounts: one per role, in a throwaway kurum, created here and
+// deleted at the end even when checks fail. The tokens still carry
+// subscriberId 999999, a kurum that owns nothing, for the isolation checks.
+import { randomBytes } from "crypto";
 import { readFileSync } from "fs";
 import { createRequire } from "module";
 const require = createRequire(process.cwd() + "/package.json");
 const { encode } = require("next-auth/jwt");
+const { PrismaClient } = require("@prisma/client");
 
 const BASE = process.argv[2] ?? "http://localhost:3126";
 const secret = readFileSync(".env", "utf8").match(/^NEXTAUTH_SECRET="?([^"\n]*)"?/m)[1];
 const FAKE = 999999;
 
-const mint = (role, subscriberId = null) =>
+const prisma = new PrismaClient();
+const TAG = `zz-apitest-${Date.now().toString(36)}`;
+const tempUser = (role, extra = {}, suffix = role.toLowerCase()) =>
+  prisma.user.create({
+    data: { name: TAG, username: `${TAG}-${suffix}`, password: randomBytes(24).toString("hex"), role, ...extra },
+  });
+const tmp = {};
+async function createTempAccounts() {
+  tmp.subscriber = await prisma.subscriber.create({ data: { credit: 0 } });
+  tmp.admin = await tempUser("ADMIN");
+  tmp.subscriberUser = await tempUser("SUBSCRIBER", { subscriberId: tmp.subscriber.id });
+  tmp.teacherUser = await tempUser("TEACHER", {
+    Teacher: { create: { subscriberId: tmp.subscriber.id } },
+  });
+  const teacher = await prisma.teacher.findUnique({ where: { userId: tmp.teacherUser.id } });
+  tmp.teacherId = teacher.id;
+  // The student's class has no teacher: the teacher shares the student's
+  // kurum but doesn't teach them.
+  tmp.class = await prisma.class.create({
+    data: { name: TAG, subscriberId: tmp.subscriber.id },
+  });
+  tmp.studentUser = await tempUser("STUDENT", {
+    Student: { create: { classId: tmp.class.id, subscriberId: tmp.subscriber.id } },
+  });
+  tmp.student = await prisma.student.findUnique({ where: { userId: tmp.studentUser.id } });
+  tmp.inactiveAdmin = await tempUser("ADMIN", { active: false }, "inactive-admin");
+}
+async function deleteTempAccounts() {
+  const users = await prisma.user.findMany({ where: { name: TAG }, select: { id: true } });
+  const userIds = users.map((u) => u.id);
+  if (tmp.student) {
+    await prisma.attempt.deleteMany({ where: { studentId: tmp.student.id } });
+    await prisma.lessonExercise.deleteMany({ where: { lesson: { studentId: tmp.student.id } } });
+    await prisma.lesson.deleteMany({ where: { studentId: tmp.student.id } });
+  }
+  await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  if (tmp.class) await prisma.class.deleteMany({ where: { id: tmp.class.id } });
+  if (tmp.subscriber) await prisma.subscriber.deleteMany({ where: { id: tmp.subscriber.id } });
+}
+
+try {
+  await createTempAccounts();
+} catch (e) {
+  console.error("Could not create the temporary test accounts:", e);
+  await deleteTempAccounts().catch(() => {});
+  await prisma.$disconnect();
+  process.exit(1);
+}
+
+const mint = (user, role, subscriberId = null) =>
   encode({
     secret,
     token: {
-      id: String(FAKE), role, name: "t", username: "zz-test-nonexistent",
-      student: role === "STUDENT" ? { id: FAKE, studyGroup: "GENEL" } : null,
+      id: String(user.id), role, name: "t", username: user.username,
+      student: role === "STUDENT" ? { id: tmp.student.id, studyGroup: tmp.student.studyGroup, introTestTaken: 0 } : null,
       subscriberId,
     },
   });
 
 const T = {
   NONE: null,
-  ADMIN: await mint("ADMIN"),
-  SUBSCRIBER: await mint("SUBSCRIBER", FAKE),
-  TEACHER: await mint("TEACHER", FAKE),
-  STUDENT: await mint("STUDENT", FAKE),
+  ADMIN: await mint(tmp.admin, "ADMIN"),
+  SUBSCRIBER: await mint(tmp.subscriberUser, "SUBSCRIBER", FAKE),
+  TEACHER: await mint(tmp.teacherUser, "TEACHER", FAKE),
+  STUDENT: await mint(tmp.studentUser, "STUDENT", FAKE),
   // Teacher whose Teacher row has no subscriber: authorize() leaves
   // subscriberId undefined, so the key is missing from the token.
   TEACHER_NOSUB: await encode({
     secret,
-    token: { id: String(FAKE), role: "TEACHER", name: "t", username: "zz-test-nonexistent", student: null },
+    token: { id: String(tmp.teacherUser.id), role: "TEACHER", name: "t", username: tmp.teacherUser.username, student: null },
   }),
 };
+// Same accounts, but scoped to the throwaway kurum (which holds the student).
+T.SUBSCRIBER_OWN = await mint(tmp.subscriberUser, "SUBSCRIBER", tmp.subscriber.id);
+T.TEACHER_OWN = await mint(tmp.teacherUser, "TEACHER", tmp.subscriber.id);
+// A deleted account (no such user) and a deactivated one.
+T.DELETED = await encode({ secret, token: { id: String(FAKE), role: "ADMIN", name: "t", username: "zz-deleted", student: null } });
+T.INACTIVE = await mint(tmp.inactiveAdmin, "ADMIN");
+const ownUserId = { SUBSCRIBER: tmp.subscriberUser.id, TEACHER: tmp.teacherUser.id };
 
 async function call(role, method, path, body) {
   const headers = { "content-type": "application/json" };
@@ -62,6 +126,7 @@ async function expect(label, role, method, path, check, body) {
 const q = (o) => encodeURIComponent(JSON.stringify(o));
 const asList = (j) => (Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : null);
 
+try {
 // ---------------------------------------------------------------- 1. no session
 section("1. No session → 401 on every endpoint");
 const endpoints = [
@@ -95,6 +160,8 @@ for (const [why, body] of [
   ["unknown study group", { name: "x", email: "x@x.x", studyGroup: "HACK" }],
   ["oversized message", { name: "x", email: "x@x.x", message: "a".repeat(2001) }],
   ["non-string name", { name: { contains: "a" }, email: "x@x.x" }],
+  ["valid form without the KVKK confirmation", { name: "x", email: "x@x.x", type: "TRIAL_CLASS" }],
+  ["KVKK confirmation that isn't true", { name: "x", email: "x@x.x", kvkkAcknowledged: "yes" }],
 ]) {
   await expect(`public form: ${why} → 400`, "NONE", "POST", "/api/registration", 400, body);
 }
@@ -125,6 +192,22 @@ for (const role of ["SUBSCRIBER", "TEACHER"]) {
 await expect("student cannot mark a lesson exercise they don't own done", "STUDENT", "PUT", "/api/lessonExercises", 403, { id: FAKE, lessonId: FAKE });
 await expect("teacher cannot manage teachers", "TEACHER", "POST", "/api/teachers", 403, {});
 await expect("teacher cannot delete teachers", "TEACHER", "DELETE", "/api/teachers", 403, { id: FAKE });
+
+section("2b. Blocked accounts and narrower scopes");
+for (const role of ["DELETED", "INACTIVE"]) {
+  await expect("account no longer usable → 401", role, "GET", "/api/classes", 401);
+  await expect("account no longer usable → no panel", role, "GET", "/admin/classes",
+    (r) => (r.status >= 300 && r.status < 400) || /NEXT_REDIRECT;[a-z]+;\/kurum-giris;/.test(r.text) || `status ${r.status}`);
+}
+// Rejected before anything is written.
+await expect("users route only creates ADMIN/SUBSCRIBER", "ADMIN", "POST", "/api/users", 400,
+  { name: "x", username: `${TAG}-nope`, password: "x", role: "STUDENT" });
+await expect("users route: editing a missing id is not a create", "ADMIN", "POST", "/api/users", 404,
+  { id: FAKE, name: "x", username: `${TAG}-nope`, password: "x", role: "ADMIN" });
+await expect("kurum sees its own student's lessons", "SUBSCRIBER_OWN", "GET", `/api/lessons?studentId=${tmp.student.id}`, 200);
+await expect("teacher can't read lessons outside their classes", "TEACHER_OWN", "GET", `/api/lessons?studentId=${tmp.student.id}`, 403);
+await expect("teacher can't read progress outside their classes", "TEACHER_OWN", "GET", `/api/progressSummary?studentId=${tmp.student.id}`, 403);
+await expect("teacher can't delete a student outside their classes", "TEACHER_OWN", "DELETE", "/api/students", 403, { id: tmp.student.id });
 
 // ---------------------------------------------------------------- 3. where filters
 section("3. Malicious ?where= filters → 400");
@@ -170,8 +253,10 @@ await expect("word limit capped at 100", "ADMIN", "GET", `/api/words?onlywords=t
 section("5. Tenant isolation (subscriber 999999 owns nothing)");
 for (const role of ["SUBSCRIBER", "TEACHER"]) {
   for (const p of ["/api/students", "/api/classes", "/api/teachers", "/api/subscribers", "/api/lessonExerciseConfig", "/api/users"]) {
+    // /api/users also returns the caller's own account.
+    const others = (j) => asList(j)?.filter((u) => !(p === "/api/users" && u.id === ownUserId[role]));
     await expect("sees no other tenant's rows", role, "GET", p,
-      (r) => (r.status === 200 && asList(r.json)?.length === 0) || `status ${r.status}, ${asList(r.json)?.length ?? "?"} rows`);
+      (r) => (r.status === 200 && others(r.json)?.length === 0) || `status ${r.status}, ${others(r.json)?.length ?? "?"} rows`);
   }
   await expect("where cannot widen scope (teachers)", role, "GET", `/api/teachers?where=${q({ subscriberId: 1 })}`,
     (r) => (r.status === 200 && asList(r.json)?.length === 0) || `${asList(r.json)?.length} rows leaked`);
@@ -192,7 +277,7 @@ for (const role of ["SUBSCRIBER", "TEACHER"]) {
 
 // Cross-tenant reads against REAL student ids (read-only requests).
 const adminStudents = asList((await call("ADMIN", "GET", "/api/students")).json) ?? [];
-const realIds = adminStudents.slice(0, 3).map((s) => s.id).filter(Boolean);
+const realIds = adminStudents.filter((s) => s.id !== tmp.student.id).slice(0, 3).map((s) => s.id).filter(Boolean);
 for (const id of realIds) {
   await expect(`other tenant's student ${id} progress`, "SUBSCRIBER", "GET", `/api/progressSummary?studentId=${id}`, 403);
   await expect(`other tenant's student ${id} attempts`, "TEACHER", "GET", `/api/progressSummary?studentId=${id}&attempts=true`, 403);
@@ -207,7 +292,7 @@ for (const [p, b] of [["/api/students", { id: FAKE }], ["/api/teachers", { id: F
 
 // A taken username must not be revealed before the ownership checks: a
 // SUBSCRIBER of another kurum gets 403, not the 409 "already taken".
-const someUser = asList((await call("ADMIN", "GET", "/api/users")).json)?.[0];
+const someUser = asList((await call("ADMIN", "GET", "/api/users")).json)?.find((u) => u.name !== TAG);
 if (someUser?.username) {
   await expect("duplicate username from another kurum → 403, no hint", "SUBSCRIBER", "POST", "/api/students",
     (r) => (r.status === 403 && !JSON.stringify(r.json ?? {}).includes("fields")) || `status ${r.status}`,
@@ -219,15 +304,18 @@ if (someUser?.username) {
 
 // ---------------------------------------------------------------- 6. students act only on themselves
 section("6. Students limited to their own records");
-await expect("users: ignores where, returns only self", "STUDENT", "GET", `/api/users?where=${q({ username: "admin" })}`, 404);
-await expect("users: ignores ?username", "STUDENT", "GET", `/api/users?username=admin`, 404);
+const onlySelf = (r) => (r.status === 200 && r.json?.id === tmp.studentUser.id) || `status ${r.status}, user ${r.json?.id}`;
+await expect("users: ignores where, returns only self", "STUDENT", "GET", `/api/users?where=${q({ username: "admin" })}`, onlySelf);
+await expect("users: ignores ?username", "STUDENT", "GET", `/api/users?username=admin`, onlySelf);
 if (realIds[0]) {
   await expect("progressSummary ignores ?studentId", "STUDENT", "GET", `/api/progressSummary?studentId=${realIds[0]}`,
     (r) => r.status !== 200 || !JSON.stringify(r.json).includes(`"studentId":${realIds[0]}`) || "leaked other student");
   await expect("progressSummary: students never get ?attempts", "STUDENT", "GET", `/api/progressSummary?studentId=${realIds[0]}&attempts=true`,
     (r) => r.status !== 200 || !("attempts" in (r.json ?? {})) || "returned attempts to a student");
 }
-await expect("body id ignored: updates own (nonexistent) record only", "STUDENT", "PUT", "/api/students", [400, 403], { id: FAKE + 1, termsAgreed: true });
+await expect("body id ignored: updates own record only", "STUDENT", "PUT", "/api/students",
+  (r) => (r.status === 200 && r.json?.id === tmp.student.id) || `status ${r.status}, student ${r.json?.id}`,
+  { id: FAKE + 1, termsAgreed: true });
 
 // ---------------------------------------------------------------- 7. password leaks
 section("7. No passwords in API responses");
@@ -355,6 +443,15 @@ if (wordSamples.every((s) => Array.isArray(s) && s.length === 20)) {
   });
 } else {
   results.push({ ok: true, label: "(fewer than 20 words for this group — sampling check skipped)", why: "skip" });
+}
+
+} finally {
+  try {
+    await deleteTempAccounts();
+  } catch (e) {
+    console.error(`Could not delete the temporary test accounts (name "${TAG}"):`, e);
+  }
+  await prisma.$disconnect();
 }
 
 // ---------------------------------------------------------------- report

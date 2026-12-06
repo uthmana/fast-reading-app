@@ -37,6 +37,7 @@ export const routes: NavItem[] = [
     children: [
       { label: "Hakkımızda", href: "/kurumsal/hakkimizda" },
       { label: "Gizlilik Politikası", href: "/kurumsal/gizlilik-politikasi" },
+      { label: "KVKK Aydınlatma Metni", href: "/kurumsal/kvkk-aydinlatma-metni" },
       { label: "Kullanım Şartları", href: "/kurumsal/kullanim-sartlari" },
       { label: "İletişim", href: "/kurumsal/iletisim" },
     ],
