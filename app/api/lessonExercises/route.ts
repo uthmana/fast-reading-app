@@ -89,11 +89,16 @@ export async function PUT(req: Request) {
       }
     }
 
-    // Mark exercise as done
-    const updatedExercise = await prisma.lessonExercise.update({
-      where: { id },
-      data: { isDone: true },
-    });
+    // Mark exercise as done. An exercise that is already done isn't written
+    // again: that would move updatedAt, which is also the completion date
+    // the certificate shows. The unlock below still runs, so a repeat call
+    // repairs a next lesson left locked by an interrupted save.
+    const updatedExercise = owned.isDone
+      ? await prisma.lessonExercise.findUnique({ where: { id } })
+      : await prisma.lessonExercise.update({
+          where: { id },
+          data: { isDone: true },
+        });
 
     // Check if ANY unfinished exercise exists
     const unfinishedExercise = await prisma.lessonExercise.findFirst({

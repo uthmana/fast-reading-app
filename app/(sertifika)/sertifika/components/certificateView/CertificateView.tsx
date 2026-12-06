@@ -14,7 +14,13 @@ import {
 import type { IconType } from "react-icons";
 import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
 import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
-import { brand, Certificate, formatDate } from "../../helpers";
+import {
+  brand,
+  brandContacts,
+  Certificate,
+  certificateYear,
+  formatDate,
+} from "../../helpers";
 
 const W = 1123; // A4 landscape @ 96dpi
 const H = 794;
@@ -226,10 +232,11 @@ function MobileCertificate({
           <div className="min-w-0 text-xs text-gray-500">
             <p>Doğrulamak için okutun</p>
             <p className="font-bold text-brand-primary-200">{cert.serial}</p>
-            <p className="mt-2 break-all">
-              {brand.website.replace(/^https?:\/\//, "")}
-            </p>
-            <p className="break-all">{brand.email}</p>
+            {brandContacts.map((line, i) => (
+              <p key={line} className={`break-all ${i === 0 ? "mt-2" : ""}`}>
+                {line}
+              </p>
+            ))}
           </div>
         </div>
       </div>
@@ -327,7 +334,7 @@ export default function CertificateView({
     ? formatDate(cert.completionDate)
     : null;
   const year = cert.completionDate
-    ? new Date(cert.completionDate).getUTCFullYear()
+    ? certificateYear(cert.completionDate)
     : null;
 
   return (
@@ -495,9 +502,9 @@ export default function CertificateView({
                     <div className="label">EĞİTİM BİTİŞ TARİHİ</div>
                   </div>
                   <div className="contact">
-                    <div>{brand.website.replace(/^https?:\/\//, "")}</div>
-                    <div>{brand.email}</div>
-                    <div>{brand.phone}</div>
+                    {brandContacts.map((line) => (
+                      <div key={line}>{line}</div>
+                    ))}
                   </div>
                 </div>
               </div>
