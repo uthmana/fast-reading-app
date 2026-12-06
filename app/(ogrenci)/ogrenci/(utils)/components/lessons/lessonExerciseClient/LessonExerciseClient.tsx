@@ -13,6 +13,7 @@ import ControlPanelGuide from "@/app/(ogrenci)/ogrenci/(utils)/components/contro
 import ControlPanelGuideSelectNew from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlPanelGuide/controlPanelGuideSelectNew";
 import Whiteboard from "../../whiteboard/whiteboard";
 import { fetchData } from "../../../lib/fetchData/fetchData";
+import { useLessonSave } from "../lessonSave/useLessonSave";
 import type { Session } from "next-auth";
 import type { ControlData } from "../../controlPanel/controlBuilder/types";
 
@@ -86,6 +87,12 @@ export default function LessonExerciseClient({
     }));
   }, []);
 
+  const { save: saveProgress, saveErrorPopup } = useLessonSave({
+    id: lessonConfigData?.id,
+    lessonId: lessonConfigData?.lessonId,
+    enabled: isLesson && canRecord,
+  });
+
   if (!isValidPathname(pathname, menuItems)) {
     return <NotFound />;
   }
@@ -128,7 +135,10 @@ export default function LessonExerciseClient({
       } catch (error) {
         console.error(error);
         setPause(true);
+        return;
       }
+      // The server only marks a test done once its attempt is saved.
+      if (isLesson) await saveProgress();
       return;
     }
 
@@ -150,55 +160,41 @@ export default function LessonExerciseClient({
     setPause(true);
   };
 
-  const saveProgress = async () => {
-    if (isLesson && canRecord) {
-      try {
-        await fetchData({
-          apiPath: "/api/lessonExercises",
-          method: "PUT",
-          payload: {
-            id: parseInt(lessonConfigData.id || ""),
-            lessonId: parseInt(lessonConfigData.lessonId || ""),
-          },
-        });
-      } catch (error) {
-        console.error(error);
-      }
-    }
-  };
-
   return (
-    <Whiteboard
-      pause={pause}
-      onPause={(val) => setPause(val)}
-      controlData={controlData}
-      setControlData={setControlData}
-      lessonData={{ ...lessonConfigData, pathname }}
-      saveProgress={saveProgress}
-      countDownDuration={(v: number) => {
-        countDownDurationRef.current = v;
-      }}
-      isArticleSelectReq={isArticleSelectReq}
-      description={
-        isContinueWithNewExercise ? (
-          <ControlPanelGuideSelectNew />
-        ) : (
-          <ControlPanelGuide data={ExerciseDescription[pathname]} />
-        )
-      }
-    >
-      <RenderExercise
+    <>
+      <Whiteboard
         pause={pause}
-        pathname={pathname}
-        controls={controlData}
+        onPause={(val) => setPause(val)}
+        controlData={controlData}
         setControlData={setControlData}
-        onFinishTest={onFinishTest}
-        isLesson={isLesson}
+        lessonData={{ ...lessonConfigData, pathname }}
         saveProgress={saveProgress}
-        article={controlData.selectedData}
-        isPrimaryStudent={isPrimaryStudent}
-        className={isPrimaryStudent ? " font-tttkb " : "font-verdana"}
-      />
-    </Whiteboard>
+        countDownDuration={(v: number) => {
+          countDownDurationRef.current = v;
+        }}
+        isArticleSelectReq={isArticleSelectReq}
+        description={
+          isContinueWithNewExercise ? (
+            <ControlPanelGuideSelectNew />
+          ) : (
+            <ControlPanelGuide data={ExerciseDescription[pathname]} />
+          )
+        }
+      >
+        <RenderExercise
+          pause={pause}
+          pathname={pathname}
+          controls={controlData}
+          setControlData={setControlData}
+          onFinishTest={onFinishTest}
+          isLesson={isLesson}
+          saveProgress={saveProgress}
+          article={controlData.selectedData}
+          isPrimaryStudent={isPrimaryStudent}
+          className={isPrimaryStudent ? " font-tttkb " : "font-verdana"}
+        />
+      </Whiteboard>
+      {saveErrorPopup}
+    </>
   );
 }

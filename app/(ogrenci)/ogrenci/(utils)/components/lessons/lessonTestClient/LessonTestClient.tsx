@@ -16,6 +16,7 @@ import { createReadingStatusStore } from "../../controlPanel/controlBuilder/read
 import type { ControlData } from "../../controlPanel/controlBuilder/types";
 import NotFound from "@/app/(ogrenci)/ogrenci/not-found";
 import { fetchData } from "../../../lib/fetchData/fetchData";
+import { useLessonSave } from "../lessonSave/useLessonSave";
 import ControlPanelGuide from "@/app/(ogrenci)/ogrenci/(utils)/components/controlPanel/controlPanelGuide/controlPanelGuide";
 import Whiteboard from "@/app/(ogrenci)/ogrenci/(utils)/components/whiteboard/whiteboard";
 
@@ -98,6 +99,12 @@ export default function LessonTestClient({
     setQuestions(controlData.selectedData?.tests);
   }, [controlData.selectedData, setQuestions]);
 
+  const { save: saveProgress, saveErrorPopup } = useLessonSave({
+    id: lessonConfigData?.id,
+    lessonId: lessonConfigData?.lessonId,
+    enabled: isLesson && canRecord,
+  });
+
   if (!isValidPathname(pathname, menuItems)) {
     return <NotFound />;
   }
@@ -172,63 +179,49 @@ export default function LessonTestClient({
     }
   };
 
-  const saveProgress = async () => {
-    if (isLesson && canRecord) {
-      try {
-        await fetchData({
-          apiPath: "/api/lessonExercises",
-          method: "PUT",
-          payload: {
-            id: parseInt(lessonConfigData.id || ""),
-            lessonId: parseInt(lessonConfigData.lessonId || ""),
-          },
-        });
-      } catch (error) {
-        console.error(error);
-      }
-    }
-  };
-
   return (
-    <Whiteboard
-      pause={pause}
-      isfastTest={true}
-      controlData={controlData}
-      stopPlaying={stopPlaying}
-      setControlData={setControlData}
-      setIsReadingTestPause={setIsReadingTestPause}
-      readingStatus={readingStatus}
-      lessonData={{ ...lessonConfigData, pathname }}
-      isArticleSelectReq={isArticleSelectReq}
-      saveProgress={saveProgress}
-      description={
-        <ControlPanelGuide
-          data={ExerciseDescription[pathname]}
-          intoTest={introTest}
-        />
-      }
-      onPause={(val) => {
-        setPause(val);
-
-        if (!val) {
-          setStopPlaying(false);
-        }
-      }}
-    >
-      <FastReadingTest
-        variant={variant}
-        control={controlData}
-        questions={questions}
-        isReadingTestPause={isReadingTestPause}
-        onFinishTest={onFinishTest}
-        article={controlData.selectedData}
+    <>
+      <Whiteboard
+        pause={pause}
+        isfastTest={true}
+        controlData={controlData}
+        stopPlaying={stopPlaying}
+        setControlData={setControlData}
+        setIsReadingTestPause={setIsReadingTestPause}
         readingStatus={readingStatus}
-        introTest={introTest}
+        lessonData={{ ...lessonConfigData, pathname }}
+        isArticleSelectReq={isArticleSelectReq}
         saveProgress={saveProgress}
-        isLesson={isLesson}
-        introCompleted={introCompleted}
-        className={isPrimaryStudent ? " font-tttkb " : " font-verdana "}
-      />
-    </Whiteboard>
+        description={
+          <ControlPanelGuide
+            data={ExerciseDescription[pathname]}
+            intoTest={introTest}
+          />
+        }
+        onPause={(val) => {
+          setPause(val);
+
+          if (!val) {
+            setStopPlaying(false);
+          }
+        }}
+      >
+        <FastReadingTest
+          variant={variant}
+          control={controlData}
+          questions={questions}
+          isReadingTestPause={isReadingTestPause}
+          onFinishTest={onFinishTest}
+          article={controlData.selectedData}
+          readingStatus={readingStatus}
+          introTest={introTest}
+          saveProgress={saveProgress}
+          isLesson={isLesson}
+          introCompleted={introCompleted}
+          className={isPrimaryStudent ? " font-tttkb " : " font-verdana "}
+        />
+      </Whiteboard>
+      {saveErrorPopup}
+    </>
   );
 }

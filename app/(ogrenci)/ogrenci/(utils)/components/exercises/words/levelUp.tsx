@@ -21,7 +21,6 @@ type TachistoProps = {
   onFinishTest?: (val: any) => void;
   pause?: boolean;
   isLesson?: boolean;
-  saveProgress?: () => void;
 };
 
 export default function LevelUp({
@@ -31,7 +30,6 @@ export default function LevelUp({
   onFinishTest,
   pause = false,
   isLesson = false,
-  saveProgress,
 }: TachistoProps) {
   const [index, setIndex] = useState(0);
   const [isTesting, setIsTesting] = useState(autoStart);
@@ -54,7 +52,6 @@ export default function LevelUp({
   // Read through refs: the lesson page passes new copies of these on every
   // re-render (e.g. a font change), which must not restart a running test.
   const onFinishTestRef = useLatestRef(onFinishTest);
-  const saveProgressRef = useLatestRef(saveProgress);
   const playSoundRef = useLatestRef(playSound);
 
   const sleep = (ms: number) =>
@@ -86,10 +83,8 @@ export default function LevelUp({
         : acc;
     }, 0);
 
-    if (isLesson) {
-      saveProgressRef.current?.();
-    }
-
+    // The lesson exercise is marked done by onFinishTest, after the attempt
+    // is saved (the server checks for it).
     const resultData = {
       wpf: wordsPerFrame,
       durationSec: levelMapped,
