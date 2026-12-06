@@ -1,19 +1,16 @@
 import prisma from "@/prisma/prisma";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import type { TestType } from "@prisma/client";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import {
   STAFF,
   forbidden,
-  isAdmin,
   isStudent,
   requireAuth,
   scopeContentWhere,
   sessionStudentId,
-  sessionTeacherId,
   type AuthUser,
 } from "@/app/(auth)/api/auth/apiAuth";
-import { parseId } from "../(utils)/request";
 import {
   MAXIMUM_READING_SPEED,
   calculateQuizScore,
@@ -21,62 +18,6 @@ import {
   countWords,
   type ArticleQuestion,
 } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
-
-export async function GET(req: NextRequest) {
-  const auth = await requireAuth([...STAFF, "STUDENT"]);
-  if (auth.error) return auth.error;
-  const { user } = auth;
-
-  // Students only see their own attempts; staff only their subscriber's.
-  let scope: Record<string, any> = {};
-  if (isStudent(user)) {
-    const studentId = sessionStudentId(user);
-    if (!studentId) return forbidden();
-    scope = { studentId };
-  } else if (!isAdmin(user)) {
-    // Teachers: only students in classes assigned to them.
-    const myTeacherId = await sessionTeacherId(user);
-    scope = {
-      student: {
-        subscriberId: user.subscriberId ?? -1,
-        ...(myTeacherId !== undefined ? { class: { teacherId: myTeacherId } } : {}),
-      },
-    };
-  }
-
-  try {
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get("id");
-
-    if (id) {
-      const attemptId = parseId(id);
-      if (!attemptId) {
-        return NextResponse.json(
-          { error: "Geçersiz kayıt numarası." },
-          { status: 400 },
-        );
-      }
-      const attempt = await prisma.attempt.findFirst({
-        where: { id: attemptId, ...scope },
-      });
-
-      if (!attempt) {
-        return NextResponse.json(
-          { error: "Sonuç bulunamadı." },
-          { status: 404 },
-        );
-      }
-
-      return NextResponse.json(attempt, { status: 200 });
-    }
-
-    const attempts = await prisma.attempt.findMany({ where: scope });
-    return NextResponse.json(attempts, { status: 200 });
-  } catch (e) {
-    console.error("Prisma Error:", e);
-    return prismaErrorResponse(e);
-  }
-}
 
 // Longest reading time we accept for one test (seconds).
 const MAX_DURATION_SEC = 3 * 60 * 60;
