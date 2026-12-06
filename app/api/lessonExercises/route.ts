@@ -103,7 +103,12 @@ export async function PUT(req: Request) {
       }
     }
 
-    return NextResponse.json(updatedExercise);
+    // lessonCompleted: this call finished the lesson (the student hears the
+    // clap). Not on a repeat call for an exercise that was already done.
+    return NextResponse.json({
+      ...updatedExercise,
+      lessonCompleted: !owned.isDone && allDone,
+    });
   } catch (err) {
     console.error(err);
     return NextResponse.json(

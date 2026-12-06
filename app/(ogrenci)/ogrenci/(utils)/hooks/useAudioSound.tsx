@@ -1,19 +1,21 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 export const useAudioSound = (src: string) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const playSound = () => {
+  // Stable, so callers can list it in hook dependencies.
+  const playSound = useCallback(() => {
     if (!audioRef.current) {
       audioRef.current = new Audio(src);
       audioRef.current.onended = () => setIsPlaying(false);
     }
     if (audioRef.current.paused) {
-      audioRef.current.play();
+      // A blocked autoplay is not an error worth reporting.
+      audioRef.current.play().catch(() => setIsPlaying(false));
       setIsPlaying(true);
     }
-  };
+  }, [src]);
 
   const stopSound = () => {
     if (audioRef.current && !audioRef.current.paused) {
