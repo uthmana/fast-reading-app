@@ -11,6 +11,7 @@ const staticPaths: { path: string; priority: number }[] = [
   { path: "/kurumsal/hakkimizda", priority: 0.5 },
   { path: "/kurumsal/iletisim", priority: 0.5 },
   { path: "/kurumsal/gizlilik-politikasi", priority: 0.3 },
+  { path: "/kurumsal/kvkk-aydinlatma-metni", priority: 0.3 },
   { path: "/kurumsal/kullanim-sartlari", priority: 0.3 },
 ];
 

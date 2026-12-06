@@ -187,6 +187,9 @@ export default function Footer() {
             <Link href="/kurumsal/gizlilik-politikasi" className={`transition hover:text-white hover:underline ${focusRing}`}>
               Gizlilik Politikası
             </Link>
+            <Link href="/kurumsal/kvkk-aydinlatma-metni" className={`transition hover:text-white hover:underline ${focusRing}`}>
+              KVKK Aydınlatma Metni
+            </Link>
             <Link href="/kurumsal/kullanim-sartlari" className={`transition hover:text-white hover:underline ${focusRing}`}>
               Kullanım Şartları
             </Link>

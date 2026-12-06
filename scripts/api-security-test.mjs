@@ -95,6 +95,8 @@ for (const [why, body] of [
   ["unknown study group", { name: "x", email: "x@x.x", studyGroup: "HACK" }],
   ["oversized message", { name: "x", email: "x@x.x", message: "a".repeat(2001) }],
   ["non-string name", { name: { contains: "a" }, email: "x@x.x" }],
+  ["valid form without the KVKK confirmation", { name: "x", email: "x@x.x", type: "TRIAL_CLASS" }],
+  ["KVKK confirmation that isn't true", { name: "x", email: "x@x.x", kvkkAcknowledged: "yes" }],
 ]) {
   await expect(`public form: ${why} → 400`, "NONE", "POST", "/api/registration", 400, body);
 }
