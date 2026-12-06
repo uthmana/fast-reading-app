@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { usePropState } from "../(utils)/hooks/usePropState";
 import React, { useState } from "react";
 import { AuthDataTypes, WordsTypes } from "../(utils)/lib/dataModel";
 import { bulkDelete, fetchData } from "../(utils)/lib/fetchData/fetchData";
@@ -14,8 +16,9 @@ type Props = {
 };
 
 export default function WordsClient({ words: allWords, authData }: Props) {
+  const router = useRouter();
   const [isLoading, setIsloading] = useState(false);
-  const [words, setWords] = useState(allWords ?? []);
+  const [words, setWords] = usePropState(allWords ?? []);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
   const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
@@ -84,9 +87,9 @@ export default function WordsClient({ words: allWords, authData }: Props) {
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/words";
-      }
+      // Reload the server data (rows and the navbar credit) in place.
+      setIsShowPopUp(false);
+      router.refresh();
     }
   };
 
@@ -94,7 +97,6 @@ export default function WordsClient({ words: allWords, authData }: Props) {
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
           tableData={words}
           columnKey={
             userData?.role === "ADMIN" ? "adminWordsColumn" : "allWordsColumn"

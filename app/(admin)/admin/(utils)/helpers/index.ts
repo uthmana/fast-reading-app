@@ -1,6 +1,3 @@
-import saveAs from "file-saver";
-import * as XLSX from "xlsx";
-
 export const formatDateTime = (data: any, fullDate: boolean = false) => {
   if (!data) return null;
   if (fullDate) {
@@ -28,7 +25,16 @@ export const removeMillisecondsAndUTC = (iso8601Date: string) => {
   return trimmedDate;
 };
 
-export const exportToExcel = (tableData: any, fileName = "table-data.xlsx") => {
+// xlsx is large: load it only when someone exports, so it isn't in the
+// bundle of every admin list page.
+export const exportToExcel = async (
+  tableData: any,
+  fileName = "table-data.xlsx",
+) => {
+  const [XLSX, { default: saveAs }] = await Promise.all([
+    import("xlsx"),
+    import("file-saver"),
+  ]);
   const worksheet = XLSX.utils.json_to_sheet(tableData);
 
   const workbook = XLSX.utils.book_new();

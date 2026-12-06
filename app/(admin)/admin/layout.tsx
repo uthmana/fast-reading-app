@@ -3,9 +3,8 @@ import { verdana, tttkb, oswald, roboto } from "@/public/fonts/fonts";
 import RootProvider from "./(utils)/components/rootProvider/RootProvider";
 import Navigation from "./(utils)/components/navigation/Navigation";
 import "../../globals.css";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/app/(auth)/api/auth/authOptions";
+import { getAdminSession } from "./(utils)/authHandler/authHandlerServer";
 import { STAFF } from "@/app/(auth)/api/auth/apiAuth";
 import { getSubscriberCredit } from "./(utils)/lib/dataRequest";
 import { cookies } from "next/headers";
@@ -31,7 +30,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   // Second line of defence after middleware: only staff may render the panel.
-  const session = await getServerSession(authOptions);
+  const session = await getAdminSession();
   const role = session?.user?.role;
   if (!role) redirect("/kurum-giris");
   if (!(STAFF as readonly string[]).includes(role)) redirect("/ogrenci");

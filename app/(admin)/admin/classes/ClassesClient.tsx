@@ -1,5 +1,6 @@
 "use client";
 
+import { usePropState } from "../(utils)/hooks/usePropState";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { AuthDataTypes, ClassesTypes } from "../(utils)/lib/dataModel";
@@ -20,7 +21,7 @@ export default function ClassesClient({
 }: Props) {
   const router = useRouter();
   const [isLoading, setIsloading] = useState(false);
-  const [classes, setClasses] = useState(classesData);
+  const [classes, setClasses] = usePropState(classesData);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
   const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
@@ -85,9 +86,9 @@ export default function ClassesClient({
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/classes";
-      }
+      // Reload the server data (rows and the navbar credit) in place.
+      setIsShowPopUp(false);
+      router.refresh();
     }
   };
 
@@ -95,7 +96,6 @@ export default function ClassesClient({
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
           tableData={classes}
           columnKey={
             userData?.role === "ADMIN" ? "adminClassColumn" : "classColumn"

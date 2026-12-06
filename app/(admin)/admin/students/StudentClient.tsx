@@ -1,7 +1,8 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import React, { useEffect, useMemo, useState } from "react";
+import { usePropState } from "../(utils)/hooks/usePropState";
 import TableBuilder from "../(utils)/components/tableBuilder";
 import FormBuilder from "../(utils)/components/formBuilder";
 import StudentResult from "../(utils)/components/studentResult/studentResult";
@@ -17,13 +18,33 @@ type Props = {
   studentsRawData: any[];
 };
 
+// One table row per student (user fields + the student's own columns).
+const toRow = (dVal: any) => {
+  const { user, ...rest } = dVal;
+  const { id, ...userRest } = user;
+  return {
+    ...userRest,
+    id: rest.id,
+    name: userRest.name,
+    studyGroup: rest.studyGroup,
+    startDate: rest.startDate,
+    endDate: rest.endDate,
+    studentId: rest.id,
+    class: rest.class?.name,
+    active: userRest.active,
+    progress: rest.progressPercent ?? 0,
+    subscriberId: rest.subscriberId,
+    subscriberName: rest.Subscriber?.users?.[0]?.name ?? "-",
+  };
+};
+
 export default function StudentClient({ authData, studentsRawData }: Props) {
   const searchParams = useSearchParams();
   const classId = searchParams.get("classId");
   const regno = searchParams.get("regno");
   const editmodel = searchParams.get("editmodel");
+  const router = useRouter();
   const [isLoading, setIsloading] = useState(false);
-  const [students, setStudents] = useState([] as any);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const [isShowStudyResultPopUp, setIsShowStudyResultPopUp] = useState(false);
   const [studentResult, setStudentResult] = useState({} as any);
@@ -36,70 +57,47 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
     active: true,
   } as any);
 
+  // Table rows, filtered by ?classId (unless a student is being added to
+  // that class). Derived from the server data, so router.refresh() updates it.
+  const rows = useMemo(() => {
+    const filtered =
+      classId && !editmodel
+        ? studentsRawData.filter((item) => item.classId === parseInt(classId))
+        : studentsRawData;
+    return filtered.map(toRow);
+  }, [studentsRawData, classId, editmodel]);
+  const [students, setStudents] = usePropState(rows);
+
   useEffect(() => {
-    const requestData = async () => {
+    // Add a student to the class from the Sınıflar page.
+    if (editmodel && classId) {
+      setData({ classId, subscriberId: userData?.subscriberId });
+      setIsShowPopUp(true);
+    }
+
+    // Register a student from an application.
+    if (!regno) return;
+    const loadRegistration = async () => {
       try {
         setIsloading(true);
-
-        let resData = [...studentsRawData];
-
-        //Get students by classs Ids
-        if (classId && !editmodel) {
-          resData = resData.filter((item) => {
-            return item.classId === parseInt(classId);
-          });
-        }
-
-        //Add student to a class
-        if (editmodel && classId) {
-          setData({ classId, subscriberId: userData?.subscriberId });
-          setIsShowPopUp(true);
-        }
-
-        // Register new studuent
-        if (regno) {
-          const resData = await fetchData({
-            apiPath: `/api/registration?id=${regno}`,
-          });
-
-          setData({
-            name: resData.name,
-            email: resData.email,
-            studyGroup: resData.studyGroup,
-            regno,
-          });
-          setIsShowPopUp(true);
-        }
-
-        const allData = resData.map((dVal: any) => {
-          const { user, ...rest } = dVal;
-          const { id, ...userRest } = user;
-          return {
-            ...userRest,
-            id: rest.id,
-            name: userRest.name,
-            studyGroup: rest.studyGroup,
-            startDate: rest.startDate,
-            endDate: rest.endDate,
-            studentId: rest.id,
-            class: rest.class.name,
-            active: userRest.active,
-            progress: rest.progressPercent ?? 0,
-            subscriberId: rest.subscriberId,
-            subscriberName: rest.Subscriber?.users?.[0]?.name ?? "-",
-          };
+        const resData = await fetchData({
+          apiPath: `/api/registration?id=${regno}`,
         });
-
-        setStudents(allData);
-        setIsloading(false);
+        setData({
+          name: resData.name,
+          email: resData.email,
+          studyGroup: resData.studyGroup,
+          regno,
+        });
+        setIsShowPopUp(true);
       } catch (error) {
-        setIsloading(false);
         console.error(error);
-        return;
+      } finally {
+        setIsloading(false);
       }
     };
-
-    requestData();
+    loadRegistration();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classId, editmodel, regno]);
 
   const handleAction = async (actionType: string, info: any) => {
@@ -169,14 +167,16 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
         (item) => item.id === currentUser.id,
       );
 
-      // The charts come from the attempts already loaded; only the lesson
-      // summary is fetched. If that fails, show the charts without it.
+      // Attempts and the lesson summary load together when the popup opens.
+      // If that fails, the charts show their empty states.
       let lessons = null;
+      let attempts: any[] = [];
       try {
         const resData = await fetchData({
-          apiPath: `/api/progressSummary?studentId=${currentUser.id}`,
+          apiPath: `/api/progressSummary?studentId=${currentUser.id}&attempts=true`,
         });
         lessons = resData?.lessons ?? null;
+        attempts = resData?.attempts ?? [];
       } catch (error) {
         console.error(error);
       }
@@ -184,7 +184,7 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
       setStudentResult({
         id: tempData?.id,
         name: tempData?.user?.name,
-        attempts: tempData?.attempts || [],
+        attempts,
         lessons,
       });
       setLoadingResult(false);
@@ -193,10 +193,11 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/students";
-        return;
-      }
+      setIsShowPopUp(false);
+      // Drop ?classId/editmodel/regno so their popups don't open again,
+      // then reload the server data (rows and the navbar credit).
+      if (searchParams.toString()) router.replace("/admin/students");
+      router.refresh();
     }
   };
 
@@ -205,7 +206,6 @@ export default function StudentClient({ authData, studentsRawData }: Props) {
       {canView ? (
         <TableBuilder
           isLoading={isLoading}
-          key={isLoading || students}
           tableData={students}
           columnKey={
             userData?.role === "ADMIN" ? "adminStudentColumn" : "studentColumn"

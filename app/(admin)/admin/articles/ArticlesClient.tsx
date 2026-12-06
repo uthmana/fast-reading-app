@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { usePropState } from "../(utils)/hooks/usePropState";
 import React, { useCallback, useRef, useState } from "react";
 import { ArticleTypes, AuthDataTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
@@ -19,8 +21,9 @@ export default function ArticlesClient({
   authData,
   articles: allArticle,
 }: Props) {
+  const router = useRouter();
   const [isLoading, setIsloading] = useState(false);
-  const [articles, setArticles] = useState(allArticle);
+  const [articles, setArticles] = usePropState(allArticle);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
   const [data, setData] = useState({} as any);
@@ -117,9 +120,9 @@ export default function ArticlesClient({
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/articles";
-      }
+      // Reload the server data (rows and the navbar credit) in place.
+      setIsShowPopUp(false);
+      router.refresh();
     }
   };
 
@@ -127,7 +130,6 @@ export default function ArticlesClient({
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
           tableData={articles}
           columnKey={
             userData?.role === "ADMIN"

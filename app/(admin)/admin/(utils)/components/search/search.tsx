@@ -40,7 +40,6 @@ const Search = ({
       <input
         value={searchText}
         type="text"
-        onKeyUp={(e) => onChange(searchText)}
         onChange={(e) => setSearchText(e.target.value)}
         placeholder="Arama..."
         className="h-full w-full px-3 bg-black/0 text-base font-medium outline-none placeholder:!text-gray-400 "

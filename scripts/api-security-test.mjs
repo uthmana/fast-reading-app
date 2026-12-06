@@ -195,6 +195,7 @@ const adminStudents = asList((await call("ADMIN", "GET", "/api/students")).json)
 const realIds = adminStudents.slice(0, 3).map((s) => s.id).filter(Boolean);
 for (const id of realIds) {
   await expect(`other tenant's student ${id} progress`, "SUBSCRIBER", "GET", `/api/progressSummary?studentId=${id}`, 403);
+  await expect(`other tenant's student ${id} attempts`, "TEACHER", "GET", `/api/progressSummary?studentId=${id}&attempts=true`, 403);
   await expect(`other tenant's student ${id} lessons`, "TEACHER", "GET", `/api/lessons?studentId=${id}`, 403);
 }
 if (!realIds.length) results.push({ ok: true, label: "(no real students in DB — cross-tenant id checks skipped)", why: "skip" });
@@ -211,6 +212,8 @@ await expect("users: ignores ?username", "STUDENT", "GET", `/api/users?username=
 if (realIds[0]) {
   await expect("progressSummary ignores ?studentId", "STUDENT", "GET", `/api/progressSummary?studentId=${realIds[0]}`,
     (r) => r.status !== 200 || !JSON.stringify(r.json).includes(`"studentId":${realIds[0]}`) || "leaked other student");
+  await expect("progressSummary: students never get ?attempts", "STUDENT", "GET", `/api/progressSummary?studentId=${realIds[0]}&attempts=true`,
+    (r) => r.status !== 200 || !("attempts" in (r.json ?? {})) || "returned attempts to a student");
 }
 await expect("body id ignored: updates own (nonexistent) record only", "STUDENT", "PUT", "/api/students", [400, 403], { id: FAKE + 1, termsAgreed: true });
 
@@ -224,12 +227,16 @@ for (const p of ["/api/users", "/api/students", "/api/teachers", "/api/subscribe
 
 // ---------------------------------------------------------------- 8. admin pages
 // Server pages serialise their data into the HTML, so a page a role may not
-// view must redirect before loading anything.
+// view must redirect before loading anything. With admin/loading.tsx the page
+// streams, so the redirect can also arrive inside a 200 (NEXT_REDIRECT).
 section("8. Admin pages don't leak data");
 const PASSWORD_IN_PAGE = /password\\?"\s*:/;
+const redirected = (r) =>
+  (r.status >= 300 && r.status < 400) ||
+  (r.status === 200 && /NEXT_REDIRECT;[a-z]+;\/admin\/classes;/.test(r.text));
 for (const role of ["SUBSCRIBER", "TEACHER"]) {
   await expect("registrations page redirects without view permission", role, "GET", "/admin/registration",
-    (r) => (r.status >= 300 && r.status < 400 && !/isProcessed\\?"\s*:/.test(r.text)) || `status ${r.status}, registration rows present=${/isProcessed\\?"\s*:/.test(r.text)}`);
+    (r) => (redirected(r) && !/isProcessed\\?"\s*:/.test(r.text)) || `status ${r.status}, registration rows present=${/isProcessed\\?"\s*:/.test(r.text)}`);
 }
 await expect("billing without a subscriber shows no students", "TEACHER_NOSUB", "GET", "/admin/billing",
   (r) => (r.status === 200 && !PASSWORD_IN_PAGE.test(r.text)) || `status ${r.status}, password key present=${PASSWORD_IN_PAGE.test(r.text)}`);

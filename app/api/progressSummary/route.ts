@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/prisma/prisma";
 import { extractPrismaErrMsg } from "@/prisma/prismaExtractErrMsg/prismaExtractErrMsg";
 import { getProgressSummary } from "@/app/(ogrenci)/ogrenci/(utils)/api/getProgressSummary";
 import {
@@ -17,13 +18,14 @@ export async function GET(req: NextRequest) {
   const { user } = auth;
 
   try {
+    const { searchParams } = new URL(req.url);
     let studentId: number | null;
 
     if (isStudent(user)) {
       // Students always get their own summary, whatever ?studentId says.
       studentId = sessionStudentId(user);
     } else {
-      studentId = parseInt(new URL(req.url).searchParams.get("studentId") ?? "");
+      studentId = parseInt(searchParams.get("studentId") ?? "");
       if (!Number.isInteger(studentId)) studentId = null;
       if (
         studentId &&
@@ -31,6 +33,27 @@ export async function GET(req: NextRequest) {
           !(await teacherOwnsStudent(user, studentId)))
       ) {
         return forbidden();
+      }
+
+      // The admin "Eğitim Sonuçları" popup draws its charts from the
+      // student's attempts: send them with the summary (same access check)
+      // so the student list doesn't have to carry every attempt.
+      if (studentId && searchParams.get("attempts") === "true") {
+        const [summary, attempts] = await Promise.all([
+          getProgressSummary(studentId),
+          prisma.attempt.findMany({
+            where: { studentId },
+            select: {
+              id: true,
+              variant: true,
+              wpm: true,
+              correct: true,
+              durationSec: true,
+              createdAt: true,
+            },
+          }),
+        ]);
+        return NextResponse.json({ ...summary, attempts }, { status: 200 });
       }
     }
 

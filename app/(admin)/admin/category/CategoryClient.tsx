@@ -1,4 +1,6 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { usePropState } from "../(utils)/hooks/usePropState";
 import { bulkDelete } from "../(utils)/lib/fetchData/fetchData";
 
 import React, { useState } from "react";
@@ -14,8 +16,9 @@ type Props = {
 };
 
 export default function CategoryClient({ categories: categoryData, authData }: Props) {
+  const router = useRouter();
   const [isLoading, setIsloading] = useState(false);
-  const [categories, setCategories] = useState(categoryData);
+  const [categories, setCategories] = usePropState(categoryData);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
   const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
@@ -95,9 +98,9 @@ export default function CategoryClient({ categories: categoryData, authData }: P
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/category";
-      }
+      // Reload the server data (rows and the navbar credit) in place.
+      setIsShowPopUp(false);
+      router.refresh();
     }
   };
 
@@ -105,7 +108,6 @@ export default function CategoryClient({ categories: categoryData, authData }: P
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
           tableData={categories}
           columnKey={
             userData?.role === "ADMIN"

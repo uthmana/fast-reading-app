@@ -197,17 +197,19 @@ export const getClasses = async ({
       where,
       orderBy: { createdAt: "desc" },
       include: {
-        students: true,
+        // The table only shows how many students a class has.
+        _count: { select: { students: true } },
         subscriber: {
-          include: {
+          select: {
             users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
           },
         },
       },
     });
 
-    return classes.map((item) => ({
+    return classes.map(({ _count, ...item }) => ({
       ...item,
+      students: _count.students,
       subscriberName: item.subscriber?.users?.[0]?.name ?? "-",
     }));
   } catch (error) {
@@ -264,17 +266,19 @@ export const getStudents = async ({
       return [];
     }
 
-    let students = await prisma.student.findMany({
+    // Only what the table and the edit form read. Attempts load on demand
+    // in the "Eğitim Sonuçları" popup (/api/progressSummary?attempts=true),
+    // and lessons only carry `isDone` for the progress column.
+    const students = await prisma.student.findMany({
       where,
       include: {
         user: true,
-        class: true,
-        attempts: true,
+        class: { select: { name: true } },
         lessons: {
-          include: { LessonExercise: true },
+          select: { LessonExercise: { select: { isDone: true } } },
         },
         Subscriber: {
-          include: {
+          select: {
             users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
           },
         },
@@ -286,28 +290,16 @@ export const getStudents = async ({
       },
     });
 
-    if (!students || !students.length) {
-      return [];
-    }
-
-    const enhancedData = students?.map((student: any) => {
-      const totalLessonExercises = student?.lessons?.flatMap(
-        (lesson: any) => lesson.LessonExercise,
-      );
-
-      const completedCount = totalLessonExercises.filter(
-        (exercise: any) => exercise.isDone,
-      ).length;
-
-      const lessonsPercent =
-        totalLessonExercises.length > 0
-          ? Math.round((completedCount / totalLessonExercises.length) * 100)
+    return students.map(({ lessons, ...student }) => {
+      const exercises = lessons.flatMap((lesson) => lesson.LessonExercise);
+      const completedCount = exercises.filter((e) => e.isDone).length;
+      const progressPercent =
+        exercises.length > 0
+          ? Math.round((completedCount / exercises.length) * 100)
           : 0;
 
-      return { ...student, progressPercent: lessonsPercent };
+      return { ...student, progressPercent };
     });
-
-    return enhancedData;
   } catch (error) {
     console.error("Error fetching students:", error);
     return [];
@@ -338,7 +330,7 @@ export const getTeachers = async ({
       include: {
         user: true,
         subscriber: {
-          include: {
+          select: {
             users: { where: { role: "SUBSCRIBER" }, select: { name: true } },
           },
         },
@@ -381,7 +373,10 @@ export const getUsers = async ({
     return await prisma.user.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      include: { Subscriber: true },
+      // The credit cell and the user form read only these.
+      include: {
+        Subscriber: { select: { id: true, credit: true, price: true } },
+      },
     });
   } catch (error) {
     console.error("Error fetching users:", error);

@@ -1,4 +1,5 @@
 "use client";
+import { usePropState } from "../(utils)/hooks/usePropState";
 import { bulkDelete } from "../(utils)/lib/fetchData/fetchData";
 
 import React, { useState } from "react";
@@ -17,7 +18,7 @@ export default function RegistrationClient({
   authData,
 }: Props) {
   const [isLoading, setIsloading] = useState(false);
-  const [registrations, setRegistrations] = useState(allRegistrations ?? []);
+  const [registrations, setRegistrations] = usePropState(allRegistrations ?? []);
   const [selectedRegistration, setSelectedRegistration] =
     useState<RegistrationTypes | null>(null);
   const { canView, canDelete, userData } = authData;
@@ -79,7 +80,6 @@ export default function RegistrationClient({
       {userData?.role === "ADMIN" || canView ? (
         <TableBuilder
           isLoading={isLoading}
-          key={isLoading}
           tableData={registrations}
           showAddButton={false}
           columnKey="registrationColumn"

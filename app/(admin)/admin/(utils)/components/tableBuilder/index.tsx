@@ -61,6 +61,7 @@ function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
 }
 
 const columnHelper = createColumnHelper<any>();
+const EMPTY_ROWS: any[] = [];
 
 const toolbarButton =
   "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2";
@@ -238,7 +239,16 @@ function TableBuilder({
     showDeleteRow,
   ]);
 
-  const [data] = useState(() => [...(tableData ?? [])]);
+  // Follow the parent's rows, so a delete or a `router.refresh()` updates
+  // the table without remounting it. A stable empty array keeps TanStack
+  // from recomputing when there is no data.
+  const data = useMemo(() => tableData ?? EMPTY_ROWS, [tableData]);
+  // Drop the selection when the rows change (e.g. after a bulk delete).
+  const [prevData, setPrevData] = useState(data);
+  if (prevData !== data) {
+    setPrevData(data);
+    setRowSelection({});
+  }
   const meta: TableMeta = { onAction, additionalActions };
   const table = useReactTable({
     data,

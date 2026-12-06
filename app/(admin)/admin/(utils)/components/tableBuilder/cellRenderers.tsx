@@ -125,11 +125,12 @@ const RENDERERS: Partial<Record<ColumnType, Renderer>> = {
   ),
   subscriber: (value) => value?.credit,
   currency: (value) => formatNumberLocale(value),
+  // A count, or an array whose length is shown.
   length: (value, column, info) => (
     <Link
       className="font-semibold text-brand-primary-100 hover:underline"
       href={`${column.link}${info.row.original.id}`}
-    >{`${column.lengthName} (${value?.length ?? 0})`}</Link>
+    >{`${column.lengthName} (${typeof value === "number" ? value : (value?.length ?? 0)})`}</Link>
   ),
   category: (value) => value?.title,
   json: (_value, _column, info, onAction) => (
@@ -171,3 +172,4 @@ export function cellTitle(column: TableColumn, value: unknown) {
     ? String(value)
     : undefined;
 }
+

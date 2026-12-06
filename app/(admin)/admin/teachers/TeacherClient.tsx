@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { usePropState } from "../(utils)/hooks/usePropState";
 import { useFormHandler } from "../(utils)/hooks/useFormHandler";
 import { AuthDataTypes, TeacherTypes } from "../(utils)/lib/dataModel";
 import TableBuilder from "../(utils)/components/tableBuilder";
@@ -25,20 +27,18 @@ const formartTeacherData = (allTeachers: TeacherTypes[]) => {
 };
 
 export default function TeacherClient({ teachers: allTeachers, authData }: Props) {
+  const router = useRouter();
   const [isLoading, setIsloading] = useState(false);
-  const [teachers, setTeachers] = useState(
-    formartTeacherData(allTeachers) ?? [],
+  const rows = useMemo(
+    () => formartTeacherData(allTeachers) ?? [],
+    [allTeachers],
   );
-  const [teachersRaw, setTeachersRaw] = useState((allTeachers ?? []) as any);
+  const [teachers, setTeachers] = usePropState(rows);
+  const teachersRaw: any[] = allTeachers ?? [];
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete, userData } = authData;
   const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
   const [data, setData] = useState({} as any);
-
-  useEffect(() => {
-    setTeachersRaw(allTeachers);
-    setTeachers(formartTeacherData(allTeachers) ?? []);
-  }, [allTeachers]);
 
   const handleAction = async (actionType: string, info: any) => {
     const currentUser = info?.row?.original;
@@ -96,9 +96,9 @@ export default function TeacherClient({ teachers: allTeachers, authData }: Props
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/teachers";
-      }
+      // Reload the server data (rows and the navbar credit) in place.
+      setIsShowPopUp(false);
+      router.refresh();
     }
   };
 
@@ -106,7 +106,6 @@ export default function TeacherClient({ teachers: allTeachers, authData }: Props
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
           tableData={teachers}
           columnKey={
             userData?.role === "ADMIN" ? "adminTeacherColumn" : "teacherColumn"

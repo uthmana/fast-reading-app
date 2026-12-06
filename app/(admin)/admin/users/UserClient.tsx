@@ -1,5 +1,6 @@
 "use client";
 
+import { usePropState } from "../(utils)/hooks/usePropState";
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import TableBuilder from "../(utils)/components/tableBuilder";
@@ -19,7 +20,7 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
   const searchParams = useSearchParams();
   const regno = searchParams.get("regno");
   const [isLoading, setIsloading] = useState(false);
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = usePropState(initialUsers);
   const [isShowPopUp, setIsShowPopUp] = useState(false);
   const { canView, canCreate, canEdit, canDelete } = authData;
   const { isSubmitting, resError, handleFormSubmit } = useFormHandler();
@@ -111,9 +112,11 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
 
   const handleFormResponse = (response: Response) => {
     if (response.ok) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/admin/users";
-      }
+      setIsShowPopUp(false);
+      // Drop ?regno so the registration popup doesn't open again, then
+      // reload the server data (rows and the navbar credit).
+      if (regno) router.replace("/admin/users");
+      router.refresh();
     }
   };
 
@@ -121,7 +124,6 @@ export default function UserClient({ authData, users: initialUsers }: Props) {
     <div className="w-full">
       {canView ? (
         <TableBuilder
-          key={isLoading}
           tableData={users}
           columnKey="usersColumn"
           onAction={handleAction}

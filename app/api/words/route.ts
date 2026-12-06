@@ -146,7 +146,12 @@ export async function POST(req: Request) {
   if (auth.error) return auth.error;
 
   const body: Words | any = await req.json();
-  const { id, word, similarWord, studyGroups } = body;
+  const { id, word, studyGroups } = body;
+  // Optional: store a blank one as null, like words added without it.
+  const similarWord =
+    typeof body.similarWord === "string" && body.similarWord.trim()
+      ? body.similarWord.trim()
+      : null;
   // Non-admins always own what they create; they cannot edit global content.
   const subscriberId = tenantSubscriberId(auth.user, body.subscriberId);
   if (!word || !studyGroups) {
