@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import { requireAuth } from "@/app/(auth)/api/auth/apiAuth";
+import { parseId } from "../(utils)/request";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -12,19 +13,18 @@ export async function GET(req: NextRequest) {
   let ids: string[] = [];
   try {
     if (idsParam) {
-      ids = decodeURIComponent(idsParam)
-        .split(",")
-        .map((id) => id.trim());
-      if (!ids.length) {
+      ids = idsParam.split(",").map((id) => id.trim());
+      const exerciseIds = ids.map(parseId);
+      if (!ids.length || ids.length > 100 || exerciseIds.includes(null)) {
         return NextResponse.json(
-          { error: "Egzersiz bulunamadı." },
-          { status: 404 },
+          { error: "Geçersiz egzersiz listesi." },
+          { status: 400 },
         );
       }
 
       const exercises = await prisma.exercise.findMany({
         where: {
-          id: { in: ids?.map((item) => parseInt(item)) },
+          id: { in: exerciseIds as number[] },
         },
       });
       return NextResponse.json(exercises, { status: 200 });

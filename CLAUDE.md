@@ -80,7 +80,7 @@ The admin shell (`navigation/Navigation.tsx`) is a navy `sideBar` (an off-canvas
 ### Data layer notes
 
 - Use the singleton client from `prisma/prisma.ts`.
-- API routes convert Prisma errors with `extractPrismaErrMsg` (`prisma/prismaExtractErrMsg`) and return `{ error, details }`.
+- API routes read bodies with `readJson` and ids with `requireId` / `optionalId` / `parseId` (`app/api/(utils)/request.ts`, also `text`, `bool`, `dateText`, `parseStudyGroups`): never pass a body value to Prisma unchecked, since an object such as `{ "gt": 0 }` becomes a filter. Failed Prisma calls answer with `prismaErrorResponse` (`app/api/(utils)/errorResponse.ts`), which gives the real cause (duplicate 409, still linked 409, missing 404, bad input 400) and adds Prisma's text as `details` only outside production.
 - Some GET routes accept a JSON `?where=` param, but only through `parseFilter` (`app/api/(utils)/queryFilter.ts`): each route declares an allow-list of fields with a primitive type (`int`/`string`/`boolean`), and anything else (operators, relations, unknown keys) returns 400. To filter on a new field, add it to that route's allow-list; never pass parsed JSON to Prisma directly.
 - `StudyGroup` enum (ILKOKUL_2_3 … YETISKIN) segments articles, categories, words and lesson configs.
 

@@ -9,6 +9,7 @@ import prisma from "@/prisma/prisma";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import { requireAuth } from "@/app/(auth)/api/auth/apiAuth";
 import { clientIp, rateLimit } from "../(utils)/rateLimit";
+import { parseId, readJson, requireId } from "../(utils)/request";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(["ADMIN"]);
@@ -19,8 +20,15 @@ export async function GET(req: NextRequest) {
     const id = searchParams.get("id");
 
     if (id) {
+      const registrationId = parseId(id);
+      if (!registrationId) {
+        return NextResponse.json(
+          { error: "Geçersiz kayıt numarası." },
+          { status: 400 },
+        );
+      }
       const registedUser = await prisma.registration.findUnique({
-        where: { id: parseInt(id) },
+        where: { id: registrationId },
       });
       if (!registedUser) {
         return NextResponse.json(
@@ -199,23 +207,16 @@ export async function DELETE(req: Request) {
   const auth = await requireAuth(["ADMIN"]);
   if (auth.error) return auth.error;
 
-  const { id }: Registration = await req.json();
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
 
   try {
-    if (id) {
-      const registerExit = await prisma.registration.delete({
-        where: { id },
-      });
-      return NextResponse.json({}, { status: 200 });
-    }
+    await prisma.registration.delete({ where: { id: parsedId.id } });
+    return NextResponse.json({}, { status: 200 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-      { error: "Başvuru bulunamadı." },
-      { status: 400 },
-    );
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }

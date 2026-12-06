@@ -1,5 +1,4 @@
 import prisma from "@/prisma/prisma";
-import { Teacher } from "@prisma/client";
 import {
   OMIT_PASSWORD,
   STAFF,
@@ -10,6 +9,13 @@ import {
   tenantSubscriberId,
 } from "@/app/(auth)/api/auth/apiAuth";
 import { parseFilter } from "../(utils)/queryFilter";
+import {
+  bool,
+  optionalId,
+  readJson,
+  requireId,
+  text,
+} from "../(utils)/request";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -61,8 +67,17 @@ export async function POST(req: Request) {
   const auth = await requireAuth(["ADMIN", "SUBSCRIBER"]);
   if (auth.error) return auth.error;
 
-  const body: Teacher | any = await req.json();
-  const { id, name, username, password, active, address } = body;
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { body } = json;
+  const parsedId = optionalId(body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
+  const name = text(body.name);
+  const username = text(body.username);
+  const password = text(body.password);
+  const address = text(body.address);
+  const active = bool(body.active);
   // Unique column: a blank optional e-mail is stored as null, not "".
   const email = blankToNull(body.email);
   // This endpoint only ever creates/edits teachers.
@@ -118,6 +133,10 @@ export async function POST(req: Request) {
         });
         return NextResponse.json(user, { status: 200 });
       }
+      return NextResponse.json(
+        { error: "Öğretmen bulunamadı." },
+        { status: 404 },
+      );
     }
 
     const taken = await findUserConflicts({ username, email });
@@ -161,11 +180,11 @@ export async function DELETE(req: Request) {
   const auth = await requireAuth(["ADMIN", "SUBSCRIBER"]);
   if (auth.error) return auth.error;
 
-  const { id }: Teacher = await req.json();
-
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
   if (!(await isOwned(auth.user, "teacher", id))) return forbidden();
 
   const teacher = await prisma.teacher.findUnique({

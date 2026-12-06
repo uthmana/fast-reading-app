@@ -207,6 +207,27 @@ await expect("teacher can't read lessons outside their classes", "TEACHER_OWN", 
 await expect("teacher can't read progress outside their classes", "TEACHER_OWN", "GET", `/api/progressSummary?studentId=${tmp.student.id}`, 403);
 await expect("teacher can't delete a student outside their classes", "TEACHER_OWN", "DELETE", "/api/students", 403, { id: tmp.student.id });
 
+section("2c. Request bodies and ids are type-checked");
+// Each probe is harmless even if the check regressed: an object id on
+// article delete can only make Prisma throw (delete needs a unique id).
+{
+  const res = await fetch(BASE + "/api/words", {
+    method: "DELETE",
+    headers: { "content-type": "application/json", cookie: `next-auth.session-token=${T.ADMIN}` },
+    body: "{not json",
+  });
+  results.push({ ok: res.status === 400, label: "[ADMIN] DELETE /api/words — malformed JSON → 400", why: `got ${res.status}` });
+}
+await expect("object id is not a Prisma filter", "ADMIN", "DELETE", "/api/articles", 400, { id: { gt: 0 } });
+await expect("text id rejected", "ADMIN", "DELETE", "/api/category", 400, { id: "abc" });
+await expect("array body rejected", "ADMIN", "DELETE", "/api/classes", 400, [1, 2]);
+await expect("non-numeric ?id → 400, not 500", "ADMIN", "GET", "/api/articles?id=abc", 400);
+await expect("non-numeric ?ids → 400", "ADMIN", "GET", "/api/exercises?ids=1,abc", 400);
+await expect("username filter can't search other kurums' users", "SUBSCRIBER_OWN", "POST", "/api/students",
+  (r) => (r.status === 400 && !JSON.stringify(r.json ?? {}).includes("fields")) || `status ${r.status} ${r.text.slice(0, 80)}`,
+  { name: "x", username: { startsWith: "a" }, tcId: "1", password: "x", startDate: "2026-01-01", endDate: "2026-12-31",
+    studyGroup: "GENEL", classId: tmp.class.id, gender: "MALE" });
+
 // ---------------------------------------------------------------- 3. where filters
 section("3. Malicious ?where= filters → 400");
 const bad = [

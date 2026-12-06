@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Lesson } from "@prisma/client";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
 import {
@@ -12,6 +11,7 @@ import {
   sessionStudentId,
   teacherOwnsStudent,
 } from "@/app/(auth)/api/auth/apiAuth";
+import { optionalId, parseId, readJson, requireId } from "../(utils)/request";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth([...STAFF, "STUDENT"]);
@@ -43,8 +43,15 @@ export async function GET(req: NextRequest) {
     }
 
     if (id) {
+      const lessonId = parseId(id);
+      if (!lessonId) {
+        return NextResponse.json(
+          { error: "Geçersiz kayıt numarası." },
+          { status: 400 },
+        );
+      }
       const lesson = await prisma.lesson.findUnique({
-        where: { studentId, id: parseInt(id) },
+        where: { studentId, id: lessonId },
         include: {
           LessonExercise: true,
         },
@@ -183,7 +190,12 @@ export async function POST(req: Request) {
   const auth = await requireAuth(STAFF);
   if (auth.error) return auth.error;
 
-  const { id, title, order, Exercise }: Lesson | any = await req.json();
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const { title, Exercise } = json.body;
+  const parsedId = optionalId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
 
   if (!title || !Exercise) {
     return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
@@ -213,10 +225,11 @@ export async function DELETE(req: Request) {
   if (auth.error) return auth.error;
   const { user } = auth;
 
-  const { id }: Lesson = await req.json();
-  if (!id) {
-    return NextResponse.json({ error: "Zorunlu alanlar eksik." }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json.error) return json.error;
+  const parsedId = requireId(json.body.id);
+  if (parsedId.error) return parsedId.error;
+  const { id } = parsedId;
 
   // Template lessons (no student) are global: admin only. Student lessons:
   // only staff of that student's subscriber.
@@ -241,10 +254,7 @@ export async function DELETE(req: Request) {
     ]);
     return NextResponse.json({}, { status: 200 });
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-      { error: "Ders bulunamadı." },
-      { status: 400 },
-    );
+    console.error(err);
+    return prismaErrorResponse(err);
   }
 }
