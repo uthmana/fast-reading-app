@@ -1,4 +1,4 @@
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import Header from "./(utils)/components/header";
 import Footer from "./(utils)/components/footer";
 import { oswald, roboto } from "@/public/fonts/landingFonts";

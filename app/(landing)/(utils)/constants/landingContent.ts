@@ -1,4 +1,4 @@
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 
 /**
  * Single place for the landing page's real-world content.

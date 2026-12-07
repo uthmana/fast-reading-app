@@ -19,7 +19,7 @@ import {
   readJson,
   requireId,
 } from "../(utils)/request";
-import { withoutAnswers } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
+import { withoutAnswers } from "@/app/(student)/ogrenci/(utils)/helpers/readingTest";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 
 export async function GET(req: NextRequest) {

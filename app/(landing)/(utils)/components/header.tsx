@@ -5,8 +5,8 @@ import Link from "next/link";
 import NavLinks from "./navLinks";
 import ButtonIcon from "./buttonIcon";
 import LoginMenu from "./loginMenu";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
-import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
+import Icon from "@/app/(student)/ogrenci/(utils)/components/icons/Icon";
 import { contact } from "../constants/landingContent";
 
 export default function Header() {

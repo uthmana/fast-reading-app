@@ -19,7 +19,7 @@ import {
   readJson,
   requireId,
 } from "../(utils)/request";
-import { shuffleArray } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/shuffle";
+import { shuffleArray } from "@/app/(student)/ogrenci/(utils)/helpers/shuffle";
 
 /**
  * Exercise word list: just the words, shuffled. With `take`, a random sample

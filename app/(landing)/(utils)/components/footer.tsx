@@ -4,8 +4,8 @@ import { FaInstagram, FaLinkedinIn, FaWhatsapp, FaYoutube } from "react-icons/fa
 import { MdAccessTime, MdEmail, MdLocationOn, MdPhone } from "react-icons/md";
 import YearNow from "./yearNow";
 import SectionBackground from "./sectionBackground";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
-import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
+import Icon from "@/app/(student)/ogrenci/(utils)/components/icons/Icon";
 import { contact, isFilled } from "../constants/landingContent";
 import { footerColumns } from "../constants/routes";
 
