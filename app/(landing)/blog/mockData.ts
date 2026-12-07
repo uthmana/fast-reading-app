@@ -1,4 +1,4 @@
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 
 export const mockData = {
   [`neden-${companyInfo?.name?.toLowerCase()}`]: {

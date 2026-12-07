@@ -8,7 +8,7 @@ import {
   TeacherTypes,
 } from "./dataModel";
 import type { ListParams } from "./listParams";
-import { VIDEO_LOCKED_MENU_LINKS } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/menuVideos";
+import { VIDEO_LOCKED_MENU_LINKS } from "@/app/(student)/ogrenci/(utils)/helpers/menuVideos";
 
 type Props = {
   role: string;

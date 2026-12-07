@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import { mockData as blogPosts } from "@/app/(landing)/blog/mockData";
 
 /** Public landing pages. Keep in sync when adding a page under app/(landing). */

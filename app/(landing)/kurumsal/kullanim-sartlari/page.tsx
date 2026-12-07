@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 
 export const metadata: Metadata = {
   title: "Kullanım Şartları",

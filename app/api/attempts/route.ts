@@ -17,7 +17,7 @@ import {
   calculateReadingSpeed,
   countWords,
   type ArticleQuestion,
-} from "@/app/(ogrenci)/ogrenci/(utils)/helpers/readingTest";
+} from "@/app/(student)/ogrenci/(utils)/helpers/readingTest";
 
 // Longest reading time we accept for one test (seconds).
 const MAX_DURATION_SEC = 3 * 60 * 60;

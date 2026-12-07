@@ -29,7 +29,7 @@
     "**/*.tsx",
     "types/**/*.d.ts",
     ".next/types/**/*.ts",
-    "app/(ogrenci)/ogrenci/(utils)/components/readingScoreClient",
+    "app/(student)/ogrenci/(utils)/components/readingScoreClient",
     "lib/fetchData"
   ],
   "exclude": ["node_modules"]

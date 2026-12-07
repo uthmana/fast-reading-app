@@ -5,7 +5,7 @@ import type { CellContext } from "@tanstack/react-table";
 import { formatDateTime, formatNumberLocale } from "../../helpers";
 import { studyGroupOptions } from "../../constants/constant";
 import UserInfo from "../userInfo/UserInfo";
-import { percentColor } from "@/app/(ogrenci)/ogrenci/(utils)/components/testResults/resultParts";
+import { percentColor } from "@/app/(student)/ogrenci/(utils)/components/testResults/resultParts";
 import type { ColumnType, TableColumn } from "./columnsData";
 
 export type TableCellContext = CellContext<any, unknown>;

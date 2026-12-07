@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 
 export default function robots(): MetadataRoute.Robots {
   return {
