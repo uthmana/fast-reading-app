@@ -1,7 +1,7 @@
 import {
   frameTransitionDuration,
   speedMap,
-} from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+} from "@/app/(student)/ogrenci/(utils)/constants/constants";
 
 /** ~50 words: long enough to show movement, short enough to finish in ~10s. */
 export const demoArticle = {

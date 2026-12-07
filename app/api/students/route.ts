@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
-import { lessonData } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { lessonData } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import {
   OMIT_PASSWORD,
   STAFF,

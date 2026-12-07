@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { getInputTypeValue } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { getInputTypeValue } from "@/app/(student)/ogrenci/(utils)/helpers/helpers";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import YearNow from "@/app/(landing)/(utils)/components/yearNow";
 import PremiumBackground from "@/app/(landing)/(utils)/components/premiumBackground";
-import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
-import { fetchData } from "@/app/(ogrenci)/ogrenci/(utils)/lib/fetchData/fetchData";
+import Icon from "@/app/(student)/ogrenci/(utils)/components/icons/Icon";
+import { fetchData } from "@/app/(student)/ogrenci/(utils)/lib/fetchData/fetchData";
 import LoginForm, { LoginValues } from "./LoginForm";
 import { loginContent } from "./loginContent";
 import { LOGIN_ERRORS } from "../api/auth/loginErrors";

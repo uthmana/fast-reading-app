@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { parseId, readJson } from "../(utils)/request";
 import prisma from "@/prisma/prisma";
 import { forbidden, requireAuth, sessionStudentId } from "@/app/(auth)/api/auth/apiAuth";
-import { testExerciseVariant } from "@/app/(ogrenci)/ogrenci/(utils)/constants/exerciseTests";
+import { testExerciseVariant } from "@/app/(student)/ogrenci/(utils)/constants/exerciseTests";
 
 // Allowance for clock and network delay on the minimum time check.
 const SLACK_SEC = 5;

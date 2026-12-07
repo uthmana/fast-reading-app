@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import type { ApexOptions } from "apexcharts";
-import ChartSkeleton from "@/app/(ogrenci)/ogrenci/(utils)/components/Charts/chartSkeleton";
+import ChartSkeleton from "@/app/(student)/ogrenci/(utils)/components/Charts/chartSkeleton";
 
 // ApexCharts touches `window`, so it is client-only. The skeleton keeps the
 // card from being blank while it downloads.

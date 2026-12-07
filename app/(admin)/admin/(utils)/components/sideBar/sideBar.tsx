@@ -5,7 +5,7 @@ import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import { MdLogout, MdOpenInNew } from "react-icons/md";
 import { canViewPage } from "../../authHandler/authPermissions";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import Icon from "../icons/Icon";
 
 interface Route {

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import GroupReading from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises/reading/groupReading";
-import ReadingFocusedBlock from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises/reading/readingFocusedBlock";
-import Tachistoscope from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises/words/fastVision";
+import GroupReading from "@/app/(student)/ogrenci/(utils)/components/exercises/reading/groupReading";
+import ReadingFocusedBlock from "@/app/(student)/ogrenci/(utils)/components/exercises/reading/readingFocusedBlock";
+import Tachistoscope from "@/app/(student)/ogrenci/(utils)/components/exercises/words/fastVision";
 import SpeedTestScene from "./speedTestScene";
 import EyeMuscleScene from "./eyeMuscleScene";
 import WoodFrame from "./woodFrame";

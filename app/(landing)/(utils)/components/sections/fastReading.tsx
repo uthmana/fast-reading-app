@@ -1,4 +1,4 @@
-import VideoFacade from "@/app/(ogrenci)/ogrenci/(utils)/components/youtubeEmbed/videoFacade";
+import VideoFacade from "@/app/(student)/ogrenci/(utils)/components/youtubeEmbed/videoFacade";
 import Reveal from "../reveal";
 import SectionBackground from "../sectionBackground";
 import SectionHeading from "../sectionHeading";

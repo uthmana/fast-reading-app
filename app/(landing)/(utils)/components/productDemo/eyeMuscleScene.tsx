@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import EyeMuscle from "@/app/(ogrenci)/ogrenci/(utils)/components/exercises/eye/eyeMuscle";
+import EyeMuscle from "@/app/(student)/ogrenci/(utils)/components/exercises/eye/eyeMuscle";
 import { EYE_LEVEL, eyeRunMs } from "./demoContent";
 
 /**

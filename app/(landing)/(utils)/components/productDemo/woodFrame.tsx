@@ -10,7 +10,7 @@ type Props = {
 
 /**
  * Landing copy of the student portal's WoodenFrame
- * (app/(ogrenci)/ogrenci/(utils)/components/woodenFrame/woodenFrame.tsx):
+ * (app/(student)/ogrenci/(utils)/components/woodenFrame/woodenFrame.tsx):
  * same wood texture border and inset white board. Kept separate because the
  * portal version clones its child to inject `scrollcontainerref`.
  */
