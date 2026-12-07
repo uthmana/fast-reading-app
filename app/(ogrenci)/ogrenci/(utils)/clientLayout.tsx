@@ -58,9 +58,15 @@ export default function ClientLayout({
           <div className="absolute inset-0 bg-brand-primary-200/80" />
         </div>
         <div
-          className="sticky top-0 z-30 lg:static lg:z-auto bg-brand-primary-200 bg-square-grid shadow-md lg:shadow-none lg:bg-black/0 lg:bg-none w-full lg:before:fixed lg:before:z-0 lg:before:top-[170px] lg:before:left-0 lg:before:w-full lg:before:h-[320px] lg:before:bg-gradient-to-b lg:before:from-brand-primary-100 lg:before:via-brand-primary-100/60 lg:before:to-transparent
+          className="sticky top-0 z-30 lg:static lg:z-auto bg-brand-primary-200 bg-square-grid shadow-md lg:shadow-none lg:bg-black/0 lg:bg-none w-full lg:before:fixed lg:before:z-1 lg:before:top-[170px] lg:before:left-0 lg:before:w-full lg:before:h-[320px] lg:before:bg-gradient-to-b lg:before:from-brand-primary-100 lg:before:via-brand-primary-100/60 lg:before:to-transparent
     lg:after:fixed lg:after:z-[1] lg:after:top-0 lg:after:left-0 lg:after:bg-brand-primary-100 lg:after:h-[170px] lg:after:w-full lg:after:bg-square-grid"
         >
+          {/* Top gradient: its own layer because bg-square-grid already uses
+              background-image and lg uses both pseudo-elements. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-full bg-gradient-to-b from-black/50 to-transparent lg:fixed lg:z-[2] lg:h-[40px]"
+          />
           <Header
             pathname={pathname}
             onActiveMenu={(menuName) => setActiveMenu(menuName)}
