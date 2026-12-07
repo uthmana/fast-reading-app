@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/prisma";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
-import { getProgressSummary } from "@/app/(ogrenci)/ogrenci/(utils)/api/getProgressSummary";
+import { getProgressSummary } from "@/app/(student)/ogrenci/(utils)/api/getProgressSummary";
 import {
   STAFF,
   forbidden,

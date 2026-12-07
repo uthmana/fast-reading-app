@@ -49,8 +49,8 @@ fast-reading-app/
 │   ├── (admin)/         # Admin dashboard & management panels
 │   ├── (auth)/          # Authentication (Student & Institution logins)
 │   ├── (landing)/       # Public marketing, blog, franchise, & contact pages
-│   ├── (ogrenci)/       # Student learning portal (exercises, tests, lessons)
-│   ├── (sertifika)/     # Certificate generation & viewing module
+│   ├── (student)/       # Student learning portal (exercises, tests, lessons)
+│   ├── (certificate)/     # Certificate generation & viewing module
 │   ├── api/             # Next.js API route handlers (users, articles, attempts, etc.)
 │   ├── robots.ts        # robots.txt
 │   └── sitemap.ts       # sitemap.xml (landing pages + blog posts)

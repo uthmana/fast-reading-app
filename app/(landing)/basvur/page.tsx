@@ -1,5 +1,5 @@
 import LandingForm from "@/app/(landing)/(utils)/components/form";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import { registerFields } from "./registerFields";
 
 const EXTRA_DATA = { type: "TRIAL_CLASS" };

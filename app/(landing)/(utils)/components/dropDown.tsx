@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { NavItem } from "../constants/routes";
-import Icon from "@/app/(ogrenci)/ogrenci/(utils)/components/icons/Icon";
+import Icon from "@/app/(student)/ogrenci/(utils)/components/icons/Icon";
 
 type DropdownProps = {
   item: NavItem;

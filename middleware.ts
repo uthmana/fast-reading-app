@@ -54,7 +54,7 @@ export default withAuth(
 export const config = {
   // Paths left out are public. /sertifika is public so anyone can verify a
   // certificate from its QR code; the page itself only opens links signed
-  // with the server secret (app/(sertifika)/sertifika/certificateLink.ts).
+  // with the server secret (app/(certificate)/sertifika/certificateLink.ts).
   matcher: [
     "/((?!api/auth|_next/static|_next/image|.*\\.[^/]+$|kurum-giris|ogrenci-giris|login|register|bayilik|blog|kurumsal|basvur|sertifika).*)",
   ],

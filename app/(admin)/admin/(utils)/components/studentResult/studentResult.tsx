@@ -1,6 +1,6 @@
 import ProgressCharts, {
   type LessonSummary,
-} from "@/app/(ogrenci)/ogrenci/(utils)/components/progressCharts/progressCharts";
+} from "@/app/(student)/ogrenci/(utils)/components/progressCharts/progressCharts";
 
 /** A student's progress charts for the "Eğitim Sonuçları" popup. */
 export default function StudentResult({

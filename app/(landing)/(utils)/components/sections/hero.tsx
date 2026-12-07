@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ButtonIcon from "../buttonIcon";
-import { companyInfo } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { companyInfo } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import HeroVisual from "../heroVisual";
 import PremiumBackground from "../premiumBackground";
 import TrustedBy from "../trustedBy";

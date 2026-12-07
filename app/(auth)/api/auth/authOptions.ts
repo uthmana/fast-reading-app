@@ -3,7 +3,7 @@ import { Role } from "@prisma/client";
 import prisma from "@/prisma/prisma";
 import { NextAuthOptions, type Session } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { getInputTypeValue } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/helpers";
+import { getInputTypeValue } from "@/app/(student)/ogrenci/(utils)/helpers/helpers";
 import {
   clearFailures,
   lockedFor,

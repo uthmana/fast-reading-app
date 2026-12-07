@@ -1,4 +1,4 @@
-import { studyGroupOptions } from "@/app/(ogrenci)/ogrenci/(utils)/constants/constants";
+import { studyGroupOptions } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import type { FormField } from "@/app/(landing)/(utils)/components/form/types";
 
 // maxlength values stay within the limits in app/api/registration/route.ts.

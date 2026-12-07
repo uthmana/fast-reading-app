@@ -7,7 +7,7 @@ import {
   parseYoutubeId,
   VIDEO_DESCRIPTION_MAX,
 } from "../../(utils)/helpers/youtube";
-import { VIDEO_LOCKED_MENU_LINKS } from "@/app/(ogrenci)/ogrenci/(utils)/helpers/menuVideos";
+import { VIDEO_LOCKED_MENU_LINKS } from "@/app/(student)/ogrenci/(utils)/helpers/menuVideos";
 
 type UpdateMenuVideoInput = {
   id: string;
