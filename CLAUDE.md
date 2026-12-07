@@ -28,6 +28,8 @@ There is no unit test suite. `npm run test:api` runs `scripts/api-security-test.
 
 Each group is a separate app with its own layout and its own `(utils)` folder (components, hooks, helpers, constants, providers). Admin and student portals each have **their own copies** of formBuilder, popup, icons, fetchData, useFormHandler etc. — edit the one belonging to the portal you're working in.
 
+Group folder names (in parentheses) are English and never appear in URLs; the segment folders inside them are the Turkish URLs (`(student)/ogrenci` serves `/ogrenci`), so don't rename those.
+
 - `(landing)` — public marketing site, blog, `basvur` (trial registration), `bayilik` (franchise), `kurumsal`.
 - `(auth)` — `kurum-giris` (admin/subscriber/teacher login) and `ogrenci-giris` (student login); also hosts the NextAuth route at `app/(auth)/api/auth/[...nextauth]` with config in `authOptions.ts`.
 - `(admin)/admin` — management panel used by ADMIN, SUBSCRIBER and TEACHER roles.
