@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { MdErrorOutline } from "react-icons/md";
+import { MdErrorOutline, MdKeyboardArrowDown } from "react-icons/md";
 import Button from "./button/button";
 import FieldRenderer from "./fieldRenderer";
 import formFields from "./formFields";
@@ -18,6 +18,7 @@ import {
   isFieldValid,
 } from "./helpers";
 import type { FieldChange, FieldValues, FormField, OptionIds } from "./types";
+import useScrollHint from "./useScrollHint";
 
 type FormId = keyof typeof formFields;
 
@@ -99,6 +100,7 @@ export default function FormBuilder({
   }, [fieldErrors, fields]);
 
   const groups = useMemo(() => groupBySection(fields), [fields]);
+  const { showHint, scrollDown } = useScrollHint(formRef);
 
   /** Select key → name of the select it depends on, for the placeholder. */
   const parentNames = useMemo(() => {
@@ -239,6 +241,20 @@ export default function FormBuilder({
       ) : null}
 
       <div className="sticky bottom-0 mt-6 flex justify-end border-t border-brand-tertiary-50 bg-white py-4">
+        {showHint ? (
+          // Fades the fields above the footer and says more are below.
+          <div className="pointer-events-none absolute inset-x-0 bottom-full flex h-12 items-end justify-center bg-gradient-to-t from-white to-transparent pb-1">
+            <button
+              type="button"
+              onClick={scrollDown}
+              aria-label="Diğer alanlar aşağıda"
+              title="Diğer alanlar aşağıda"
+              className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-brand-tertiary-100 bg-white text-brand-primary-200 shadow-md transition hover:bg-brand-tertiary-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 motion-safe:animate-bounce"
+            >
+              <MdKeyboardArrowDown className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
         <Button
           text={submitBtnProps?.text || "Kaydet"}
           type={submitBtnProps?.type || "button"}
