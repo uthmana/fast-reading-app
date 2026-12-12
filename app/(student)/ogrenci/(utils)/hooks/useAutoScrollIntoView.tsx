@@ -1,4 +1,4 @@
-import { RefObject, useLayoutEffect } from "react";
+import { RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 type UseAutoScrollIntoViewProps = {
   elementRef: RefObject<HTMLElement | null>;
@@ -8,6 +8,14 @@ type UseAutoScrollIntoViewProps = {
   behavior?: ScrollBehavior;
 };
 
+// Fallback for browsers without the `scrollend` event (older Safari).
+const SCROLL_END_FALLBACK_MS = 700;
+
+/**
+ * Scrolls `elementRef` into the middle of `containerRef` when it is not fully
+ * visible. Returns `isScrollingRef`, true while a smooth scroll is running, so
+ * callers can hold their animation until the scroll has finished.
+ */
 export function useAutoScrollIntoView({
   elementRef,
   containerRef,
@@ -15,6 +23,9 @@ export function useAutoScrollIntoView({
   disabled = false,
   behavior = "smooth",
 }: UseAutoScrollIntoViewProps) {
+  const isScrollingRef = useRef(false);
+  const stopWaitingRef = useRef<(() => void) | null>(null);
+
   useLayoutEffect(() => {
     const element = elementRef.current;
     const container = containerRef?.current;
@@ -48,9 +59,31 @@ export function useAutoScrollIntoView({
       Math.min(container.scrollTop + offset, maxScroll),
     );
 
+    if (Math.abs(targetScroll - container.scrollTop) < 1) return;
+
+    if (behavior === "smooth") {
+      stopWaitingRef.current?.();
+
+      const finish = () => {
+        isScrollingRef.current = false;
+        container.removeEventListener("scrollend", finish);
+        window.clearTimeout(timeout);
+        stopWaitingRef.current = null;
+      };
+      const timeout = window.setTimeout(finish, SCROLL_END_FALLBACK_MS);
+      container.addEventListener("scrollend", finish);
+
+      isScrollingRef.current = true;
+      stopWaitingRef.current = finish;
+    }
+
     container.scrollTo({
       top: targetScroll,
       behavior,
     });
   }, [elementRef, containerRef, disabled, behavior, ...dependencies]);
+
+  useEffect(() => () => stopWaitingRef.current?.(), []);
+
+  return { isScrollingRef };
 }

@@ -42,7 +42,9 @@ export default function ReadingBlockBeforeErasing({
   const finishedRef = useRef(false);
   const activeItemRef = useRef<HTMLDivElement>(null);
 
-  useAutoScrollIntoView({
+  // Hold the highlight while the board scrolls, so the text and the
+  // highlight never move at the same time.
+  const { isScrollingRef } = useAutoScrollIntoView({
     elementRef: activeItemRef,
     containerRef: scrollcontainerref,
     dependencies: [activeWordIndex],
@@ -59,6 +61,7 @@ export default function ReadingBlockBeforeErasing({
     }
 
     intervalRef.current = window.setInterval(() => {
+      if (isScrollingRef.current) return;
       setActiveWordIndex((prev) => {
         const next = prev + wordsPerFrame;
         if (next >= words.length) {
