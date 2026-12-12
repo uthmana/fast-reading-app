@@ -5,6 +5,7 @@ import {
   isValidPathname,
 } from "@/app/(student)/ogrenci/(utils)/helpers/helpers";
 import { useEffect, useState } from "react";
+import { countWords } from "@/app/(student)/ogrenci/(utils)/helpers/readingTest";
 import type { Session } from "next-auth";
 import { ExerciseDescription } from "@/app/(student)/ogrenci/(utils)/constants/constants";
 import { useMenu } from "@/app/(student)/ogrenci/(utils)/providers/menuProvider";
@@ -98,6 +99,17 @@ export default function LessonTestClient({
     if (!controlData.selectedData) return;
     setQuestions(controlData.selectedData?.tests);
   }, [controlData.selectedData, setQuestions]);
+
+  // Show the chosen article's word count before the test starts (the test
+  // itself only mounts once the student presses Başla). Only once the
+  // student picks one: Başla needs a picked article, so a preloaded one is
+  // never the one they read.
+  const pickedText = controlData.articleSelect
+    ? controlData.selectedData?.description || ""
+    : "";
+  useEffect(() => {
+    readingStatus.set({ counter: 0, totalWords: countWords(pickedText), wpm: 0 });
+  }, [pickedText, readingStatus]);
 
   const { save: saveProgress, saveErrorPopup } = useLessonSave({
     id: lessonConfigData?.id,

@@ -202,26 +202,6 @@ export default function Whiteboard({
               )}
             </div>
           </div>
-
-          <div className="flex flex-col items-start gap-2 sm:items-end">
-            <LessonExerciseTags
-              lessonData={lessonData}
-              timer={hasLessonTimer ? lessonTimer : undefined}
-              handlePlay={handlePlay}
-            />
-            {playError && (
-              <p
-                role="alert"
-                className="flex items-center gap-1.5 rounded-lg bg-red-500/20 px-3 py-1.5 text-sm font-medium text-red-100 ring-1 ring-red-300/40"
-              >
-                <MdErrorOutline
-                  className="h-4 w-4 shrink-0"
-                  aria-hidden="true"
-                />
-                {playError}
-              </p>
-            )}
-          </div>
         </div>
       </section>
 
@@ -244,6 +224,30 @@ export default function Whiteboard({
         controlData={controlData}
         setControlData={setControlData}
       />
+
+      {/* Start bar: right under the settings, so the student plays after
+          setting up. */}
+      <section
+        aria-label="Egzersizi başlat"
+        className="flex flex-col gap-3 rounded-xl bg-gradient-to-br from-brand-primary-200 via-brand-primary-150 to-brand-primary-100 p-4 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5"
+      >
+        {playError && (
+          <p
+            role="alert"
+            className="flex items-center gap-1.5 rounded-lg bg-red-500/20 px-3 py-1.5 text-sm font-medium text-red-100 ring-1 ring-red-300/40"
+          >
+            <MdErrorOutline className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {playError}
+          </p>
+        )}
+        <div className="sm:ml-auto">
+          <LessonExerciseTags
+            lessonData={lessonData}
+            timer={hasLessonTimer ? lessonTimer : undefined}
+            handlePlay={handlePlay}
+          />
+        </div>
+      </section>
 
       {/* Fullscreen exercise. Portalled to <body>: the layout's <main> is
           `relative z-[1]`, a stacking context that would keep this overlay
