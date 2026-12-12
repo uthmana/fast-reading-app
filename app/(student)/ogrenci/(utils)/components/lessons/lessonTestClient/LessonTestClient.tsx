@@ -101,12 +101,13 @@ export default function LessonTestClient({
   }, [controlData.selectedData, setQuestions]);
 
   // Show the chosen article's word count before the test starts (the test
-  // itself only mounts once the student presses Başla). Only once the
-  // student picks one: Başla needs a picked article, so a preloaded one is
-  // never the one they read.
-  const pickedText = controlData.articleSelect
-    ? controlData.selectedData?.description || ""
-    : "";
+  // itself only mounts once the student presses Başla). Count what Başla
+  // will read: the picked article, or the preloaded one when no pick is
+  // required (when a pick is required, the preloaded one is never read).
+  const pickedText =
+    !isArticleSelectReq || controlData.articleSelect
+      ? controlData.selectedData?.description || ""
+      : "";
   useEffect(() => {
     readingStatus.set({ counter: 0, totalWords: countWords(pickedText), wpm: 0 });
   }, [pickedText, readingStatus]);
