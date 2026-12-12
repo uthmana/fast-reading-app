@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MdCheckCircle,
   MdChevronLeft,
@@ -29,6 +29,18 @@ export default function Quiz({ questions, onFinish }: QuizProps) {
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [answers, setAnswers] = useState<{ [key: string]: string }>({});
   const [isFinished, setIsFinished] = useState(false);
+  const fieldsetRef = useRef<HTMLFieldSetElement>(null);
+  // Set by Önceki: on question 1 that button is gone, so focus would drop to
+  // the page. Move it to the answer being corrected instead.
+  const focusAnswers = useRef(false);
+
+  useEffect(() => {
+    if (!focusAnswers.current) return;
+    focusAnswers.current = false;
+    fieldsetRef.current
+      ?.querySelector<HTMLInputElement>("input:checked, input")
+      ?.focus();
+  }, [currentIndex]);
 
   const currentQuestion = questions[currentIndex];
   const isLast = currentIndex === questions.length - 1;
@@ -61,6 +73,7 @@ export default function Quiz({ questions, onFinish }: QuizProps) {
     if (selectedOption) {
       setAnswers({ ...answers, [currentIndex]: selectedOption });
     }
+    focusAnswers.current = true;
     setCurrentIndex(currentIndex - 1);
     setSelectedOption(answers[currentIndex - 1] ?? null);
   };
@@ -97,7 +110,7 @@ export default function Quiz({ questions, onFinish }: QuizProps) {
         </div>
       </div>
 
-      <fieldset>
+      <fieldset ref={fieldsetRef}>
         <legend className="mb-4 text-base font-semibold leading-relaxed text-brand-primary-200 sm:text-lg">
           {currentQuestion.question}
         </legend>
