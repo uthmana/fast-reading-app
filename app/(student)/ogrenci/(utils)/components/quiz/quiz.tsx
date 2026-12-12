@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { MdCheckCircle, MdChevronRight } from "react-icons/md";
+import {
+  MdCheckCircle,
+  MdChevronLeft,
+  MdChevronRight,
+} from "react-icons/md";
 
 type Option = {
   id: string;
@@ -33,20 +37,32 @@ export default function Quiz({ questions, onFinish }: QuizProps) {
   const handleNext = () => {
     if (!selectedOption) return;
 
-    const updatedAnswers = {
+    const updatedAnswers: { [key: string]: string } = {
       ...answers,
       [currentIndex]: selectedOption,
     };
 
-    setAnswers((prev) => ({ ...prev, ...updatedAnswers }));
+    setAnswers(updatedAnswers);
 
     if (!isLast) {
-      setCurrentIndex((prev) => prev + 1);
-      setSelectedOption(null);
+      setCurrentIndex(currentIndex + 1);
+      // Keep the answer if the student came back to an earlier question.
+      setSelectedOption(updatedAnswers[currentIndex + 1] ?? null);
     } else {
       setIsFinished(true);
       onFinish?.(updatedAnswers);
     }
+  };
+
+  // Back to the previous question to change its answer; the current choice
+  // is kept for when the student comes forward again.
+  const handleBack = () => {
+    if (currentIndex === 0) return;
+    if (selectedOption) {
+      setAnswers({ ...answers, [currentIndex]: selectedOption });
+    }
+    setCurrentIndex(currentIndex - 1);
+    setSelectedOption(answers[currentIndex - 1] ?? null);
   };
 
   if (isFinished || !currentQuestion) {
@@ -131,7 +147,19 @@ export default function Quiz({ questions, onFinish }: QuizProps) {
         </div>
       </fieldset>
 
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6 flex items-center justify-between gap-3">
+        {currentIndex > 0 ? (
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-tertiary-100 bg-white px-5 py-2.5 text-sm font-semibold text-brand-primary-200 shadow-sm transition hover:bg-brand-tertiary-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-50 focus-visible:ring-offset-2"
+          >
+            <MdChevronLeft className="h-5 w-5" aria-hidden="true" />
+            Önceki
+          </button>
+        ) : (
+          <span />
+        )}
         <button
           type="button"
           onClick={handleNext}
