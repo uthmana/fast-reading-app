@@ -110,3 +110,13 @@ The student portal (`(student)`) has been redesigned page by page. New or rework
 ## rules
 
 - Never edit prisma schema without my permission
+- Ask before every commit and, separately, before every push.
+
+## Git workflow
+
+Release order is feature branch → `develop` → `stage` → `main`. The "Source branch check" workflow (`.github/workflows/source-branch-check.yml`) only lets `develop` into `stage` and `stage` into `main`. Never target `main`.
+
+1. **Branch:** `git checkout develop && git pull origin develop`, then create a `feat/…`, `chore/…` or `fix/…` branch from it.
+2. **After the commit and push:** open two PRs: `gh pr create --base develop --head <branch>` and `gh pr create --base stage --head develop`. If a `develop` → `stage` PR is already open, reuse it. If `develop` has nothing that `stage` lacks yet, GitHub refuses the stage PR ("No commits between stage and develop"): open it once I've merged the PR into `develop`.
+3. **Wait:** don't merge; wait until I say the PRs are merged.
+4. **Resync:** `git checkout develop && git pull origin develop`.
