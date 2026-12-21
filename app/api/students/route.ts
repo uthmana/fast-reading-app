@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prismaErrorResponse } from "@/app/api/(utils)/errorResponse";
 import prisma from "@/prisma/prisma";
-import { lessonData } from "@/app/(student)/ogrenci/(utils)/constants/constants";
+import { getDefaultLessonTemplate } from "../(utils)/defaultLessons";
 import {
   OMIT_PASSWORD,
   STAFF,
@@ -325,6 +325,10 @@ export async function POST(req: Request) {
     const taken = await findUserConflicts({ username, email, tcId });
     if (Object.keys(taken).length) return conflictResponse(taken);
 
+    // The default lessons as edited on the admin Dersler page, read before
+    // the transaction so it stays short.
+    const lessonTemplate = await getDefaultLessonTemplate();
+
     // Take one credit and create the student in one transaction. The
     // decrement only matches while credit > 0, so concurrent requests can't
     // all pass a stale check; if the create fails the credit is restored.
@@ -366,20 +370,17 @@ export async function POST(req: Request) {
         },
       });
 
-      // Every student gets the course lessons (only the first unlocked).
-      // Same transaction, so a student is never left without lessons.
+      // Every student gets a copy of the default lessons (only the first
+      // unlocked). Same transaction, so a student is never left without
+      // lessons. Nested creates insert in array order, so exercise ids keep
+      // the template's order.
       const studentId = created.Student!.id;
-      for (const item of lessonData) {
+      for (const item of lessonTemplate) {
         await tx.lesson.create({
           data: {
             ...item,
             student: { connect: { id: studentId } },
-            LessonExercise: {
-              create: item.LessonExercise.map((exercise: any) => ({
-                ...exercise,
-                ...(exercise.config != null ? { config: exercise.config } : {}),
-              })),
-            },
+            LessonExercise: { create: item.LessonExercise },
           },
         });
       }

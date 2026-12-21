@@ -1472,8 +1472,8 @@ export const lessonData = [
         ],
       },
       {
-        title: "Silinmeden Blok Okuma",
-        pathName: "/metin-egzersizleri/silinmeden-okuma",
+        title: "Silinerek Blok Okuma",
+        pathName: "/metin-egzersizleri/silinerek-okuma",
         minDuration: 180,
         isDone: false,
         config: [
@@ -5540,8 +5540,8 @@ export const lessonData = [
         ],
       },
       {
-        title: "Silinmeden Blok Okuma",
-        pathName: "/metin-egzersizleri/silinmeden-okuma",
+        title: "Silinerek Blok Okuma",
+        pathName: "/metin-egzersizleri/silinerek-okuma",
         minDuration: 180,
         isDone: false,
         config: [

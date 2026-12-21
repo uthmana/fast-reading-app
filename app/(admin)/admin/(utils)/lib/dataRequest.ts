@@ -9,6 +9,11 @@ import {
 } from "./dataModel";
 import type { ListParams } from "./listParams";
 import { VIDEO_LOCKED_MENU_LINKS } from "@/app/(student)/ogrenci/(utils)/helpers/menuVideos";
+import {
+  exerciseSlug,
+  LESSON_CONFIG_FIELDS,
+} from "../constants/lessonConfig";
+import { getDefaultLessonIds } from "@/app/api/(utils)/defaultLessons";
 
 type Props = {
   role: string;
@@ -197,6 +202,68 @@ export const getRegistrations = async () => {
     return [];
   }
 };
+// The default course lessons (see `getDefaultLessonIds`), copied to every
+// new student. Exercises in id order, which is the order students see.
+export const getDefaultLessons = async () => {
+  try {
+    const ids = await getDefaultLessonIds();
+    return await prisma.lesson.findMany({
+      where: { id: { in: ids } },
+      orderBy: { order: "asc" },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        order: true,
+        isLocked: true,
+        LessonExercise: {
+          orderBy: { id: "asc" },
+          select: {
+            id: true,
+            title: true,
+            pathName: true,
+            minDuration: true,
+            config: true,
+          },
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching default lessons:", error);
+    return [];
+  }
+};
+
+export type LessonCatalogItem = { pathName: string; title: string };
+
+// Exercises a lesson can contain: the active student menu entries that are
+// exercises or tests (a slug in LESSON_CONFIG_FIELDS). A lesson exercise's
+// title and path always come from here.
+export const getLessonExerciseCatalog = async (): Promise<
+  LessonCatalogItem[]
+> => {
+  try {
+    const items = await prisma.menuSubItem.findMany({
+      where: { isActive: true, menuItem: { isActive: true } },
+      orderBy: [{ menuItem: { order: "asc" } }, { order: "asc" }],
+      select: { name: true, link: true },
+    });
+    const seen = new Set<string>();
+    const catalog: LessonCatalogItem[] = [];
+    for (const item of items) {
+      const pathName = item.link.replace(/^\/ogrenci/, "");
+      const slug = exerciseSlug(pathName);
+      if (!(slug in LESSON_CONFIG_FIELDS) || seen.has(slug)) continue;
+      seen.add(slug);
+      catalog.push({ pathName, title: item.name });
+    }
+    return catalog;
+  } catch (error) {
+    console.error("Error fetching lesson exercise catalog:", error);
+    return [];
+  }
+};
+
 // Intro video and description of each student menu section (global, ADMIN).
 export const getMenuVideos = async () => {
   try {
