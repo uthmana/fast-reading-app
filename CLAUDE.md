@@ -115,9 +115,9 @@ The student portal (`(student)`) has been redesigned page by page. New or rework
 
 ## Git workflow
 
-Release order is feature branch → `develop` → `stage` → `main`. The "Source branch check" workflow (`.github/workflows/source-branch-check.yml`) only lets `develop` into `stage` and `stage` into `main`. Never target `main`.
+Release order is feature branch → `develop` → `stage` → `main`. The "Source branch check" workflow (`.github/workflows/source-branch-check.yml`) only lets `develop` into `stage` and `stage` into `main`. The "Release PR" workflow (`.github/workflows/release-pr.yml`, script in `.github/scripts/release-pr.sh`) opens the release PRs itself: after every push to `develop` it opens a `develop` → `stage` PR, and after every push to `stage` a `stage` → `main` PR, or refreshes the description of the one already open (listing the feature PRs it carries). It never merges; it needs the repo setting "Allow GitHub Actions to create and approve pull requests". Never open a PR into `main` by hand.
 
 1. **Branch:** `git checkout develop && git pull origin develop`, then create a `feat/…`, `chore/…` or `fix/…` branch from it.
-2. **After the commit and push:** open two PRs: `gh pr create --base develop --head <branch>` and `gh pr create --base stage --head develop`. If a `develop` → `stage` PR is already open, reuse it. If `develop` has nothing that `stage` lacks yet, GitHub refuses the stage PR ("No commits between stage and develop"): open it once I've merged the PR into `develop`.
+2. **After the commit and push:** open the feature PR only: `gh pr create --base develop --head <branch>`. Once I merge it, the Release PR workflow opens (or refreshes) the `develop` → `stage` PR, and after the stage merge the `stage` → `main` PR; don't open those by hand. If one doesn't appear, check the workflow run in the Actions tab.
 3. **Wait:** don't merge; wait until I say the PRs are merged.
 4. **Resync:** `git checkout develop && git pull origin develop`.
