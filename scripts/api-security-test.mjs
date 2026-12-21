@@ -363,6 +363,12 @@ for (const role of ["SUBSCRIBER", "TEACHER"]) {
   await expect("registrations page redirects without view permission", role, "GET", "/admin/registration",
     (r) => (redirected(r) && !/isProcessed\\?"\s*:/.test(r.text)) || `status ${r.status}, registration rows present=${/isProcessed\\?"\s*:/.test(r.text)}`);
 }
+// Default lessons are ADMIN only; their edits go through the
+// updateDefaultLesson server action, which checks requireAuth(["ADMIN"]).
+for (const role of ["SUBSCRIBER", "TEACHER"]) {
+  await expect("lessons page redirects without view permission", role, "GET", "/admin/lessons",
+    (r) => (redirected(r) && !/minDuration\\?"\s*:/.test(r.text)) || `status ${r.status}, lesson rows present=${/minDuration\\?"\s*:/.test(r.text)}`);
+}
 await expect("billing without a subscriber shows no students", "TEACHER_NOSUB", "GET", "/admin/billing",
   (r) => (r.status === 200 && !PASSWORD_IN_PAGE.test(r.text)) || `status ${r.status}, password key present=${PASSWORD_IN_PAGE.test(r.text)}`);
 for (const role of ["SUBSCRIBER", "TEACHER"]) {

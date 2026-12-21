@@ -191,6 +191,12 @@ export const columnsData = {
     },
     { id: "createdAt", name: "Başvuru Tarihi", type: "fullDate" },
   ],
+  lessonsColumn: [
+    { id: "order", name: "Ders", type: "string" },
+    { id: "title", name: "Başlık", type: "string" },
+    { id: "exerciseCount", name: "Egzersiz", type: "string" },
+    { id: "totalMinutes", name: "Süre (dk, testler hariç)", type: "string" },
+  ],
   dashboardSubscriberColumn: [
     { id: "name", name: "Kurum", type: "string" },
     { id: "students", name: "Öğrenci", type: "string" },

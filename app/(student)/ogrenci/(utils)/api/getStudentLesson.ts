@@ -6,8 +6,9 @@ import { isCourseComplete } from "@/app/(certificate)/sertifika/completion";
  * (every exercise done; see `isCourseComplete`). A JSON round-trip keeps
  * dates as strings.
  * With no numeric order, returns the latest unlocked lesson. Without a
- * student (staff previewing), returns the default lessons
- * (`studentId: null`) and never reports them as complete.
+ * student (staff previewing), returns the default lessons (the oldest
+ * `studentId: null` copy, see `getDefaultLessonIds`) and never reports them
+ * as complete.
  */
 export const getStudentLesson = async (
   studentId: number | null,
@@ -24,8 +25,14 @@ export const getStudentLesson = async (
         : studentId
           ? { studentId, isLocked: false }
           : { studentId },
-      include: { LessonExercise: true },
-      orderBy: { order: byOrder || !studentId ? "asc" : "desc" },
+      // Exercises in id order: the admin Dersler page saves them that way.
+      include: { LessonExercise: { orderBy: { id: "asc" } } },
+      // The id breaks ties between copies of the default lessons, so staff
+      // preview the oldest one, which the admin Dersler page edits.
+      orderBy: [
+        { order: byOrder || !studentId ? "asc" : "desc" },
+        { id: "asc" },
+      ],
     }),
     // For completion, just whether each exercise is done.
     studentId
