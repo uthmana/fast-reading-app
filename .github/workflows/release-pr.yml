@@ -1,0 +1,38 @@
+name: Release PR
+
+# Opens the next release PR after every push (a merged PR is a push to its
+# base): develop -> stage, stage -> main. When one is already open, its
+# description is refreshed instead. Nothing is merged automatically.
+#
+# Needs the repo setting "Allow GitHub Actions to create and approve pull
+# requests" (Settings > Actions > General). A PR opened with GITHUB_TOKEN
+# doesn't start other workflows, so "Source branch check" first runs on the
+# next push to the PR's branch; its head and base are right by construction.
+on:
+  push:
+    branches: [develop, stage]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# One run per branch at a time, so two quick merges can't open two PRs.
+concurrency:
+  group: release-pr-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    name: Open or refresh the release PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Open or refresh the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.ref_name }}
+        run: bash .github/scripts/release-pr.sh
