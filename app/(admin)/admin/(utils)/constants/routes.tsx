@@ -40,6 +40,7 @@ const routes = [
       { name: "Makaleler", path: "/admin/articles" },
       { name: "Kelimeler", path: "/admin/words" },
       { name: "Videolar", path: "/admin/videos" },
+      { name: "Dersler", path: "/admin/lessons" },
     ],
   },
   {
